@@ -5,14 +5,7 @@
 import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
 import { ticketWalletService } from './TicketWalletService'
-
-/** Конфигурация укрытия (из balance.json → hide) */
-const HIDE_CONFIG = {
-  stepHours: 2,
-  stepCost: 1,
-  maxBlocks: 4,
-  cooldownHours: 12,
-} as const
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Результат покупки укрытия */
 export interface HideResult {
@@ -36,9 +29,9 @@ export class HideService {
    */
   async buyHide(profileId: string, blocks: number): Promise<HideResult> {
     // Валидация количества блоков
-    if (blocks < 1 || blocks > HIDE_CONFIG.maxBlocks) {
+    if (blocks < 1 || blocks > Math.floor(runtimeConfig.shelter.maxHideDuration / runtimeConfig.shelter.hideStepHours)) {
       throw new Error(
-        `Количество блоков должно быть от 1 до ${HIDE_CONFIG.maxBlocks}`,
+        `Количество блоков должно быть от 1 до ${Math.floor(runtimeConfig.shelter.maxHideDuration / runtimeConfig.shelter.hideStepHours)}`,
       )
     }
 
@@ -55,14 +48,14 @@ export class HideService {
     }
 
     // Списываем билеты (cost = blocks * stepCost)
-    const totalCost = blocks * HIDE_CONFIG.stepCost
+    const totalCost = blocks * runtimeConfig.shelter.hideStepCost
     const deducted = await ticketWalletService.deduct(profileId, totalCost)
     if (!deducted) {
       throw new Error('Недостаточно билетов')
     }
 
     // Устанавливаем hide_until и hide_cooldown_until
-    const durationHours = blocks * HIDE_CONFIG.stepHours
+    const durationHours = blocks * runtimeConfig.shelter.hideStepHours
     const { rows } = await this.pool.query(
       `UPDATE surprise_egg_profiles
        SET hide_until = NOW() + INTERVAL '1 hour' * $2,
@@ -70,7 +63,7 @@ export class HideService {
            updated_at = NOW()
        WHERE id = $1
        RETURNING hide_until`,
-      [profileId, durationHours, HIDE_CONFIG.cooldownHours],
+      [profileId, durationHours, runtimeConfig.shelter.hideCooldownHours],
     )
 
     if (rows.length === 0) {

@@ -4,11 +4,7 @@
 import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
 import type { LeaderboardEntry } from '@surprise-arena/shared'
-
-/** Конфигурация рейтинга (из balance.json → leaderboard) */
-const LEADERBOARD_CONFIG = {
-  leaderboardInactivityHours: 12,
-} as const
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 export class LeaderboardService {
   private get pool(): Pool {
@@ -28,7 +24,7 @@ export class LeaderboardService {
     limit: number = 50,
     offset: number = 0,
   ): Promise<LeaderboardEntry[]> {
-    const { leaderboardInactivityHours } = LEADERBOARD_CONFIG
+    const { leaderboardInactivityHours } = runtimeConfig.leaderboard
 
     const { rows } = await this.pool.query(
       `SELECT
@@ -53,7 +49,7 @@ export class LeaderboardService {
    * Возвращает null, если игрок неактивен или не найден.
    */
   async getPosition(profileId: string): Promise<number | null> {
-    const { leaderboardInactivityHours } = LEADERBOARD_CONFIG
+    const { leaderboardInactivityHours } = runtimeConfig.leaderboard
 
     const { rows } = await this.pool.query(
       `SELECT position FROM (
@@ -76,7 +72,7 @@ export class LeaderboardService {
    * Возвращает null, если нет активных игроков.
    */
   async getTopPlayer(): Promise<{ id: string; weight: number } | null> {
-    const { leaderboardInactivityHours } = LEADERBOARD_CONFIG
+    const { leaderboardInactivityHours } = runtimeConfig.leaderboard
 
     const { rows } = await this.pool.query(
       `SELECT id, weight
@@ -119,12 +115,15 @@ export class LeaderboardService {
 
   /**
    * Рассчитать стоимость рейда по позиции цели (из balance.json → raid).
-   * Пороги: top10 = 5, top11-50 = 4, top51-100 = 3, остальные = 2.
+   * Итерирует по runtimeConfig.raid.raidCostTiers для определения стоимости.
    */
   private calcRaidCost(position: number): number {
-    if (position <= 10) return 5
-    if (position <= 50) return 4
-    if (position <= 100) return 3
+    for (const tier of runtimeConfig.raid.raidCostTiers) {
+      if (position <= tier.maxPosition) {
+        return tier.cost
+      }
+    }
+    // Не должно произойти, но на всякий случай — минимальная стоимость
     return 2
   }
 }

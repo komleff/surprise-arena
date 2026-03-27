@@ -6,17 +6,8 @@
 import { Pool, PoolClient } from 'pg'
 import { getPostgresPool } from '../../db/pool'
 import { premiumService } from './PremiumService'
-
-// ---------------------------------------------------------------------------
-// Каталог из balance.json → shop
-// ---------------------------------------------------------------------------
-
-/** Пакет осколков для покупки за платформенную валюту */
-interface ShardPackage {
-  skuId: string
-  priceYans: number
-  shards: number
-}
+import { runtimeConfig } from '../../config/ConfigLoader'
+import type { ShopConfig } from '@surprise-arena/shared'
 
 /** Пакет билетов для покупки за осколки */
 interface TicketPackage {
@@ -24,29 +15,6 @@ interface TicketPackage {
   tickets: number
   priceShards: number
 }
-
-/** Каталог магазина */
-export interface ShopCatalog {
-  shardPackages: ShardPackage[]
-  ticketPackages: TicketPackage[]
-  hideResetPriceShards: number
-}
-
-/** Каталог загружается из конфигурации balance.json */
-const SHOP_CATALOG: ShopCatalog = {
-  shardPackages: [
-    { skuId: 'shards_s', priceYans: 29, shards: 30 },
-    { skuId: 'shards_m', priceYans: 99, shards: 115 },
-    { skuId: 'shards_l', priceYans: 199, shards: 250 },
-    { skuId: 'shards_xl', priceYans: 499, shards: 700 },
-  ],
-  ticketPackages: [
-    { skuId: 'ticket_1', tickets: 1, priceShards: 8 },
-    { skuId: 'ticket_5', tickets: 5, priceShards: 35 },
-    { skuId: 'ticket_10', tickets: 10, priceShards: 60 },
-  ],
-  hideResetPriceShards: 25,
-} as const
 
 export class ShopService {
   private get pool(): Pool {
@@ -58,8 +26,8 @@ export class ShopService {
   // ---------------------------------------------------------------------------
 
   /** Получить каталог магазина */
-  getCatalog(): ShopCatalog {
-    return SHOP_CATALOG
+  getCatalog(): ShopConfig {
+    return runtimeConfig.shop
   }
 
   // ---------------------------------------------------------------------------
@@ -82,7 +50,7 @@ export class ShopService {
     platformTxId: string,
   ): Promise<{ shardsGranted: number }> {
     // Ищем пакет в каталоге
-    const pkg = SHOP_CATALOG.shardPackages.find((p) => p.skuId === skuId)
+    const pkg = runtimeConfig.shop.shardPackages.find((p) => p.skuId === skuId)
     if (!pkg) {
       throw new Error(`Неизвестный SKU пакета осколков: ${skuId}`)
     }
@@ -157,7 +125,7 @@ export class ShopService {
     }
 
     // Пакет билетов
-    const ticketPkg = SHOP_CATALOG.ticketPackages.find((p) => p.skuId === itemId)
+    const ticketPkg = runtimeConfig.shop.ticketPackages.find((p) => p.skuId === itemId)
     if (ticketPkg) {
       return this.buyTicketPackage(profileId, ticketPkg, idempotencyKey)
     }
@@ -252,7 +220,7 @@ export class ShopService {
     profileId: string,
     idempotencyKey?: string,
   ): Promise<{ success: boolean }> {
-    const price = SHOP_CATALOG.hideResetPriceShards
+    const price = runtimeConfig.shop.hideResetPriceShards
     // Формируем platform_tx_id из idempotencyKey
     const platformTxId = idempotencyKey ? `item_${idempotencyKey}` : null
 

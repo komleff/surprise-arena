@@ -14,6 +14,7 @@ import { hideService } from '../services/HideService'
 import { huntMatchmaker } from '../services/HuntMatchmaker'
 import { duelCoordinator } from '../services/DuelCoordinator'
 import { raidService } from '../services/RaidService'
+import { collectionService } from '../services/CollectionService'
 import { rewardedAdService } from '../services/RewardedAdService'
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware'
 import type { DuelConfig } from '../services/DuelResolver'
@@ -570,18 +571,25 @@ router.get('/profile/:id', async (req: Request, res: Response) => {
 
     const requesterId = (req as AuthRequest).profileId
 
-    // TODO: CollectionService — количество фигурок
-    // TODO: LeaderboardService — позиция в рейтинге, стоимость рейда
+    // Получаем позицию, статистику коллекции параллельно
+    const [position, collectionStats] = await Promise.all([
+      leaderboardService.getPosition(id),
+      collectionService.getCollectionStats(id),
+    ])
+
+    // Стоимость рейда по позиции цели
+    const raidCost = raidService.getRaidCost(position ?? Infinity)
+
     const publicProfile = {
       id: profile.id,
       displayName: profile.displayName,
       avatarUrl: profile.avatarUrl ?? undefined,
       weight: profile.weight,
       league: profile.league,
-      position: 0, // TODO: LeaderboardService
-      figurineCount: 0, // TODO: CollectionService
-      uniqueFigurineCount: 0, // TODO: CollectionService
-      raidCost: 2, // TODO: рассчитать по позиции
+      position: position ?? 0,
+      figurineCount: collectionStats.total,
+      uniqueFigurineCount: collectionStats.unique,
+      raidCost,
       canRaid:
         !!requesterId &&
         requesterId !== id &&
