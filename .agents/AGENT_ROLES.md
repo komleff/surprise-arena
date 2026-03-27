@@ -115,6 +115,8 @@ Opus → GPT-5.3-Codex → Человек-оператор
 | **Critical** | `shared/`, баланс, платёжи, auth | Claude Reviewer (два прохода) |
 | **Sprint Final** | Конец спринта, перед merge в main | GPT-5.4 + GPT-5.3-Codex (полный аудит) |
 
+> **Примечание:** Sprint Final выполняется внешними моделями (GPT-5.4 / GPT-5.3-Codex), а не Claude Reviewer. Оператор передаёт PR вручную. В промпте активации и вердикте указываются только Light / Standard / Critical.
+
 ### Промпт активации
 
 ```

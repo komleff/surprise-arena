@@ -1,5 +1,7 @@
 ---
-globs: "server/**"
+description: Правила для серверного кода (Express, PostgreSQL, Colyseus)
+paths:
+  - "server/**"
 ---
 
 # Правила для серверного кода

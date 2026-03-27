@@ -32,7 +32,7 @@
       "Bash(gh repo delete *)",
       "Bash(gh api -X DELETE *)"
     ],
-    "defaultMode": "acceptEdits"
+    "defaultMode": "dontAsk"
   },
   "hooks": {
     "PreToolUse": [

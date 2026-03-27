@@ -1,5 +1,7 @@
 ---
-globs: "client/**"
+description: Правила для клиентского кода (Preact, TypeScript, signals)
+paths:
+  - "client/**"
 ---
 
 # Правила для клиентского кода
