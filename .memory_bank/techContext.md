@@ -2,36 +2,63 @@
 
 ## Стек
 
-### Frontend
+### Frontend (client/)
 | Компонент | Технология |
 |-----------|------------|
-| Фреймворк | [React / Vue / Preact / ...] |
-| Язык | [TypeScript / JavaScript] |
-| Сборка | [Vite / Webpack / ...] |
+| Фреймворк | Preact |
+| Язык | TypeScript |
+| Сборка | Vite (предполагается) |
+| Платформы | Яндекс Игры SDK, VK Bridge, Standalone |
 
-### Backend
+### Backend (server/)
 | Компонент | Технология |
 |-----------|------------|
-| Runtime | [Node.js / Python / ...] |
-| Фреймворк | [Express / FastAPI / ...] |
-| База данных | [PostgreSQL / MongoDB / ...] |
+| Runtime | Node.js |
+| Фреймворк | Express |
+| База данных | PostgreSQL |
+| Battle transport | Colyseus (WebSocket rooms) |
+
+### Shared (shared/)
+| Компонент | Назначение |
+|-----------|------------|
+| `shared/src/surprise/` | Боевая математика и контракты (без дублирования между client/server) |
 
 ### Инфраструктура
 | Компонент | Технология |
 |-----------|------------|
-| CI/CD | [GitHub Actions / ...] |
-| Хостинг | [AWS / Vercel / ...] |
-| Контейнеры | [Docker / ...] |
+| CI/CD | GitHub Actions (не настроен) |
+| Контейнеры | Не определено |
+
+## Архитектурные принципы
+
+- **Server-authority:** клиент = дисплей + ввод, не источник правды
+- **Shared-first:** вся боевая математика и контракты — в `shared/`, не дублировать
+- **Reconnect-safety:** все мутации через REST, результат бою доступен без WS-реконнекта
+- **No tick-simulation:** Colyseus room = только транспорт сообщений; разрешение боя — сервер, мгновенно
+
+## Платформенные адаптеры
+
+```
+PlatformAdapter (интерфейс)
+├── YandexAdapter   — Яндекс Игры SDK
+├── VKAdapter       — VK Bridge + VK API push
+├── OKAdapter       — OK (после релиза)
+└── StandaloneAdapter — тестирование
+```
 
 ## Команды
 
 ```bash
-npm run dev        # разработка
-npm run build      # сборка
+npm run dev        # сервер разработки
+npm run build      # полная сборка
 npm run test       # тесты
-npm run lint       # линтер
 ```
 
 ## Ограничения
-- [Ограничение 1]
-- [Ограничение 2]
+
+- Аниматор: дедлайн 03.04.2026 (до build lock 05.04)
+- Battle resolution < 100 мс (server-side)
+- Ресурсы анимации: суммарно ≤ 5 МБ
+- Attacker timeout: 15 сек; Defender timeout: 20 сек (auto-protect)
+- Клиент не генерирует анимации процедурно
+- Минимальная масса: 100 г (защита от обнуления)
