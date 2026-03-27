@@ -16,6 +16,13 @@ import { BattleAttackerScreen } from './ui/components/BattleAttackerScreen'
 import { BattleDefenderScreen } from './ui/components/BattleDefenderScreen'
 import { BattleResultScreen } from './ui/components/BattleResultScreen'
 import { BattleWaitScreen } from './ui/components/BattleWaitScreen'
+import { LeaderboardScreen } from './ui/components/LeaderboardScreen'
+import { JournalScreen } from './ui/components/JournalScreen'
+import { CollectionScreen } from './ui/components/CollectionScreen'
+import { HideScreen } from './ui/components/HideScreen'
+import { ProfileScreen } from './ui/components/ProfileScreen'
+import { ShopScreen } from './ui/components/ShopScreen'
+import { MatchSearchScreen } from './ui/components/MatchSearchScreen'
 
 // ---------------------------------------------------------------------------
 // Регистрация экранов
@@ -50,6 +57,54 @@ function registerScreens(): void {
     id: 'battle-wait',
     component: () => <BattleWaitScreen />,
     title: 'Ожидание',
+  })
+
+  registerScreen({
+    id: 'leaderboard',
+    component: () => <LeaderboardScreen />,
+    title: 'Рейтинг',
+  })
+
+  registerScreen({
+    id: 'journal',
+    component: () => <JournalScreen />,
+    title: 'Журнал',
+  })
+
+  registerScreen({
+    id: 'collection',
+    component: () => <CollectionScreen />,
+    title: 'Коллекция',
+  })
+
+  registerScreen({
+    id: 'hide',
+    component: () => <HideScreen />,
+    title: 'Укрытие',
+  })
+
+  registerScreen({
+    id: 'profile',
+    component: () => <ProfileScreen />,
+    title: 'Профиль',
+  })
+
+  registerScreen({
+    id: 'profile-other',
+    component: () => <ProfileScreen profileId="other" />,
+    title: 'Профиль игрока',
+  })
+
+  registerScreen({
+    id: 'shop',
+    component: () => <ShopScreen />,
+    title: 'Магазин',
+  })
+
+  registerScreen({
+    id: 'hunt-search',
+    component: () => <MatchSearchScreen />,
+    title: 'Поиск соперника',
   })
 }
 

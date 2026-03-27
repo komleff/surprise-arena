@@ -13,6 +13,7 @@ import {
   currentScreen,
 } from '../signals/gameState'
 import { metaClient } from '../../api/metaClient'
+import { connect } from '../../services/DuelClient'
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -324,8 +325,6 @@ export function MainScreen() {
     errorMessage.value = null
     try {
       const response = await metaClient.startHunt()
-      // Импортируем DuelClient динамически для избежания циклических зависимостей
-      const { connect } = await import('../../services/DuelClient')
       await connect(response.roomId, response.joinToken)
       pushScreen('battle-attacker')
     } catch (err) {

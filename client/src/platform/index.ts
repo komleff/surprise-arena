@@ -3,6 +3,7 @@
 
 export { platformManager } from './PlatformManager'
 export { YandexAdapter } from './YandexAdapter'
+export { VKAdapter } from './VKAdapter'
 export { StandaloneAdapter } from './StandaloneAdapter'
 export type { IAuthAdapter, PlatformCredentials, PlatformType } from './IAuthAdapter'
 
@@ -10,3 +11,4 @@ export type { IAuthAdapter, PlatformCredentials, PlatformType } from './IAuthAda
 export type { IAdsProvider, AdResult, AdResultStatus, AdPlacement } from './IAdsProvider'
 export { MockAdsProvider } from './MockAdsProvider'
 export { YandexAdsProvider } from './YandexAdsProvider'
+export { VKAdsProvider } from './VKAdsProvider'

@@ -19,6 +19,13 @@ export { BattleAttackerScreen } from './components/BattleAttackerScreen'
 export { BattleDefenderScreen } from './components/BattleDefenderScreen'
 export { BattleResultScreen } from './components/BattleResultScreen'
 export { BattleWaitScreen } from './components/BattleWaitScreen'
+export { LeaderboardScreen } from './components/LeaderboardScreen'
+export { JournalScreen } from './components/JournalScreen'
+export { CollectionScreen } from './components/CollectionScreen'
+export { HideScreen } from './components/HideScreen'
+export { ProfileScreen } from './components/ProfileScreen'
+export { ShopScreen } from './components/ShopScreen'
+export { MatchSearchScreen } from './components/MatchSearchScreen'
 
 // Сигналы игрового состояния
 export {

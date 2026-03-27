@@ -7,6 +7,9 @@ import { eggProfileService } from '../services/EggProfileService'
 import { battleLogService } from '../services/BattleLogService'
 import { ticketWalletService } from '../services/TicketWalletService'
 import { shardWalletService } from '../services/ShardWalletService'
+import { shopService } from '../services/ShopService'
+import { leaderboardService } from '../services/LeaderboardService'
+import { hideService } from '../services/HideService'
 
 const router = Router()
 
@@ -291,14 +294,10 @@ router.get('/leaderboard', async (req: Request, res: Response) => {
       Math.max(parseInt(req.query.limit as string, 10) || 50, 1),
       100,
     )
-    const cursor = (req.query.cursor as string) || undefined
+    const offset = Math.max(parseInt(req.query.offset as string, 10) || 0, 0)
 
-    // TODO: LeaderboardService.getLeaderboard — отфильтрованный рейтинг
-    // Пока возвращаем заглушку
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'LeaderboardService ещё не реализован',
-    })
+    const entries = await leaderboardService.getLeaderboard(limit, offset)
+    return res.json({ entries })
   } catch (err) {
     console.error('[surprise/leaderboard] Ошибка:', err)
     return res.status(500).json({
@@ -457,11 +456,19 @@ router.post('/hide/buy', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: HideService.buyHide — проверка кулдауна, списание билетов, установка hide_until
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'HideService ещё не реализован',
-    })
+    // Пересчитываем часы в блоки (каждый блок = 2 часа)
+    const blocks = Math.ceil(hours / 2)
+
+    const profile = await eggProfileService.getById(profileId)
+    if (!profile) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Профиль не найден',
+      })
+    }
+
+    const result = await hideService.buyHide(profileId, blocks)
+    return res.json(result)
   } catch (err) {
     console.error('[surprise/hide/buy] Ошибка:', err)
     return res.status(500).json({
@@ -485,11 +492,16 @@ router.post('/hide/stop', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: HideService.stopHide — сброс hide_until
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'HideService ещё не реализован',
-    })
+    const profile = await eggProfileService.getById(profileId)
+    if (!profile) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Профиль не найден',
+      })
+    }
+
+    await hideService.stopHide(profileId)
+    return res.json({ success: true })
   } catch (err) {
     console.error('[surprise/hide/stop] Ошибка:', err)
     return res.status(500).json({
@@ -524,11 +536,8 @@ router.post('/shop/buy-shards', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: ShopService — проверка платформенной транзакции, начисление осколков
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'ShopService ещё не реализован',
-    })
+    const result = await shopService.buyShards(profileId, skuId, platformTxId)
+    return res.json(result)
   } catch (err) {
     console.error('[surprise/shop/buy-shards] Ошибка:', err)
     return res.status(500).json({
@@ -563,11 +572,8 @@ router.post('/shop/buy-item', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: ShopService — списание осколков, выдача товара
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'ShopService ещё не реализован',
-    })
+    const result = await shopService.buyItem(profileId, itemId, idempotencyKey)
+    return res.json(result)
   } catch (err) {
     console.error('[surprise/shop/buy-item] Ошибка:', err)
     return res.status(500).json({
@@ -591,9 +597,10 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
       })
     }
 
-    const { skuId, platformTxId } = req.body as {
+    const { skuId, platformTxId, durationHours } = req.body as {
       skuId?: string
       platformTxId?: string
+      durationHours?: number
     }
     if (!skuId || !platformTxId) {
       return res.status(400).json({
@@ -602,11 +609,15 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: ShopService — проверка платформенной транзакции, выдача VIP
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'ShopService ещё не реализован',
-    })
+    if (!durationHours || typeof durationHours !== 'number' || durationHours <= 0) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'Поле durationHours должно быть положительным числом',
+      })
+    }
+
+    await shopService.buyVip(profileId, skuId, platformTxId, durationHours)
+    return res.json({ success: true })
   } catch (err) {
     console.error('[surprise/shop/buy-vip] Ошибка:', err)
     return res.status(500).json({

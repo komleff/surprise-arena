@@ -3,7 +3,7 @@
  * Абстрагирует получение credentials для разных платформ.
  */
 
-export type PlatformType = 'telegram' | 'dev' | 'yandex' | 'poki' | 'crazygames' | 'gamedistribution';
+export type PlatformType = 'telegram' | 'dev' | 'yandex' | 'vk' | 'poki' | 'crazygames' | 'gamedistribution';
 
 export interface PlatformCredentials {
   platformType: PlatformType;

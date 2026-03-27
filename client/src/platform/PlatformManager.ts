@@ -1,13 +1,15 @@
 // Менеджер платформ — Surprise Arena
 // Определяет текущую платформу и предоставляет соответствующие адаптеры.
-// Поддерживаемые платформы: Yandex Games, VK (TODO), Standalone
+// Поддерживаемые платформы: Yandex Games, VK Games, Standalone
 
 import type { IAuthAdapter, PlatformType } from './IAuthAdapter'
 import type { IAdsProvider } from './IAdsProvider'
 import { YandexAdapter } from './YandexAdapter'
+import { VKAdapter } from './VKAdapter'
 import { StandaloneAdapter } from './StandaloneAdapter'
 import { MockAdsProvider } from './MockAdsProvider'
 import { YandexAdsProvider } from './YandexAdsProvider'
+import { VKAdsProvider } from './VKAdsProvider'
 
 class PlatformManager {
   private adapter: IAuthAdapter | null = null
@@ -16,7 +18,7 @@ class PlatformManager {
 
   /**
    * Определение платформы и создание адаптеров.
-   * Приоритет: Yandex → VK (TODO) → Standalone
+   * Приоритет: Yandex → VK → Standalone
    */
   initialize(): IAuthAdapter {
     // 1. Yandex Games
@@ -29,9 +31,15 @@ class PlatformManager {
       return this.adapter
     }
 
-    // 2. VK — TODO: реализовать VKAdapter в Phase 5
-    // const vkAdapter = new VKAdapter()
-    // if (vkAdapter.isAvailable()) { ... }
+    // 2. VK
+    const vkAdapter = new VKAdapter()
+    if (vkAdapter.isAvailable()) {
+      this.adapter = vkAdapter
+      this.detectedPlatform = 'vk'
+      console.log('[PlatformManager] Платформа: VK Games')
+      this.initializeAdsProvider()
+      return this.adapter
+    }
 
     // 3. Standalone (dev mode)
     this.adapter = new StandaloneAdapter()
@@ -48,6 +56,14 @@ class PlatformManager {
         if (yandexAds.isAvailable()) {
           this.adsProvider = yandexAds
           console.log('[PlatformManager] Реклама: Yandex')
+        }
+        return
+      }
+      case 'vk': {
+        const vkAds = new VKAdsProvider()
+        if (vkAds.isAvailable()) {
+          this.adsProvider = vkAds
+          console.log('[PlatformManager] Реклама: VK')
         }
         return
       }
@@ -96,6 +112,17 @@ class PlatformManager {
 
   getYandexAdapter(): YandexAdapter | null {
     if (this.isYandex() && this.adapter instanceof YandexAdapter) {
+      return this.adapter
+    }
+    return null
+  }
+
+  isVK(): boolean {
+    return this.getPlatformType() === 'vk'
+  }
+
+  getVKAdapter(): VKAdapter | null {
+    if (this.isVK() && this.adapter instanceof VKAdapter) {
       return this.adapter
     }
     return null
