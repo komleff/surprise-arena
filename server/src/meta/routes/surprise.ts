@@ -25,7 +25,8 @@ const router = Router()
 
 /**
  * Построить конфигурацию боя из runtimeConfig (battle + leagues).
- * Вызывается при каждом запросе, чтобы учитывать hot-reload конфига.
+ * runtimeConfig загружается один раз при старте сервера (синглтон);
+ * функция вынесена для читаемости, а не для hot-reload.
  */
 function getDuelConfig(): DuelConfig {
   return {
@@ -853,12 +854,21 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       })
     }
 
-    // Проверяем idempotencyKey — повторный запрос с тем же ключом возвращает кэшированный результат (Architecture 4.2)
+    // Атомарная проверка idempotencyKey через setIfAbsent (Architecture 4.2).
+    // Для single-process архитектуры это гарантирует, что два параллельных
+    // запроса с одним ключом не пройдут оба: первый резервирует ключ,
+    // второй получает кэшированный результат.
     if (idempotencyKey) {
-      const cacheKey = `rewarded:${profileId}:${idempotencyKey}`
-      const cached = cache.get<{ success: boolean }>(cacheKey)
-      if (cached) {
-        return res.json(cached)
+      const cacheKey = `rewardedClaim:${idempotencyKey}`
+      const reserved = cache.setIfAbsent(cacheKey, 'pending', 300_000)
+      if (!reserved) {
+        // Ключ уже существует — возвращаем кэшированный результат
+        const cached = cache.get<{ success: boolean }>(cacheKey)
+        if (cached && typeof cached === 'object') {
+          return res.json(cached)
+        }
+        // Если значение ещё 'pending' (запрос в процессе) — возвращаем success
+        return res.json({ success: true })
       }
     }
 
@@ -877,6 +887,10 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
     )
 
     if (!result.success) {
+      // Удаляем зарезервированный ключ, чтобы повторная попытка прошла
+      if (idempotencyKey) {
+        cache.delete(`rewardedClaim:${idempotencyKey}`)
+      }
       return res.status(400).json({
         error: result.error ?? 'claim_failed',
         message: result.error === 'daily_limit'
@@ -885,10 +899,9 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       })
     }
 
-    // Сохраняем idempotencyKey в кэш (TTL 300 секунд, Architecture 4.2)
+    // Обновляем ключ идемпотентности финальным результатом (TTL 300 секунд)
     if (idempotencyKey) {
-      const cacheKey = `rewarded:${profileId}:${idempotencyKey}`
-      cache.set(cacheKey, { success: true }, 300_000)
+      cache.set(`rewardedClaim:${idempotencyKey}`, { success: true }, 300_000)
     }
 
     return res.json({ success: true })

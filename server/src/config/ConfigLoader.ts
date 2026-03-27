@@ -123,6 +123,13 @@ export function loadConfig(): RuntimeConfig {
   const shardPrizes = (json.hourlyPrize.prizes as Array<{ positionFrom: number; positionTo: number; type: string; amount: number }>)
     .filter((p) => p.type === 'shards')
 
+  // Поля unit и positionFrom из balance.json намеренно не маппятся:
+  // - unit (в hourlyPrize.prizes) — информационное поле ('minutes'), используется
+  //   только для документации в JSON. HourlyShardTier содержит только maxPosition и shards.
+  // - positionFrom (в breakRarity) — не нужен для RarityPositionTier, т.к. пороги
+  //   обрабатываются последовательно: берётся первый tier, где позиция <= maxPosition.
+  //   positionFrom гарантируется структурой массива (каждый следующий tier начинается
+  //   после maxPosition предыдущего).
   const hourlyShardTiers: HourlyShardTier[] = shardPrizes.map((p) => ({
     maxPosition: p.positionTo,
     shards: p.amount,

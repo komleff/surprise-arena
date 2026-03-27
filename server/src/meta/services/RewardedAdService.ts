@@ -1,11 +1,11 @@
 // RewardedAdService — обработка наград за просмотр рекламного видео (GDD 9.6)
 // Проверка дневного лимита, начисление награды по типу.
-// Все операции выполняются в одной PostgreSQL-транзакции с блокировкой строки (FOR UPDATE),
-// чтобы исключить гонку на последнем слоте дневного лимита.
+// Все операции (проверка лимита + инкремент счётчика + начисление награды)
+// выполняются в одной PostgreSQL-транзакции через единый PoolClient с блокировкой
+// строки (FOR UPDATE), чтобы исключить гонку и обеспечить полную атомарность.
 
 import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
-import { ticketWalletService } from './TicketWalletService'
 import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Допустимые типы наград за рекламу (loss_reduce — не claimable, применяется в бою) */
@@ -24,7 +24,9 @@ export class RewardedAdService {
 
   /**
    * Обработать награду за просмотр рекламы.
-   * Атомарная транзакция: блокировка строки → проверка лимита → инкремент → награда.
+   * Полностью атомарная транзакция через единый PoolClient:
+   * блокировка строки → проверка лимита → инкремент → начисление награды → COMMIT.
+   * Ни addTickets, ни updateWeight не вызываются — всё делается прямым SQL.
    *
    * @param profileId  — ID профиля игрока
    * @param rewardType — тип награды (ticket / mass_restore)
@@ -42,7 +44,7 @@ export class RewardedAdService {
 
       // Шаг 1: блокируем строку профиля (FOR UPDATE) — никто не изменит счётчик параллельно
       const { rows } = await client.query(
-        `SELECT rewarded_claims_today, rewarded_reset_date
+        `SELECT rewarded_claims_today, rewarded_reset_date, weight, league
          FROM surprise_egg_profiles
          WHERE id = $1
          FOR UPDATE`,
@@ -77,28 +79,42 @@ export class RewardedAdService {
         [profileId, newClaims, today],
       )
 
-      // Шаг 4: применяем награду по типу
+      // Шаг 4: применяем награду по типу — прямой SQL через тот же client
       switch (rewardType) {
         case 'ticket': {
-          await ticketWalletService.addTickets(profileId, 1)
+          // Атомарное начисление билета через транзакционный клиент.
+          // Не вызываем ticketWalletService.addTickets(), чтобы не использовать
+          // отдельное соединение из пула вне текущей транзакции.
+          const { rowCount } = await client.query(
+            `UPDATE surprise_ticket_wallets
+             SET count = count + 1
+             WHERE profile_id = $1`,
+            [profileId],
+          )
+          if (rowCount === 0) {
+            // Кошелёк билетов не найден — создаём (INSERT для устойчивости)
+            await client.query(
+              `INSERT INTO surprise_ticket_wallets (profile_id, count)
+               VALUES ($1, 1)
+               ON CONFLICT (profile_id) DO UPDATE SET count = surprise_ticket_wallets.count + 1`,
+              [profileId],
+            )
+          }
           break
         }
 
         case 'mass_restore': {
-          // Упрощённая версия: добавляем фиксированное количество граммов
-          // Полноценное восстановление 50% последней потери — в Phase 1
+          // Атомарное обновление массы через транзакционный клиент.
+          // Используем weight + $delta прямо в SQL, чтобы исключить lost update.
+          // Не вызываем eggProfileService.updateWeight(), чтобы все операции
+          // шли через один PoolClient внутри BEGIN/COMMIT.
           const massRestoreGrams = runtimeConfig.leagues.minWeight
 
-          // Получаем текущую массу (профиль уже заблокирован)
-          const { rows: profileRows } = await client.query(
-            `SELECT weight, league FROM surprise_egg_profiles WHERE id = $1`,
-            [profileId],
-          )
-          const currentWeight = profileRows[0].weight as number
+          const currentWeight = rows[0].weight as number
           const newWeight = currentWeight + massRestoreGrams
 
           // Рассчитываем лигу по двухпороговой модели
-          const currentLeague = profileRows[0].league as string
+          const currentLeague = rows[0].league as string
           let newLeague = currentLeague
           if (newWeight >= runtimeConfig.leagues.surpriseEnterThreshold) {
             newLeague = 'surprise'
@@ -116,7 +132,7 @@ export class RewardedAdService {
         }
       }
 
-      // Шаг 5: фиксируем транзакцию
+      // Шаг 5: фиксируем транзакцию — все операции атомарны
       await client.query('COMMIT')
       return { success: true }
     } catch (err) {
