@@ -107,7 +107,13 @@ router.post('/platform', async (req: Request, res: Response) => {
     let platformId: string
 
     if (platformType === 'standalone') {
-      // Standalone-платформа: токен = идентификатор (без верификации, только dev)
+      // Standalone разрешён только в dev-окружении
+      if (isProduction) {
+        return res.status(403).json({
+          error: 'forbidden',
+          message: 'Standalone-платформа недоступна в production',
+        })
+      }
       platformId = platformToken
     } else if (isProduction) {
       // В production: нереализованные платформы отклоняются

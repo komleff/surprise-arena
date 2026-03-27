@@ -51,14 +51,12 @@ export class StandaloneAdapter implements IAuthAdapter {
   }
 
   async getCredentials(): Promise<PlatformCredentials> {
-    // Формат: "userId:nickname" для DevAuthProvider на сервере
-    // Если nickname нет или пустой, используем дефолтный
+    // platformData = только userId (стабильный идентификатор, не зависит от ника)
     const nickname = this.nickname?.trim() || DEFAULT_NICKNAME;
-    const platformData = `${this.userId}:${nickname}`;
 
     return {
       platformType: 'standalone',
-      platformData,
+      platformData: this.userId,
       nickname,
     };
   }

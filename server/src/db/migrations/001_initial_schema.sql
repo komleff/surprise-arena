@@ -9,7 +9,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 ---------------------------------------------------
 CREATE TABLE surprise_egg_profiles (
     id                    UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    platform_id           VARCHAR(32) NOT NULL,
+    platform_id           VARCHAR(128) NOT NULL,
     platform_type         VARCHAR(16) NOT NULL DEFAULT 'guest',
     display_name          VARCHAR(64) NOT NULL DEFAULT '',
     avatar_url            TEXT,
