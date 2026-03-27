@@ -81,7 +81,7 @@ export enum DuelPhase {
 
 /**
  * Тип записи в журнале событий.
- * Хранится в БД (surprise_journal.entry_type VARCHAR(24)).
+ * Хранится в БД (surprise_battle_log.entry_type VARCHAR(24)).
  */
 export enum JournalEntryType {
   /** Результат боя (победа, поражение, разбивание, перехват и т.д.) */

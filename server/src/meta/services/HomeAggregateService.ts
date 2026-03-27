@@ -102,7 +102,7 @@ export class HomeAggregateService {
       const pool = getPostgresPool()
       const { rows } = await pool.query(
         `SELECT COUNT(*)::int AS cnt
-         FROM surprise_journal
+         FROM surprise_battle_log
          WHERE profile_id = $1 AND is_read = false`,
         [profileId],
       )
