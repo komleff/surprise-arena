@@ -87,6 +87,7 @@ if (process.env.NODE_ENV !== 'production') {
   const { ticketWalletService } = require('./services/TicketWalletService')
   const { shardWalletService } = require('./services/ShardWalletService')
   const { eggProfileService } = require('./services/EggProfileService')
+  const { runtimeConfig: devRuntimeConfig } = require('../config/ConfigLoader')
 
   app.post('/api/v1/dev/give-tickets', authMiddleware, async (req: any, res: any) => {
     const profileId = (req as any).profileId
@@ -113,9 +114,9 @@ if (process.env.NODE_ENV !== 'production') {
     const profileId = (req as any).profileId
     const weight = req.body.weight || 500
     await eggProfileService.updateWeight(profileId, weight, {
-      surpriseEnterThreshold: 500,
-      surpriseExitThreshold: 300,
-      minWeight: 100,
+      surpriseEnterThreshold: devRuntimeConfig.leagues.surpriseEnterThreshold,
+      surpriseExitThreshold: devRuntimeConfig.leagues.surpriseExitThreshold,
+      minWeight: devRuntimeConfig.leagues.minWeight,
     })
     res.json({ weight })
   })

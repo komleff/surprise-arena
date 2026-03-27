@@ -22,6 +22,8 @@ describe('DuelRoom таймауты', () => {
             duelId,
             attackerId: 'attacker-1',
             defenderId: 'defender-1',
+            attackerDisplayName: 'Нападающий',
+            defenderDisplayName: 'Защитник',
             attackerWeight: 1000,
             defenderWeight: 1000,
             attackerLeague: League.Growth,

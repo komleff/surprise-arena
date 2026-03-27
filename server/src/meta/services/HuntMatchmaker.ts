@@ -5,6 +5,7 @@
 import { League } from '@surprise-arena/shared'
 import { randomUUID } from 'crypto'
 import { getPostgresPool } from '../../db/pool'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Конфигурация подбора (из balance.json → hunt) */
 const MATCH_CONFIG = {
@@ -96,7 +97,9 @@ export class HuntMatchmaker {
     candidates.sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))
 
     // Проход 1: узкий диапазон (±30%), та же лига
-    const narrowMin = weight * (1 - MATCH_CONFIG.narrowRange)
+    // Исключаем цели с минимальной массой — победа не даст награды
+    const minTargetWeight = runtimeConfig.leagues.minWeight + 1
+    const narrowMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.narrowRange))
     const narrowMax = weight * (1 + MATCH_CONFIG.narrowRange)
 
     const narrowMatch = candidates.find(
@@ -120,7 +123,7 @@ export class HuntMatchmaker {
     }
 
     // Проход 2: широкий диапазон (±60%), кросс-лига
-    const wideMin = weight * (1 - MATCH_CONFIG.wideRange)
+    const wideMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.wideRange))
     const wideMax = weight * (1 + MATCH_CONFIG.wideRange)
 
     const wideMatch = candidates.find(
@@ -166,7 +169,7 @@ export class HuntMatchmaker {
 
   /**
    * Поиск оффлайн-соперника в БД (GDD: можно атаковать оффлайн).
-   * Ищет случайного игрока в диапазоне ±60% массы, не укрытого и не в активном бою.
+   * Ищет случайного игрока в диапазоне ±60% массы, не укрытого и без щита.
    */
   private async findTargetFromDb(
     attackerId: string,
@@ -175,8 +178,8 @@ export class HuntMatchmaker {
   ): Promise<MatchTarget | null> {
     const pool = getPostgresPool()
     // Минимальная масса цели > minWeight, чтобы победа давала массу
-    // При mass=100 (minWeight): loss = min(mass*0.35, mass-100) = 0 → бесполезный бой
-    const minTargetWeight = 101 // Хотя бы 1г выше minWeight
+    // При mass=minWeight: loss = min(mass*0.35, mass-minWeight) = 0 → бесполезный бой
+    const minTargetWeight = runtimeConfig.leagues.minWeight + 1
     const wideMin = Math.max(minTargetWeight, Math.round(weight * (1 - MATCH_CONFIG.wideRange)))
     const wideMax = Math.round(weight * (1 + MATCH_CONFIG.wideRange))
 

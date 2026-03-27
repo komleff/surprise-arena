@@ -275,8 +275,16 @@ export function ProfileScreen() {
     return () => { cancelled = true }
   }, [profileId])
 
+  // Сбрасываем selectedProfileId при показе собственного профиля
+  useEffect(() => {
+    if (!profileId) {
+      selectedProfileId.value = null
+    }
+  }, [profileId])
+
   // Обработчик «Назад»
   const handleBack = useCallback(() => {
+    selectedProfileId.value = null
     popScreen()
   }, [])
 

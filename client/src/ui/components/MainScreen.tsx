@@ -295,6 +295,8 @@ function formatWeight(grams: number): string {
 
 // Сигнал для обновления таймера каждую секунду
 const regenCountdown = signal('')
+// Флаг для предотвращения параллельных запросов bootstrap
+let refreshing = false
 
 export function MainScreen() {
   const timerRef = useRef<number>(0)
@@ -316,11 +318,15 @@ export function MainScreen() {
       const diff = new Date(tickets.nextRegenAt).getTime() - Date.now()
       if (diff <= 0) {
         // Время восстановления прошло — перезапрашиваем данные с сервера
+        if (refreshing) return
+        refreshing = true
         regenCountdown.value = 'Обновление...'
         try {
           const bootstrap = await metaClient.bootstrap()
           profileData.value = bootstrap
-        } catch { /* retry на следующем тике */ }
+        } catch { /* retry на следующем тике */ } finally {
+          refreshing = false
+        }
         return
       }
 

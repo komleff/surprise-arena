@@ -35,6 +35,8 @@ export interface DuelRoomOptions {
   duelId: string
   attackerId: string
   defenderId: string | null
+  attackerDisplayName: string
+  defenderDisplayName: string
   attackerWeight: number
   defenderWeight: number
   attackerLeague: League
@@ -125,7 +127,7 @@ export class DuelRoom extends Room {
       // Отправляем нападающему информацию о цели (защищающемся)
       const targetInfo: DuelMsg_TargetInfo = {
         id: this.opts.defenderId ?? undefined,
-        displayName: this.opts.isBotDefender ? 'Бот' : ((this.opts as any).defenderDisplayName ?? 'Защитник'),
+        displayName: this.opts.isBotDefender ? 'Бот' : (this.opts.defenderDisplayName ?? 'Защитник'),
         weight: this.opts.defenderWeight,
         league: this.opts.defenderLeague,
         isBot: this.opts.isBotDefender,
@@ -143,7 +145,7 @@ export class DuelRoom extends Room {
       // Отправляем защищающемуся информацию о нападающем
       const targetInfo: DuelMsg_TargetInfo = {
         id: this.opts.attackerId,
-        displayName: (this.opts as any).attackerDisplayName ?? 'Нападающий',
+        displayName: this.opts.attackerDisplayName ?? 'Нападающий',
         weight: this.opts.attackerWeight,
         league: this.opts.attackerLeague,
         isBot: false,
@@ -484,16 +486,16 @@ export class DuelRoom extends Room {
         outcomeType: outcome.outcomeType,
         attacker: {
           id: this.opts.attackerId,
-          displayName: (this.opts as any).attackerDisplayName ?? 'Нападающий',
+          displayName: this.opts.attackerDisplayName ?? 'Нападающий',
           weight: this.opts.attackerWeight,
-          weightDelta: outcome.attackerWeightDelta,
+          weightDelta: Math.round(outcome.attackerWeightDelta),
           action: this.duelState.attackerAction!,
         },
         defender: {
           id: this.opts.defenderId ?? 'bot',
-          displayName: this.opts.isBotDefender ? 'Бот' : ((this.opts as any).defenderDisplayName ?? 'Защитник'),
+          displayName: this.opts.isBotDefender ? 'Бот' : (this.opts.defenderDisplayName ?? 'Защитник'),
           weight: this.opts.defenderWeight,
-          weightDelta: outcome.defenderWeightDelta,
+          weightDelta: Math.round(outcome.defenderWeightDelta),
           action: this.duelState.defenderAction!,
         },
         isBreak: outcome.isBreak,

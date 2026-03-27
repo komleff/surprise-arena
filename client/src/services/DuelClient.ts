@@ -102,10 +102,12 @@ export async function connect(duelId: string): Promise<void> {
     duelResult.value = data
   })
 
-  // Логируем ВСЕ входящие сообщения для отладки
-  room.onMessage('*', (type: any) => {
-    console.log('[DuelClient] MSG:', type)
-  })
+  // Логируем ВСЕ входящие сообщения для отладки (только в dev-режиме)
+  if (import.meta.env.DEV) {
+    room.onMessage('*', (type: any) => {
+      console.log('[DuelClient] MSG:', type)
+    })
+  }
 
   room.onMessage(DUEL_MSG.ERROR, (data: DuelMsg_Error) => {
     duelError.value = data.message
