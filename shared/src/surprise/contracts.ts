@@ -301,8 +301,10 @@ export interface HuntStartResponse {
   duelId: string;
   /** Идентификатор комнаты Colyseus */
   roomId: string;
-  /** Токен подключения к комнате */
-  joinToken: string;
+  /** Идентификатор сессии для подключения (seat reservation) */
+  sessionId: string;
+  /** Идентификатор процесса Colyseus */
+  processId: string;
   /** Данные цели */
   target: HuntTargetInfo;
 }
@@ -329,8 +331,10 @@ export interface RaidStartResponse {
   duelId: string;
   /** Идентификатор комнаты Colyseus */
   roomId: string;
-  /** Токен подключения к комнате */
-  joinToken: string;
+  /** Идентификатор сессии для подключения */
+  sessionId: string;
+  /** Идентификатор процесса Colyseus */
+  processId: string;
   /** Данные цели */
   target: RaidTargetInfo;
 }

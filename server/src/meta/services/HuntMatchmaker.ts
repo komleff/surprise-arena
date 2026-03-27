@@ -153,12 +153,14 @@ export class HuntMatchmaker {
   // Приватные методы
   // ---------------------------------------------------------------------------
 
-  /** Сгенерировать бота с массой ±30% от массы нападающего */
+  /** Сгенерировать бота с массой ±30% от массы нападающего (минимум 150г) */
   private generateBot(attackerWeight: number): MatchTarget {
     const range = MATCH_CONFIG.narrowRange
-    const minWeight = Math.round(attackerWeight * (1 - range))
-    const maxWeight = Math.round(attackerWeight * (1 + range))
-    const botWeight = minWeight + Math.floor(Math.random() * (maxWeight - minWeight + 1))
+    // Минимальная масса бота — 150г, чтобы при победе нападающий получил награду
+    // (при 100г потеря = 0 из-за minWeight floor)
+    const botMinWeight = Math.max(150, Math.round(attackerWeight * (1 - range)))
+    const maxWeight = Math.max(botMinWeight + 50, Math.round(attackerWeight * (1 + range)))
+    const botWeight = botMinWeight + Math.floor(Math.random() * (maxWeight - botMinWeight + 1))
 
     const botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)]
 

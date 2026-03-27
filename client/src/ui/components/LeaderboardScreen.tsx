@@ -13,6 +13,7 @@ import {
   profileData,
   isLoading,
   errorMessage,
+  selectedProfileId,
 } from '../signals/gameState'
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
@@ -242,7 +243,8 @@ export function LeaderboardScreen() {
   }, [])
 
   // Обработчик перехода к профилю
-  const handleProfileClick = useCallback((_profileId: string) => {
+  const handleProfileClick = useCallback((id: string) => {
+    selectedProfileId.value = id
     pushScreen('profile-other')
   }, [])
 

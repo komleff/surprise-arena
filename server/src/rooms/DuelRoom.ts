@@ -81,11 +81,9 @@ export class DuelRoom extends Room {
   // -------------------------------------------------------------------------
 
   onCreate(options: DuelRoomOptions): void {
+    console.log(`[DuelRoom] onCreate: duelId=${options.duelId}, bot=${options.isBotDefender}`)
     this.opts = options
-    // Максимум 2 игрока: нападающий и защищающийся
     this.maxClients = 2
-    // Блокируем комнату — подключение только по приглашению
-    this.lock()
 
     this.duelState = {
       phase: DuelPhase.Created,
@@ -98,11 +96,12 @@ export class DuelRoom extends Room {
 
     this.registerMessageHandlers()
 
-    // Сразу переходим в фазу выбора нападающего
-    this.setPhase(DuelPhase.AttackerChoice)
+    // НЕ lock() и НЕ startAttackerChoice() здесь —
+    // ждём подключения нападающего в onJoin()
   }
 
   onJoin(client: Client): void {
+    console.log(`[DuelRoom] onJoin: sessionId=${client.sessionId}, hasAttacker=${!!this.attackerSessionId}`)
     // Первый подключённый — нападающий, второй — защищающийся
     if (!this.attackerSessionId) {
       this.attackerSessionId = client.sessionId
@@ -116,6 +115,9 @@ export class DuelRoom extends Room {
         isBot: this.opts.isBotDefender,
       }
       this.send(client, DUEL_MSG.TARGET_INFO, targetInfo)
+
+      // Начинаем фазу выбора нападающего только после подключения
+      this.setPhase(DuelPhase.AttackerChoice)
     } else if (!this.defenderSessionId) {
       this.defenderSessionId = client.sessionId
 
@@ -369,6 +371,7 @@ export class DuelRoom extends Room {
   // -------------------------------------------------------------------------
 
   private async doResolve(): Promise<void> {
+    console.log(`[DuelRoom] doResolve: attacker=${this.duelState.attackerAction}, defender=${this.duelState.defenderAction}`)
     const input: DuelInput = {
       attackerId: this.opts.attackerId,
       defenderId: this.opts.defenderId,

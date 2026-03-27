@@ -62,16 +62,19 @@ let room: Room | null = null
  * Подключиться к боевой комнате по roomId и токену.
  * Устанавливает обработчики всех серверных сообщений.
  */
-export async function connect(roomId: string, joinToken: string): Promise<void> {
+export async function connect(roomId: string, sessionId: string, processId: string): Promise<void> {
   // Сброс предыдущего состояния
   resetSignals()
 
   // Определяем адрес Colyseus — протокол ws/wss в зависимости от страницы
+  // Colyseus WS на отдельном порту (2567 по умолчанию)
+  const colyseusPort = import.meta.env.VITE_COLYSEUS_PORT || '2567'
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-  const wsUrl = `${protocol}://${window.location.host}`
+  const wsUrl = `${protocol}://${window.location.hostname}:${colyseusPort}`
 
   client = new Client(wsUrl)
-  room = await client.joinById(roomId, { joinToken })
+  // Подключаемся к комнате по ID
+  room = await client.joinById(roomId)
 
   // --- Обработчики серверных сообщений ---
 

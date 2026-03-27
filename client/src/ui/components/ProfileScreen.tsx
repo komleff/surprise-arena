@@ -10,6 +10,7 @@ import {
   popScreen,
   pushScreen,
   navigateTo,
+  selectedProfileId,
   profileData,
   isLoading,
   errorMessage,
@@ -237,8 +238,9 @@ function formatWeight(grams: number): string {
 // Компонент
 // ---------------------------------------------------------------------------
 
-/** Профиль: profileId = undefined → свой, иначе — чужой */
-export function ProfileScreen({ profileId }: { profileId?: string }) {
+/** Профиль: читает selectedProfileId из signal. null → свой профиль. */
+export function ProfileScreen() {
+  const profileId = selectedProfileId.value
   // Инжектируем стили
   useEffect(() => {
     injectStyles(STYLES_ID, styles)

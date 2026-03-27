@@ -76,3 +76,6 @@ export const authToken = signal<string | null>(null)
 
 /** Флаг авторизации */
 export const isAuthenticated = signal(false)
+
+/** ID выбранного профиля для экрана profile-other */
+export const selectedProfileId = signal<string | null>(null)

@@ -93,16 +93,20 @@ export const metaClient = {
     request<void>('POST', '/surprise/revenge/start', { logEntryId }),
 
   /** Получить таблицу рейтинга */
-  getLeaderboard: (limit?: number) =>
-    request<LeaderboardEntry[]>('GET', `/surprise/leaderboard?limit=${limit || 50}`),
+  getLeaderboard: async (limit?: number): Promise<LeaderboardEntry[]> => {
+    const data = await request<{ entries: LeaderboardEntry[] }>('GET', `/surprise/leaderboard?limit=${limit || 50}`)
+    return data.entries ?? []
+  },
 
   /** Получить публичный профиль игрока */
   getProfile: (id: string) =>
     request<ProfilePublic>('GET', `/surprise/profile/${id}`),
 
   /** Получить журнал событий */
-  getJournal: () =>
-    request<JournalEntry[]>('GET', '/surprise/journal'),
+  getJournal: async (): Promise<JournalEntry[]> => {
+    const data = await request<{ entries: JournalEntry[] }>('GET', '/surprise/journal')
+    return data.entries ?? []
+  },
 
   /** Отметить записи журнала как прочитанные */
   markRead: (entryIds: string[]) =>

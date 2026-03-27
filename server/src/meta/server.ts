@@ -81,6 +81,39 @@ app.get('/health', async (_req, res) => {
 app.use('/api/v1/surprise', surpriseRoutes)
 app.use('/api/v1/auth', authRoutes)
 
+// Dev-эндпоинты (только не-production) — читы для тестирования
+if (process.env.NODE_ENV !== 'production') {
+  const { authMiddleware, AuthRequest } = require('./middleware/authMiddleware')
+  const { ticketWalletService } = require('./services/TicketWalletService')
+  const { shardWalletService } = require('./services/ShardWalletService')
+  const { eggProfileService } = require('./services/EggProfileService')
+
+  app.post('/api/v1/dev/give-tickets', authMiddleware, async (req: any, res: any) => {
+    const profileId = (req as any).profileId
+    const count = req.body.count || 10
+    const result = await ticketWalletService.addTickets(profileId, count)
+    res.json({ tickets: result })
+  })
+
+  app.post('/api/v1/dev/give-shards', authMiddleware, async (req: any, res: any) => {
+    const profileId = (req as any).profileId
+    const count = req.body.count || 100
+    const result = await shardWalletService.addShards(profileId, count, 'dev_cheat')
+    res.json({ shards: result })
+  })
+
+  app.post('/api/v1/dev/set-weight', authMiddleware, async (req: any, res: any) => {
+    const profileId = (req as any).profileId
+    const weight = req.body.weight || 500
+    await eggProfileService.updateWeight(profileId, weight, {
+      surpriseEnterThreshold: 500,
+      surpriseExitThreshold: 300,
+      minWeight: 100,
+    })
+    res.json({ weight })
+  })
+}
+
 // 404
 app.use((_req, res) => {
   res.status(404).json({
