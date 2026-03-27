@@ -126,6 +126,12 @@ router.post('/platform', async (req: Request, res: Response) => {
           message: result.error || 'Ошибка верификации Яндекс',
         })
       }
+      // Предупреждение: в dev-режиме верификация Яндекс могла пройти без проверки подписи
+      if (!isProduction && !process.env.YANDEX_CLIENT_SECRET && !process.env.YANDEX_APP_SECRET) {
+        console.warn(
+          `[auth/platform] DEV-режим: токен yandex принят без проверки подписи (YANDEX_CLIENT_SECRET не задан)`,
+        )
+      }
       platformId = result.playerId!
       verifiedName = result.playerName
     } else if (platformType === 'vk') {
@@ -136,6 +142,12 @@ router.post('/platform', async (req: Request, res: Response) => {
           error: 'auth_error',
           message: result.error || 'Ошибка верификации VK',
         })
+      }
+      // Предупреждение: в dev-режиме верификация VK могла пройти без проверки подписи
+      if (!isProduction && !process.env.VK_CLIENT_SECRET) {
+        console.warn(
+          `[auth/platform] DEV-режим: токен vk принят без проверки подписи (VK_CLIENT_SECRET не задан)`,
+        )
       }
       platformId = result.userId!
     } else {

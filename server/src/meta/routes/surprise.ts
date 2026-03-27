@@ -18,31 +18,31 @@ import { rewardedAdService } from '../services/RewardedAdService'
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware'
 import type { DuelConfig } from '../services/DuelResolver'
 import type { DuelParticipant } from '../services/DuelCoordinator'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 const router = Router()
 
 /**
- * Конфигурация боя по умолчанию (из balance.json).
- * TODO: заменить на ConfigLoader в Phase 1.
+ * Построить конфигурацию боя из runtimeConfig (battle + leagues).
+ * Вызывается при каждом запросе, чтобы учитывать hot-reload конфига.
  */
-const DEFAULT_DUEL_CONFIG: DuelConfig = {
-  lossPct: 0.35,
-  gainRatio: 0.90,
-  fleeTaxPct: 0.05,
-  minChance: 0.025,
-  k: 1.0,
-  actionShiftAA: 0.0,
-  actionShiftAD: -0.30,
-  baseFlee: 0.40,
-  fleeWeightFactor: 0.30,
-  minWeight: 100,
-  surpriseExitThreshold: 300,
-  attackerChoiceTimeout: 15,
-  responseTimeout: 20,
+function getDuelConfig(): DuelConfig {
+  return {
+    lossPct: runtimeConfig.battle.lossPct,
+    gainRatio: runtimeConfig.battle.gainRatio,
+    fleeTaxPct: runtimeConfig.battle.fleeTaxPct,
+    minChance: runtimeConfig.battle.minChance,
+    k: runtimeConfig.battle.k,
+    actionShiftAA: runtimeConfig.battle.actionShiftAA,
+    actionShiftAD: runtimeConfig.battle.actionShiftAD,
+    baseFlee: runtimeConfig.battle.baseFlee,
+    fleeWeightFactor: runtimeConfig.battle.fleeWeightFactor,
+    minWeight: runtimeConfig.leagues.minWeight,
+    surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
+    attackerChoiceTimeout: runtimeConfig.battle.attackerChoiceTimeout,
+    responseTimeout: runtimeConfig.battle.responseTimeout,
+  }
 }
-
-/** Максимальное количество рекламных видео в день */
-const MAX_REWARDED_ADS_PER_DAY = 5
 
 // Все маршруты требуют JWT-аутентификацию
 router.use(authMiddleware)
@@ -134,9 +134,10 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Проверяем наличие билетов (минимум 1)
+    // Проверяем наличие билетов (стоимость охоты из конфига)
+    const huntCost = runtimeConfig.economy.huntCost
     const ticketBalance = await ticketWalletService.getTickets(profileId)
-    if (ticketBalance.count < 1) {
+    if (ticketBalance.count < huntCost) {
       return res.status(400).json({
         error: 'insufficient_tickets',
         message: 'Недостаточно билетов для охоты',
@@ -157,8 +158,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Списываем билет (атомарно)
-    const deducted = await ticketWalletService.deduct(profileId, 1)
+    // Списываем билеты (атомарно)
+    const deducted = await ticketWalletService.deduct(profileId, huntCost)
     if (!deducted) {
       return res.status(400).json({
         error: 'insufficient_tickets',
@@ -203,11 +204,11 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       duelResult = await duelCoordinator.startHunt(
         attacker,
         defender,
-        DEFAULT_DUEL_CONFIG,
+        getDuelConfig(),
       )
     } catch (duelErr) {
-      // Если не удалось создать бой — возвращаем билет
-      await ticketWalletService.refund(profileId, 1)
+      // Если не удалось создать бой — возвращаем билеты
+      await ticketWalletService.refund(profileId, huntCost)
 
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
       if (message === 'ALREADY_IN_DUEL') {
@@ -328,9 +329,6 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Записываем факт рейда (для cooldown)
-    await raidService.recordRaid(profileId, targetPlayerId)
-
     // Формируем участников боя
     const attacker: DuelParticipant = {
       id: profile.id,
@@ -352,7 +350,7 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       duelResult = await duelCoordinator.startRaid(
         attacker,
         defender,
-        DEFAULT_DUEL_CONFIG,
+        getDuelConfig(),
       )
     } catch (duelErr) {
       // Если не удалось создать бой — возвращаем билеты
@@ -367,6 +365,9 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       }
       throw duelErr
     }
+
+    // Записываем факт рейда (для cooldown) ПОСЛЕ успешного создания боя
+    await raidService.recordRaid(profileId, targetPlayerId)
 
     return res.json({
       duelId: duelResult.duelId,
@@ -460,7 +461,7 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       duelResult = await duelCoordinator.startRevenge(
         attacker,
         defender,
-        DEFAULT_DUEL_CONFIG,
+        getDuelConfig(),
       )
     } catch (duelErr) {
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
@@ -826,7 +827,7 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
     const result = await rewardedAdService.claimReward(
       profileId,
       rewardType as 'ticket' | 'mass_restore' | 'loss_reduce',
-      MAX_REWARDED_ADS_PER_DAY,
+      runtimeConfig.economy.maxRewardedAdsPerDay,
     )
 
     if (!result.success) {

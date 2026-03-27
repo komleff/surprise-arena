@@ -12,6 +12,8 @@
     "dev:server": "npm run dev --workspace=server",
     "dev:client": "npm run dev --workspace=client",
     "build": "npm run build --workspace=shared && npm run build --workspace=server && npm run build --workspace=client",
+    "build:yandex": "npm run build --workspace=shared && npm run build --workspace=server && VITE_PLATFORM=yandex npm run build --workspace=client",
+    "build:vk": "npm run build --workspace=shared && npm run build --workspace=server && VITE_PLATFORM=vk npm run build --workspace=client",
     "test": "npm --workspaces --if-present test"
   },
   "devDependencies": {

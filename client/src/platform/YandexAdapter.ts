@@ -1,5 +1,5 @@
 /**
- * Адаптер авторизации для Yandex Games.
+ * Адаптер авторизации для Яндекс Игр.
  * Использует Yandex Games SDK для получения данных игрока.
  */
 
@@ -41,13 +41,13 @@ export class YandexAdapter implements IAuthAdapter {
     try {
       // Запрашиваем данные игрока без scopes (анонимно)
       this.player = await this.ysdk.getPlayer({ scopes: false });
-      console.log('[YandexAdapter] Player initialized:', {
+      console.log('[YandexAdapter] Игрок инициализирован:', {
         id: this.player.getIDPerGame(),
         name: this.player.getName(),
         mode: this.player.getMode(),
       });
     } catch (error) {
-      console.error('[YandexAdapter] Failed to get player:', error);
+      console.error('[YandexAdapter] Не удалось получить данные игрока:', error);
       this.player = null;
     }
   }
@@ -123,10 +123,10 @@ export class YandexAdapter implements IAuthAdapter {
       // Запрашиваем полные данные игрока с подписью
       this.player = await this.ysdk.getPlayer({ scopes: true, signed: true });
       const mode = this.player.getMode();
-      console.log('[YandexAdapter] Auth requested, mode:', mode);
+      console.log('[YandexAdapter] Запрос авторизации, режим:', mode);
       return mode === 'full';
     } catch (error) {
-      console.error('[YandexAdapter] Auth request failed:', error);
+      console.error('[YandexAdapter] Ошибка запроса авторизации:', error);
       return false;
     }
   }

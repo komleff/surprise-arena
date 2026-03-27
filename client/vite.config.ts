@@ -5,6 +5,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
 
   return {
+    define: {
+      __PLATFORM__: JSON.stringify(env.VITE_PLATFORM || 'standalone'),
+    },
     publicDir: path.resolve(__dirname, 'public'),
     server: {
       host: '0.0.0.0',

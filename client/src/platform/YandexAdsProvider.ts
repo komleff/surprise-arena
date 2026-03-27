@@ -1,11 +1,12 @@
 /**
- * Провайдер рекламы для Yandex Games.
- * Использует Yandex Games SDK.
+ * Провайдер рекламы для Яндекс Игр.
+ * Использует Yandex Games SDK для показа рекламных видео.
  */
 
 import type { PlatformType } from './IAuthAdapter';
 import type { IAdsProvider, AdPlacement, AdResult } from './IAdsProvider';
 
+/** Таймаут показа рекламы (мс) */
 const AD_TIMEOUT_MS = 30000;
 
 // Типы Yandex Games SDK
@@ -45,7 +46,7 @@ export class YandexAdsProvider implements IAdsProvider {
   }
 
   async isAdReady(_placement: AdPlacement): Promise<boolean> {
-    // Yandex SDK не предоставляет preload API (API предварительной загрузки)
+    // Yandex SDK не предоставляет API предварительной загрузки рекламы
     return this.isAvailable();
   }
 

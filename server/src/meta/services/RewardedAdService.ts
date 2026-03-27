@@ -3,6 +3,7 @@
 
 import { eggProfileService } from './EggProfileService'
 import { ticketWalletService } from './TicketWalletService'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Допустимые типы наград за рекламу */
 export type RewardType = 'ticket' | 'mass_restore' | 'loss_reduce'
@@ -13,20 +14,11 @@ export interface RewardClaimResult {
   error?: string
 }
 
-/** Конфигурация восстановления массы (упрощённый вариант до Phase 1) */
-const MASS_RESTORE_GRAMS = 50
-
-/** Пороги лиг (упрощённый вариант до подключения ConfigLoader) */
-const LEAGUE_THRESHOLDS = {
-  surpriseEnterThreshold: 500,
-  surpriseExitThreshold: 300,
-  minWeight: 100,
-} as const
-
 export class RewardedAdService {
   /**
    * Обработать награду за просмотр рекламы.
-   * Проверяет дневной лимит, применяет награду по типу.
+   * Сначала применяет награду, затем инкрементирует счётчик.
+   * Если награда не применилась — счётчик не увеличивается.
    *
    * @param profileId  — ID профиля игрока
    * @param rewardType — тип награды (ticket / mass_restore / loss_reduce)
@@ -38,13 +30,17 @@ export class RewardedAdService {
     rewardType: RewardType,
     maxPerDay: number,
   ): Promise<RewardClaimResult> {
-    // Проверяем и инкрементируем дневной счётчик
-    const incremented = await eggProfileService.checkAndIncrementRewardedClaims(
-      profileId,
-      maxPerDay,
-    )
+    const profile = await eggProfileService.getById(profileId)
+    if (!profile) {
+      return { success: false, error: 'profile_not_found' }
+    }
 
-    if (!incremented) {
+    // Предварительная проверка дневного лимита (без инкремента)
+    const today = new Date().toISOString().split('T')[0]
+    const claimsToday = profile.rewardedResetDate === today
+      ? profile.rewardedClaimsToday
+      : 0
+    if (claimsToday >= maxPerDay) {
       return { success: false, error: 'daily_limit' }
     }
 
@@ -56,16 +52,19 @@ export class RewardedAdService {
       }
 
       case 'mass_restore': {
-        // Упрощённая версия: добавляем фиксированное количество граммов (50г)
+        // Упрощённая версия: добавляем фиксированное количество граммов
         // Полноценное восстановление 50% последней потери — в Phase 1
-        const profile = await eggProfileService.getById(profileId)
-        if (profile) {
-          await eggProfileService.updateWeight(
-            profileId,
-            profile.weight + MASS_RESTORE_GRAMS,
-            LEAGUE_THRESHOLDS,
-          )
+        const massRestoreGrams = runtimeConfig.leagues.minWeight
+        const leagueThresholds = {
+          surpriseEnterThreshold: runtimeConfig.leagues.surpriseEnterThreshold,
+          surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
+          minWeight: runtimeConfig.leagues.minWeight,
         }
+        await eggProfileService.updateWeight(
+          profileId,
+          profile.weight + massRestoreGrams,
+          leagueThresholds,
+        )
         break
       }
 
@@ -73,6 +72,17 @@ export class RewardedAdService {
         // No-op: применяется во время боя, не после просмотра рекламы
         break
       }
+    }
+
+    // Награда применена — атомарно инкрементируем дневной счётчик
+    const incremented = await eggProfileService.checkAndIncrementRewardedClaims(
+      profileId,
+      maxPerDay,
+    )
+
+    if (!incremented) {
+      // Гонка: между проверкой и инкрементом лимит был исчерпан другим запросом
+      return { success: false, error: 'daily_limit' }
     }
 
     return { success: true }
