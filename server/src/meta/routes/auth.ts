@@ -6,6 +6,8 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import jwt from 'jsonwebtoken'
 import { eggProfileService } from '../services/EggProfileService'
+import { yandexVerifier } from '../platform/YandexVerifier'
+import { vkVerifier } from '../platform/VKVerifier'
 
 const router = Router()
 
@@ -68,12 +70,13 @@ router.post('/guest', async (req: Request, res: Response) => {
 
 router.post('/platform', async (req: Request, res: Response) => {
   try {
-    const { platformType, platformToken, displayName, avatarUrl } =
+    const { platformType, platformToken, displayName, avatarUrl, signature } =
       req.body as {
         platformType?: string
         platformToken?: string
         displayName?: string
         avatarUrl?: string
+        signature?: string
       }
 
     if (!platformType || !platformToken) {
@@ -101,10 +104,9 @@ router.post('/platform', async (req: Request, res: Response) => {
     }
 
     // Платформенная верификация токена
-    // В production — отклоняем запросы без реализованной верификации для данной платформы.
-    // В development — пропускаем с предупреждением (для Standalone-тестирования).
     const isProduction = process.env.NODE_ENV === 'production'
     let platformId: string
+    let verifiedName: string | null = null
 
     if (platformType === 'standalone') {
       // Standalone разрешён только в dev-окружении
@@ -115,16 +117,35 @@ router.post('/platform', async (req: Request, res: Response) => {
         })
       }
       platformId = platformToken
-    } else if (isProduction) {
-      // В production: нереализованные платформы отклоняются
-      // TODO: Yandex — проверка подписи через Yandex Games Server API
-      // TODO: VK — проверка HMAC launch params через VK API
-      return res.status(501).json({
-        error: 'not_implemented',
-        message: `Верификация платформы ${platformType} не реализована`,
-      })
+    } else if (platformType === 'yandex') {
+      // Верификация через Yandex Games
+      const result = yandexVerifier.verify(platformToken, signature)
+      if (!result.valid) {
+        return res.status(401).json({
+          error: 'auth_error',
+          message: result.error || 'Ошибка верификации Яндекс',
+        })
+      }
+      platformId = result.playerId!
+      verifiedName = result.playerName
+    } else if (platformType === 'vk') {
+      // Верификация через VK launch params
+      const result = vkVerifier.verify(platformToken)
+      if (!result.valid) {
+        return res.status(401).json({
+          error: 'auth_error',
+          message: result.error || 'Ошибка верификации VK',
+        })
+      }
+      platformId = result.userId!
     } else {
-      // В development: принимаем с предупреждением
+      // Прочие платформы (ok и др.) — ещё не реализованы
+      if (isProduction) {
+        return res.status(501).json({
+          error: 'not_implemented',
+          message: `Верификация платформы ${platformType} не реализована`,
+        })
+      }
       console.warn(
         `[auth/platform] DEV-режим: токен ${platformType} принят без верификации`,
       )
@@ -139,7 +160,7 @@ router.post('/platform', async (req: Request, res: Response) => {
 
     if (!profile) {
       // Создаём новый профиль
-      const name = displayName || `Игрок_${platformId.slice(0, 6)}`
+      const name = displayName || verifiedName || `Игрок_${platformId.slice(0, 6)}`
       profile = await eggProfileService.create({
         platformId,
         platformType,
