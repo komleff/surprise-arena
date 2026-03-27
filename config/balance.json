@@ -1,0 +1,137 @@
+{
+  "leagues": {
+    "surpriseEnterThreshold": 500,
+    "surpriseExitThreshold": 300,
+    "minWeight": 100,
+    "startWeight": 100
+  },
+
+  "combat": {
+    "lossPct": 0.35,
+    "gainRatio": 0.90,
+    "fleeTaxPct": 0.05,
+    "defendHoldGainPct": 0.00
+  },
+
+  "winChanceFormula": {
+    "minChance": 0.025,
+    "k": 1.0,
+    "actionShiftAA": 0.0,
+    "actionShiftAD": -0.30
+  },
+
+  "fleeFormula": {
+    "baseFlee": 0.40,
+    "fleeWeightFactor": 0.30
+  },
+
+  "timeouts": {
+    "responseTimeoutSeconds": 20,
+    "attackerChoiceTimeoutSeconds": 15,
+    "matchNarrowTimeoutSeconds": 3,
+    "matchTotalTimeoutSeconds": 8
+  },
+
+  "tickets": {
+    "maxTickets": 10,
+    "startTickets": 5,
+    "ticketRegenMinutes": 20
+  },
+
+  "hunt": {
+    "huntCost": 1,
+    "matchNarrowRange": 0.30,
+    "matchWideRange": 0.60
+  },
+
+  "raid": {
+    "minRaidWeight": 300,
+    "raidPairCooldownMinutes": 15,
+    "raidCostTop10": 5,
+    "raidCostTop11_50": 4,
+    "raidCostTop51_100": 3,
+    "raidCostRest": 2
+  },
+
+  "hide": {
+    "hideStepHours": 2,
+    "hideStepCost": 1,
+    "maxHideDurationHours": 8,
+    "hideCooldownHours": 12
+  },
+
+  "leaderboard": {
+    "leaderboardInactivityHours": 12,
+    "newLeaderShieldHours": 1
+  },
+
+  "comeback": {
+    "comebackFights": 5,
+    "comebackTimeoutMinutes": 30,
+    "comebackGainBonus": 2.0
+  },
+
+  "figurines": {
+    "figurinesPerSeason": 24,
+    "figurineDesignsPerRarity": 4,
+    "upgradeChanceBase": 0.05,
+    "upgradeChancePremium": 0.10,
+    "upgradeChanceVIP": 0.15
+  },
+
+  "bots": {
+    "minActivePlayers": 30,
+    "maxBotsRatio": 0.50,
+    "botLifetimeHoursMin": 1,
+    "botLifetimeHoursMax": 4,
+    "botMassRange": 0.30,
+    "botAction": "defend"
+  },
+
+  "battleLog": {
+    "battleLogMaxEntries": 50
+  },
+
+  "rewardedAds": {
+    "maxRewardedAdsPerDay": 5
+  },
+
+  "hourlyPrize": {
+    "hourlyPrizeIntervalMinutes": 60,
+    "premiumStackMode": "extend",
+    "prizes": [
+      { "positionFrom": 1, "positionTo": 1, "type": "premium", "amount": 180, "unit": "minutes" },
+      { "positionFrom": 2, "positionTo": 2, "type": "premium", "amount": 120, "unit": "minutes" },
+      { "positionFrom": 3, "positionTo": 3, "type": "premium", "amount": 60, "unit": "minutes" },
+      { "positionFrom": 4, "positionTo": 10, "type": "shards", "amount": 5 },
+      { "positionFrom": 11, "positionTo": 25, "type": "shards", "amount": 4 },
+      { "positionFrom": 26, "positionTo": 50, "type": "shards", "amount": 3 },
+      { "positionFrom": 51, "positionTo": 100, "type": "shards", "amount": 2 },
+      { "positionFrom": 101, "positionTo": 200, "type": "shards", "amount": 1 },
+      { "positionFrom": 201, "positionTo": 500, "type": "shards", "amount": 1 }
+    ]
+  },
+
+  "shop": {
+    "shardPackages": [
+      { "skuId": "shards_s", "priceYans": 29, "shards": 30 },
+      { "skuId": "shards_m", "priceYans": 99, "shards": 115 },
+      { "skuId": "shards_l", "priceYans": 199, "shards": 250 },
+      { "skuId": "shards_xl", "priceYans": 499, "shards": 700 }
+    ],
+    "ticketPackages": [
+      { "skuId": "ticket_1", "tickets": 1, "priceShards": 8 },
+      { "skuId": "ticket_5", "tickets": 5, "priceShards": 35 },
+      { "skuId": "ticket_10", "tickets": 10, "priceShards": 60 }
+    ],
+    "hideResetPriceShards": 25
+  },
+
+  "breakRarity": [
+    { "positionFrom": 1, "positionTo": 1, "rarity": "legendary" },
+    { "positionFrom": 2, "positionTo": 10, "rarity": "epic" },
+    { "positionFrom": 11, "positionTo": 50, "rarity": "rare" },
+    { "positionFrom": 51, "positionTo": 200, "rarity": "uncommon" },
+    { "positionFrom": 201, "positionTo": null, "rarity": "common" }
+  ]
+}
