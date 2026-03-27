@@ -2,13 +2,19 @@
 // Показывается нападающему после выбора действия
 
 import { useEffect, useState } from 'preact/hooks'
-import { Action } from '@surprise-arena/shared'
+import { Action, DuelPhase } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
-import { pushScreen } from '../signals/gameState'
+import {
+  pushScreen,
+  navigateTo,
+  errorMessage,
+} from '../signals/gameState'
 import {
   timeoutMs,
   duelResult,
   attackerAction,
+  duelError,
+  duelPhase,
 } from '../../services/DuelClient'
 
 // ---------------------------------------------------------------------------
@@ -95,19 +101,31 @@ const styles = `
 
 export function BattleWaitScreen() {
   const [secondsLeft, setSecondsLeft] = useState(20)
+  const serverTimeoutMs = timeoutMs.value
+  const currentPhase = duelPhase.value
 
   // Инжектируем стили
   useEffect(() => {
     injectStyles(STYLES_ID, styles)
   }, [])
 
-  // Инициализация таймера
+  // Синхронизируем локальный таймер с последним timeoutMs от сервера.
+  // Это закрывает кейс, когда комната переходит из defender_wait_connect
+  // в defender_choice, а клиент продолжает показывать старый отсчёт.
   useEffect(() => {
-    const ms = timeoutMs.value
-    if (ms > 0) {
-      setSecondsLeft(Math.ceil(ms / 1000))
+    if (serverTimeoutMs > 0) {
+      setSecondsLeft(Math.ceil(serverTimeoutMs / 1000))
+      return
     }
-  }, [])
+
+    if (
+      currentPhase === DuelPhase.Resolving ||
+      currentPhase === DuelPhase.Resolved ||
+      currentPhase === DuelPhase.Closing
+    ) {
+      setSecondsLeft(0)
+    }
+  }, [serverTimeoutMs, currentPhase])
 
   // Обратный отсчёт
   useEffect(() => {
@@ -124,12 +142,19 @@ export function BattleWaitScreen() {
     return () => window.clearInterval(interval)
   }, [])
 
-  // Следим за результатом — переход на экран результата
+  // Поллинг результата и ошибок — не зависит от реактивности сигналов,
+  // гарантированно обрабатывает любое изменение состояния боя.
   useEffect(() => {
     const check = window.setInterval(() => {
       if (duelResult.value) {
         window.clearInterval(check)
         pushScreen('battle-result')
+        return
+      }
+      if (duelError.value) {
+        window.clearInterval(check)
+        errorMessage.value = duelError.value
+        navigateTo('main')
       }
     }, 100)
     return () => window.clearInterval(check)

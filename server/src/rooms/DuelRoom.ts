@@ -3,7 +3,7 @@
 // Транспорт сообщений с фазовой машиной, без тиковой симуляции.
 // ============================================================================
 
-import { Room, Client, matchMaker, Delayed } from 'colyseus'
+import { Room, Client } from 'colyseus'
 import {
   Action,
   DuelPhase,
@@ -24,6 +24,7 @@ import type {
 import { resolve as resolveOutcome } from '../meta/services/DuelResolver'
 import type { DuelConfig, DuelInput, DuelOutcome } from '../meta/services/DuelResolver'
 import { runtimeConfig } from '../config/ConfigLoader'
+import { cache } from '../db/cache'
 
 // ---------------------------------------------------------------------------
 // Параметры создания комнаты (передаются из DuelCoordinator)
@@ -59,6 +60,10 @@ interface DuelRoomState {
 
 /** Задержка перед закрытием комнаты после результата (мс) */
 const CLOSE_DELAY_MS = 2_000
+/** Время ожидания подключения защищающегося (мс) */
+const DEFENDER_CONNECT_TIMEOUT_MS = 10_000
+/** Страховочный таймаут фазы resolving — защита от зависания (мс) */
+const RESOLVE_SAFETY_TIMEOUT_MS = 15_000
 
 // ---------------------------------------------------------------------------
 // DuelRoom
@@ -70,7 +75,7 @@ export class DuelRoom extends Room {
   /** Внутреннее состояние фазовой машины */
   private duelState!: DuelRoomState
   /** Текущий активный таймер (для отмены при досрочном действии) */
-  private activeTimer: Delayed | null = null
+  private activeTimer: ReturnType<typeof setTimeout> | null = null
   /** Идентификатор сессии нападающего */
   private attackerSessionId: string | null = null
   /** Идентификатор сессии защищающегося */
@@ -80,9 +85,16 @@ export class DuelRoom extends Room {
   // Жизненный цикл Colyseus
   // -------------------------------------------------------------------------
 
-  onCreate(options: DuelRoomOptions): void {
-    console.log(`[DuelRoom] onCreate: duelId=${options.duelId}, bot=${options.isBotDefender}`)
-    this.opts = options
+  onCreate(options: Record<string, any>): void {
+    // Клиент передаёт только { duelId } — полные options в кэше
+    const duelId = options.duelId as string
+    const cachedOpts = cache.get(`duelOptions:${duelId}`) as DuelRoomOptions | undefined
+    if (!cachedOpts) {
+      throw new Error(`Не найдены options в кэше для duelId=${duelId}`)
+    }
+    cache.delete(`duelOptions:${duelId}`)
+    console.log(`[DuelRoom] onCreate: duelId=${duelId}, bot=${cachedOpts.isBotDefender}`)
+    this.opts = cachedOpts
     this.maxClients = 2
 
     this.duelState = {
@@ -95,6 +107,10 @@ export class DuelRoom extends Room {
     this.setPatchRate(null)
 
     this.registerMessageHandlers()
+
+    // Запускаем внутренние часы комнаты: без этого this.clock.setTimeout
+    // не гарантирует срабатывание фазовых таймеров (attacker/defender/closing).
+    this.clock.start()
 
     // НЕ lock() и НЕ startAttackerChoice() здесь —
     // ждём подключения нападающего в onJoin()
@@ -117,7 +133,10 @@ export class DuelRoom extends Room {
       this.send(client, DUEL_MSG.TARGET_INFO, targetInfo)
 
       // Начинаем фазу выбора нападающего только после подключения
-      this.setPhase(DuelPhase.AttackerChoice)
+      this.setPhase(
+        DuelPhase.AttackerChoice,
+        runtimeConfig.battle.attackerChoiceTimeout * 1000,
+      )
     } else if (!this.defenderSessionId) {
       this.defenderSessionId = client.sessionId
 
@@ -130,6 +149,14 @@ export class DuelRoom extends Room {
         isBot: false,
       }
       this.send(client, DUEL_MSG.TARGET_INFO, targetInfo)
+
+      // Если ожидаем подключения защищающегося — сразу переходим к выбору
+      if (this.duelState.phase === DuelPhase.DefenderWaitConnect) {
+        this.setPhase(
+          DuelPhase.DefenderChoice,
+          runtimeConfig.battle.responseTimeout * 1000,
+        )
+      }
     }
   }
 
@@ -152,6 +179,7 @@ export class DuelRoom extends Room {
 
   onDispose(): void {
     this.clearActiveTimer()
+    this.clock.stop()
   }
 
   // -------------------------------------------------------------------------
@@ -198,7 +226,10 @@ export class DuelRoom extends Room {
       if (this.duelState.phase !== DuelPhase.DefenderWaitConnect) return
       if (client.sessionId === this.defenderSessionId) {
         // Защищающийся готов — переходим к выбору
-        this.setPhase(DuelPhase.DefenderChoice)
+        this.setPhase(
+          DuelPhase.DefenderChoice,
+          runtimeConfig.battle.responseTimeout * 1000,
+        )
       }
     })
 
@@ -235,7 +266,15 @@ export class DuelRoom extends Room {
         this.startDefenderChoice()
         break
       case DuelPhase.Resolving:
-        this.doResolve()
+        this.doResolve().catch((err) => {
+          console.error('[DuelRoom] Критическая ошибка doResolve:', err)
+          this.handleResolveFatalError()
+        })
+        // Страховочный таймер — если resolving зависнет, принудительно закрываем
+        this.activeTimer = setTimeout(() => {
+          console.error('[DuelRoom] Resolving safety timeout — принудительное завершение')
+          this.handleResolveFatalError()
+        }, RESOLVE_SAFETY_TIMEOUT_MS)
         break
       case DuelPhase.Resolved:
         this.startClosingCountdown()
@@ -252,8 +291,8 @@ export class DuelRoom extends Room {
 
   private startAttackerChoice(): void {
     // Таймаут из конфига (секунды → миллисекунды)
-    const timeoutMs = this.opts.config.attackerChoiceTimeout * 1000
-    this.activeTimer = this.clock.setTimeout(() => {
+    const timeoutMs = runtimeConfig.battle.attackerChoiceTimeout * 1000
+    this.activeTimer = setTimeout(() => {
       // Таймаут — автоматический побег
       this.handleAutoFlee('timeout')
     }, timeoutMs)
@@ -282,7 +321,7 @@ export class DuelRoom extends Room {
       }
     } else {
       // Атака — переходим к подключению защищающегося
-      this.setPhase(DuelPhase.DefenderWaitConnect)
+      this.setPhase(DuelPhase.DefenderWaitConnect, DEFENDER_CONNECT_TIMEOUT_MS)
     }
   }
 
@@ -319,17 +358,20 @@ export class DuelRoom extends Room {
 
     // Если защищающийся уже подключён — сразу в фазу выбора
     if (this.defenderSessionId) {
-      this.setPhase(DuelPhase.DefenderChoice)
+      this.setPhase(
+        DuelPhase.DefenderChoice,
+        runtimeConfig.battle.responseTimeout * 1000,
+      )
       return
     }
 
     // Попытка зарезервировать место для защищающегося
     // Реальный защищающийся должен подключиться через push-уведомление
     // Даём 10 секунд на подключение, иначе — авто-defend
-    this.activeTimer = this.clock.setTimeout(() => {
+    this.activeTimer = setTimeout(() => {
       // Защищающийся не подключился — авто-defend
       this.handleAutoDefend('offline')
-    }, 10_000)
+    }, DEFENDER_CONNECT_TIMEOUT_MS)
   }
 
   // -------------------------------------------------------------------------
@@ -338,8 +380,8 @@ export class DuelRoom extends Room {
 
   private startDefenderChoice(): void {
     // Таймаут из конфига (секунды → миллисекунды)
-    const timeoutMs = this.opts.config.responseTimeout * 1000
-    this.activeTimer = this.clock.setTimeout(() => {
+    const timeoutMs = runtimeConfig.battle.responseTimeout * 1000
+    this.activeTimer = setTimeout(() => {
       // Таймаут — автоматическая защита
       this.handleAutoDefend('timeout')
     }, timeoutMs)
@@ -371,29 +413,45 @@ export class DuelRoom extends Room {
   // -------------------------------------------------------------------------
 
   private async doResolve(): Promise<void> {
-    console.log(`[DuelRoom] doResolve: attacker=${this.duelState.attackerAction}, defender=${this.duelState.defenderAction}`)
-    const input: DuelInput = {
-      attackerId: this.opts.attackerId,
-      defenderId: this.opts.defenderId,
-      attackerWeight: this.opts.attackerWeight,
-      defenderWeight: this.opts.defenderWeight,
-      attackerAction: this.duelState.attackerAction!,
-      defenderAction: this.duelState.defenderAction!,
-      attackerLeague: this.opts.attackerLeague,
-      defenderLeague: this.opts.defenderLeague,
-      isBotDefender: this.opts.isBotDefender,
-      mode: this.opts.mode,
-      // Comeback-баффы будут заполняться из профилей при интеграции
-      attackerComebackActive: false,
-      attackerComebackMultiplier: 1,
-      defenderComebackActive: false,
-      defenderComebackMultiplier: 1,
-    }
-
-    const outcome: DuelOutcome = resolveOutcome(input, this.opts.config)
-
-    // Применяем результат боя в БД (атомарная транзакция)
     try {
+      console.log(`[DuelRoom] doResolve: attacker=${this.duelState.attackerAction}, defender=${this.duelState.defenderAction}`)
+      const input: DuelInput = {
+        attackerId: this.opts.attackerId,
+        defenderId: this.opts.defenderId,
+        attackerWeight: this.opts.attackerWeight,
+        defenderWeight: this.opts.defenderWeight,
+        attackerAction: this.duelState.attackerAction!,
+        defenderAction: this.duelState.defenderAction!,
+        attackerLeague: this.opts.attackerLeague,
+        defenderLeague: this.opts.defenderLeague,
+        isBotDefender: this.opts.isBotDefender,
+        mode: this.opts.mode,
+        // Comeback-баффы будут заполняться из профилей при интеграции
+        attackerComebackActive: false,
+        attackerComebackMultiplier: 1,
+        defenderComebackActive: false,
+        defenderComebackMultiplier: 1,
+      }
+
+      // Строим DuelConfig из runtimeConfig (opts.config может не передаться через WS)
+      const duelConfig: DuelConfig = {
+        lossPct: runtimeConfig.battle.lossPct,
+        gainRatio: runtimeConfig.battle.gainRatio,
+        fleeTaxPct: runtimeConfig.battle.fleeTaxPct,
+        minChance: runtimeConfig.battle.minChance,
+        k: runtimeConfig.battle.k,
+        actionShiftAA: runtimeConfig.battle.actionShiftAA,
+        actionShiftAD: runtimeConfig.battle.actionShiftAD,
+        baseFlee: runtimeConfig.battle.baseFlee,
+        fleeWeightFactor: runtimeConfig.battle.fleeWeightFactor,
+        minWeight: runtimeConfig.leagues.minWeight,
+        surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
+        attackerChoiceTimeout: runtimeConfig.battle.attackerChoiceTimeout,
+        responseTimeout: runtimeConfig.battle.responseTimeout,
+      }
+      const outcome: DuelOutcome = resolveOutcome(input, duelConfig)
+
+      // Применяем результат боя в БД (атомарная транзакция)
       const { duelSettlementService } = await import('../meta/services/DuelSettlementService')
       await duelSettlementService.settle({
         duelId: this.opts.duelId,
@@ -443,25 +501,34 @@ export class DuelRoom extends Room {
         createdAt: new Date().toISOString(),
       }
 
+      console.log(`[DuelRoom] Broadcasting RESULT: ${outcome.outcomeType}, clients: ${this.clients.length}`)
       this.broadcast(DUEL_MSG.RESULT, result)
       this.setPhase(DuelPhase.Resolved)
     } catch (err) {
-      console.error('[DuelRoom] Ошибка settlement:', err)
-
-      // Освобождаем блокировку и при ошибке — иначе игрок заблокирован до TTL
-      try {
-        const { DuelCoordinator } = await import('../meta/services/DuelCoordinator')
-        DuelCoordinator.clearActiveDuel(this.opts.attackerId)
-      } catch { /* TTL 120s как fallback */ }
-
-      // Settlement не прошёл — не отправляем RESULT, уведомляем об ошибке
-      const errorMsg: DuelMsg_Error = {
-        code: 'SETTLEMENT_FAILED',
-        message: 'Ошибка применения результата боя',
-      }
-      this.broadcast(DUEL_MSG.ERROR, errorMsg)
-      this.disconnect()
+      console.error('[DuelRoom] Ошибка resolving/settlement:', err)
+      this.handleResolveFatalError()
     }
+  }
+
+  /** Обработка фатальной ошибки при resolving — уведомить клиентов и закрыть комнату */
+  private handleResolveFatalError(): void {
+    // Защита от двойного вызова (catch + safety timeout)
+    if (this.duelState.phase !== DuelPhase.Resolving) return
+
+    // Освобождаем блокировку activeDuel
+    import('../meta/services/DuelCoordinator')
+      .then(({ DuelCoordinator }) => DuelCoordinator.clearActiveDuel(this.opts.attackerId))
+      .catch(() => { /* TTL 120s как fallback */ })
+
+    const errorMsg: DuelMsg_Error = {
+      code: 'SETTLEMENT_FAILED',
+      message: 'Ошибка применения результата боя',
+    }
+    this.broadcast(DUEL_MSG.ERROR, errorMsg)
+    // Задержка перед disconnect — клиент должен получить ERROR до закрытия WS
+    this.duelState.phase = DuelPhase.Closing
+    this.clearActiveTimer()
+    setTimeout(() => this.disconnect(), 500)
   }
 
   // -------------------------------------------------------------------------
@@ -469,7 +536,7 @@ export class DuelRoom extends Room {
   // -------------------------------------------------------------------------
 
   private startClosingCountdown(): void {
-    this.activeTimer = this.clock.setTimeout(() => {
+    this.activeTimer = setTimeout(() => {
       this.setPhase(DuelPhase.Closing)
     }, CLOSE_DELAY_MS)
   }
@@ -481,7 +548,7 @@ export class DuelRoom extends Room {
   /** Очистить активный таймер */
   private clearActiveTimer(): void {
     if (this.activeTimer) {
-      this.activeTimer.clear()
+      clearTimeout(this.activeTimer)
       this.activeTimer = null
     }
   }
