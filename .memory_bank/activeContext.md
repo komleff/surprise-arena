@@ -5,41 +5,41 @@
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.1.0
-- Активная ветка: master (sprint-1/foundation смержена, PR #3)
-- Фаза: **Sprint 1 завершён, подготовка к Sprint 2**
+- Активная ветка: sprint-2/integration (PR #4, APPROVED от GPT-5.4 + Codex)
+- Фаза: **Sprint 2 завершён (Phase 0–4+6), ожидает merge PR #4**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Что сейчас в работе
 
-- [x] Инициализация проекта (Starter Kit)
-- [x] Организация документации (docs/gdd/, architecture/, specs/)
-- [x] Заполнение Memory Bank
-- [x] Усиление пайплайна разработки (хуки, агенты, правила, review tiers)
-- [x] Декомпозиция требований PM-агентом → Sprint 1
-- [x] Создание monorepo структуры (server/, client/, shared/, config/)
-- [x] Sprint 1: Phase 0–6 — полная реализация MVP
-- [x] Ревью: 6 раундов, 35 исправлений, APPROVED
-- [ ] Sprint 2: E2E тестирование, анимации, платформенные сборки
+- [x] Sprint 1: Phase 0–6 — полная реализация MVP (PR #3, merged)
+- [x] Sprint 2: Phase 0 — wiring 4 stub endpoints + RewardedAdService
+- [x] Sprint 2: Phase 1 — ConfigLoader (balance.json → RuntimeConfig)
+- [x] Sprint 2: Phase 2 — Yandex/VK HMAC верификация (fail-closed)
+- [x] Sprint 2: Phase 3 — CI/CD + E2E тесты (8 scenarios)
+- [x] Sprint 2: Phase 4 — платформенные сборки (build:yandex, build:vk)
+- [x] Sprint 2: Phase 6 — polish (комментарии русский, cross-env)
+- [x] Sprint 2: 5 раундов ревью — 31 исправление, APPROVED
+- [ ] Merge PR #4 → master
+- [ ] Sprint 2: Phase 5 — анимации (аниматор → 03.04)
 
 ## Последние изменения
 
-- 2026-03-27: PR #3 смержен в master — Sprint 1 Phase 0–6 полная реализация
-- 2026-03-27: 6 раундов ревью (GPT-5.4, GPT-5.3-Codex, Copilot) — 35 исправлений
-- 2026-03-27: 22 серверных модуля, 16 клиентских компонентов, 58 тестов
-- 2026-03-27: PR #2 смержен — пайплайн разработки
-- 2026-03-27: Инициализация через Starter Kit v1.0
+- 2026-03-27: Sprint 2 Phase 0–4+6 реализован + 5 раундов ревью (31 исправление)
+- 2026-03-27: GPT-5.4 APPROVED + GPT-5.3-Codex APPROVED — PR #4 готов к merge
+- 2026-03-27: PR #3 смержен в master — Sprint 1 (35 исправлений по ревью)
 
 ## Известные проблемы
 
-- Комментарии в нескольких файлах (ScreenManager, YandexAdapter, YandexAdsProvider) на английском — нарушение CLAUDE.md:6
-- RuntimeConfig interface не совпадает со структурой balance.json — нужен маппер или синхронизация
-- TicketWalletService: конфиг захардкожен вместо чтения из balance.json
-- DuelResolver: неиспользуемая переменная `gain` в DefendHold ветке
-- ScreenManager.navigateTo() конфликтует с gameState.navigateTo() по семантике
+- `platformAdSignature` не верифицируется (осознанный TODO, нужен SDK)
+- Defender не блокируется при параллельных дуэлях (Architecture допускает, snapshot weights)
+- E2E миграция не идемпотентна (tmpfs решает для CI)
+- Timezone: JS UTC vs DB CURRENT_DATE для rewarded daily limit
 
 ## Технический долг
 
-- CI/CD не настроен (`.github/workflows/` пуст) — приоритет P2
-- Интеграционные тесты settlement/shop (нужна реальная PostgreSQL) — приоритет P1
-- Yandex/VK серверная верификация токенов (нужны SDK платформ) — приоритет P1
-- Английские комментарии в переиспользованных из slime-arena файлах — приоритет P3
+- platformAdSignature fail-closed в production — P1
+- Defender lock при параллельных дуэлях — P1
+- E2E setup: идемпотентная миграция — P2
+- Timezone rewarded limit — P2
+- Анимации от аниматора (блокер: 03.04) — P1
+- Платформенные сборки (build:yandex/vk) — P1
