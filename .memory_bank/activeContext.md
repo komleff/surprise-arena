@@ -5,8 +5,8 @@
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.1.0
-- Активная ветка: setup/docs-and-memory-bank
-- Фаза: **подготовка к разработке** (документация готова, код не начат)
+- Активная ветка: master (sprint-1/foundation смержена, PR #3)
+- Фаза: **Sprint 1 завершён, подготовка к Sprint 2**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Что сейчас в работе
@@ -15,21 +15,31 @@
 - [x] Организация документации (docs/gdd/, architecture/, specs/)
 - [x] Заполнение Memory Bank
 - [x] Усиление пайплайна разработки (хуки, агенты, правила, review tiers)
-- [ ] Декомпозиция требований PM-агентом → Sprint 1
-- [ ] Создание monorepo структуры (server/, client/, shared/, config/)
+- [x] Декомпозиция требований PM-агентом → Sprint 1
+- [x] Создание monorepo структуры (server/, client/, shared/, config/)
+- [x] Sprint 1: Phase 0–6 — полная реализация MVP
+- [x] Ревью: 6 раундов, 35 исправлений, APPROVED
+- [ ] Sprint 2: E2E тестирование, анимации, платформенные сборки
 
 ## Последние изменения
 
-- 2026-03-27: Усиление пайплайна: нативные агенты (.claude/agents/), модульные правила (.claude/rules/), хуки (PreToolUse/PostToolUse), review tiers (Light/Standard/Critical/Sprint Final)
-- 2026-03-27: Инициализация через Starter Kit v1.0 (bec7cc6)
-- 2026-03-27: Реорганизация docs/ → gdd/, architecture/, specs/
-- 2026-03-27: Заполнен Memory Bank из GDD + Architecture v1.0
+- 2026-03-27: PR #3 смержен в master — Sprint 1 Phase 0–6 полная реализация
+- 2026-03-27: 6 раундов ревью (GPT-5.4, GPT-5.3-Codex, Copilot) — 35 исправлений
+- 2026-03-27: 22 серверных модуля, 16 клиентских компонентов, 58 тестов
+- 2026-03-27: PR #2 смержен — пайплайн разработки
+- 2026-03-27: Инициализация через Starter Kit v1.0
 
 ## Известные проблемы
 
-- Нет (проект на старте)
+- Комментарии в нескольких файлах (ScreenManager, YandexAdapter, YandexAdsProvider) на английском — нарушение CLAUDE.md:6
+- RuntimeConfig interface не совпадает со структурой balance.json — нужен маппер или синхронизация
+- TicketWalletService: конфиг захардкожен вместо чтения из balance.json
+- DuelResolver: неиспользуемая переменная `gain` в DefendHold ветке
+- ScreenManager.navigateTo() конфликтует с gameState.navigateTo() по семантике
 
 ## Технический долг
 
 - CI/CD не настроен (`.github/workflows/` пуст) — приоритет P2
-- Beads не настроен (опционально)
+- Интеграционные тесты settlement/shop (нужна реальная PostgreSQL) — приоритет P1
+- Yandex/VK серверная верификация токенов (нужны SDK платформ) — приоритет P1
+- Английские комментарии в переиспользованных из slime-arena файлах — приоритет P3
