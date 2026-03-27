@@ -1,0 +1,169 @@
+// ============================================================================
+// DuelCoordinator — оркестратор создания боёв (Архитектура 6.1)
+// Проверяет ограничения, фиксирует снимки масс, создаёт DuelRoom.
+// ============================================================================
+
+import { v4 as uuid } from 'uuid'
+import { matchMaker } from 'colyseus'
+import { DuelMode, League } from '@surprise-arena/shared'
+import { cache } from '../../db/cache'
+import type { DuelConfig } from './DuelResolver'
+
+// ---------------------------------------------------------------------------
+// Типы
+// ---------------------------------------------------------------------------
+
+/** Профиль участника боя (минимальный набор данных для создания комнаты) */
+export interface DuelParticipant {
+  id: string
+  displayName: string
+  weight: number
+  league: League
+  /** Участник — бот (только для защищающегося) */
+  isBot?: boolean
+}
+
+/** Результат создания комнаты — данные для подключения нападающего */
+export interface DuelCreationResult {
+  duelId: string
+  roomId: string
+  joinToken: string
+}
+
+// ---------------------------------------------------------------------------
+// Ключ блокировки активного боя
+// ---------------------------------------------------------------------------
+
+/** TTL блокировки одновременного боя (мс) — 120 секунд */
+const ACTIVE_DUEL_TTL_MS = 120_000
+
+/** Формирует ключ кэша для блокировки активного боя */
+function activeDuelKey(profileId: string): string {
+  return `activeDuel:${profileId}`
+}
+
+// ---------------------------------------------------------------------------
+// DuelCoordinator
+// ---------------------------------------------------------------------------
+
+export class DuelCoordinator {
+  /**
+   * Запуск охоты — случайный подбор цели (DuelMode.Hunt).
+   *
+   * @param attacker    — профиль нападающего
+   * @param defender    — профиль защищающегося (может быть ботом)
+   * @param config      — конфигурация баланса боя
+   * @returns данные для подключения к комнате
+   * @throws если нападающий уже в активном бою
+   */
+  async startHunt(
+    attacker: DuelParticipant,
+    defender: DuelParticipant,
+    config: DuelConfig,
+  ): Promise<DuelCreationResult> {
+    return this.createDuel(attacker, defender, DuelMode.Hunt, config)
+  }
+
+  /**
+   * Запуск рейда — целевая атака из рейтинга (DuelMode.Raid).
+   *
+   * @param attacker    — профиль нападающего
+   * @param defender    — профиль защищающегося
+   * @param config      — конфигурация баланса боя
+   * @returns данные для подключения к комнате
+   * @throws если нападающий уже в активном бою
+   */
+  async startRaid(
+    attacker: DuelParticipant,
+    defender: DuelParticipant,
+    config: DuelConfig,
+  ): Promise<DuelCreationResult> {
+    return this.createDuel(attacker, defender, DuelMode.Raid, config)
+  }
+
+  /**
+   * Запуск ответного рейда из журнала (DuelMode.Revenge).
+   *
+   * @param attacker    — профиль нападающего
+   * @param defender    — профиль защищающегося
+   * @param config      — конфигурация баланса боя
+   * @returns данные для подключения к комнате
+   * @throws если нападающий уже в активном бою
+   */
+  async startRevenge(
+    attacker: DuelParticipant,
+    defender: DuelParticipant,
+    config: DuelConfig,
+  ): Promise<DuelCreationResult> {
+    return this.createDuel(attacker, defender, DuelMode.Revenge, config)
+  }
+
+  // -------------------------------------------------------------------------
+  // Внутренняя логика создания боя
+  // -------------------------------------------------------------------------
+
+  /**
+   * Общая логика создания DuelRoom.
+   * Проверяет блокировку одновременного боя, фиксирует снимки масс,
+   * создаёт комнату через Colyseus matchMaker.
+   */
+  private async createDuel(
+    attacker: DuelParticipant,
+    defender: DuelParticipant,
+    mode: DuelMode,
+    config: DuelConfig,
+  ): Promise<DuelCreationResult> {
+    // Проверка: один бой одновременно для нападающего
+    if (cache.has(activeDuelKey(attacker.id))) {
+      throw new Error('ALREADY_IN_DUEL')
+    }
+
+    const duelId = uuid()
+
+    // Фиксация снимков масс на момент создания комнаты
+    const roomOptions = {
+      duelId,
+      attackerId: attacker.id,
+      defenderId: defender.isBot ? null : defender.id,
+      attackerWeight: attacker.weight,
+      defenderWeight: defender.weight,
+      attackerLeague: attacker.league,
+      defenderLeague: defender.league,
+      isBotDefender: defender.isBot ?? false,
+      mode,
+      config,
+    }
+
+    // Создаём комнату через matchMaker и резервируем место для нападающего
+    const reservation = await matchMaker.create('duel', roomOptions)
+    const roomId = reservation.room.roomId
+
+    // Устанавливаем блокировку активного боя
+    cache.set(activeDuelKey(attacker.id), duelId, ACTIVE_DUEL_TTL_MS)
+
+    return {
+      duelId,
+      roomId,
+      joinToken: reservation.sessionId,
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Утилиты
+  // -------------------------------------------------------------------------
+
+  /**
+   * Снять блокировку активного боя (вызывается при завершении боя).
+   * Используется DuelRoom или DuelSettlementService после применения результата.
+   */
+  static clearActiveDuel(profileId: string): void {
+    cache.delete(activeDuelKey(profileId))
+  }
+
+  /**
+   * Проверить, находится ли игрок в активном бою.
+   */
+  static isInDuel(profileId: string): boolean {
+    return cache.has(activeDuelKey(profileId))
+  }
+}
