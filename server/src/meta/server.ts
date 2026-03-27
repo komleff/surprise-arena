@@ -11,6 +11,7 @@ import cookieParser from 'cookie-parser'
 import { initializePostgres, closePostgres } from '../db/pool'
 import surpriseRoutes from './routes/surprise'
 import authRoutes from './routes/auth'
+import { hourlyPrizeService } from './services/HourlyPrizeService'
 
 const app = express()
 const port = Number(process.env.META_PORT || 3000)
@@ -120,6 +121,9 @@ async function start() {
     console.log('[MetaServer] Запуск...')
     initializePostgres()
 
+    // Запускаем ежечасное распределение призов (FR-15)
+    hourlyPrizeService.start()
+
     app.listen(port, host, () => {
       console.log(`[MetaServer] Слушает http://${host}:${port}`)
       console.log(
@@ -135,6 +139,7 @@ async function start() {
 async function shutdown() {
   console.log('[MetaServer] Остановка...')
   try {
+    hourlyPrizeService.stop()
     await closePostgres()
     console.log('[MetaServer] Остановлен')
     process.exit(0)

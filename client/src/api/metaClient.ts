@@ -119,4 +119,16 @@ export const metaClient = {
   /** Гостевой вход — создаёт временный профиль */
   guestLogin: () =>
     request<{ token: string; profile: BootstrapResponse }>('POST', '/auth/guest'),
+
+  /** Авторизация через платформу (Yandex, VK и др.) */
+  platformLogin: (platformType: string, platformToken: string, displayName?: string) =>
+    request<{ token: string; profile: BootstrapResponse }>('POST', '/auth/platform', {
+      platformType,
+      platformToken,
+      displayName,
+    }),
+
+  /** Проверка токена — возвращает профиль авторизованного пользователя */
+  getMe: () =>
+    request<{ profile: { id: string; displayName: string } }>('GET', '/auth/me'),
 }

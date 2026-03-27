@@ -1,5 +1,5 @@
 // Точка входа клиента Surprise Arena
-// Boot flow: авторизация → bootstrap → рендер UI
+// Boot flow: проверка токена → bootstrap / auth screen → рендер UI
 
 import {
   profileData,
@@ -7,11 +7,13 @@ import {
   errorMessage,
   authToken as authTokenSignal,
   isAuthenticated,
+  navigateTo,
 } from './ui/signals/gameState'
-import { authToken } from './api/metaClient'
+import { authToken, ApiRequestError } from './api/metaClient'
 import { metaClient } from './api/metaClient'
 import { registerScreen, mountScreenManager } from './ui/screens/ScreenManager'
 import { MainScreen } from './ui/components/MainScreen'
+import { AuthScreen } from './ui/components/AuthScreen'
 import { BattleAttackerScreen } from './ui/components/BattleAttackerScreen'
 import { BattleDefenderScreen } from './ui/components/BattleDefenderScreen'
 import { BattleResultScreen } from './ui/components/BattleResultScreen'
@@ -29,6 +31,12 @@ import { MatchSearchScreen } from './ui/components/MatchSearchScreen'
 // ---------------------------------------------------------------------------
 
 function registerScreens(): void {
+  registerScreen({
+    id: 'auth',
+    component: () => <AuthScreen />,
+    title: 'Авторизация',
+  })
+
   registerScreen({
     id: 'main',
     component: () => <MainScreen />,
@@ -112,7 +120,7 @@ function registerScreens(): void {
 // Boot flow
 // ---------------------------------------------------------------------------
 
-/** Восстановить токен из localStorage */
+/** Восстановить токен из localStorage в сигналы (без валидации) */
 function restoreToken(): boolean {
   const stored = localStorage.getItem('sa_token')
   if (stored) {
@@ -124,65 +132,68 @@ function restoreToken(): boolean {
   return false
 }
 
-/** Сохранить токен в localStorage и сигналы */
-function saveToken(token: string): void {
-  localStorage.setItem('sa_token', token)
-  authToken.value = token
-  authTokenSignal.value = token
-  isAuthenticated.value = true
+/** Очистить токен из localStorage и сигналов */
+function clearToken(): void {
+  localStorage.removeItem('sa_token')
+  authToken.value = null
+  authTokenSignal.value = null
+  isAuthenticated.value = false
 }
 
-/** Гостевой вход */
-async function guestLogin(): Promise<void> {
-  const result = await metaClient.guestLogin()
-  saveToken(result.token)
+/** Показать экран авторизации */
+function showAuthScreen(): void {
+  navigateTo('auth')
 }
 
-/** Загрузить данные bootstrap */
-async function fetchBootstrap(): Promise<void> {
+/** Загрузить данные bootstrap и перейти на главный экран */
+async function fetchBootstrapAndNavigate(): Promise<void> {
   const data = await metaClient.bootstrap()
   profileData.value = data
+  navigateTo('main')
 }
 
-/** Основной boot flow */
+/**
+ * Основной boot flow:
+ * 1. Проверяем localStorage на наличие токена
+ * 2. Если токен есть → пробуем bootstrap → при 401 → auth screen
+ * 3. Если токена нет → auth screen
+ */
 async function boot(): Promise<void> {
   isLoading.value = true
   errorMessage.value = null
 
   try {
-    // 1. Восстанавливаем токен или логинимся как гость
     const hasToken = restoreToken()
+
     if (!hasToken) {
-      await guestLogin()
+      // Нет сохранённого токена — показываем экран авторизации
+      showAuthScreen()
+      console.log('[Surprise Arena] Нет токена, показываем экран авторизации')
+      return
     }
 
-    // 2. Загружаем данные профиля
-    await fetchBootstrap()
-
-    console.log('[Surprise Arena] Boot завершён')
+    // Токен найден — пробуем загрузить bootstrap
+    try {
+      await fetchBootstrapAndNavigate()
+      console.log('[Surprise Arena] Boot завершён')
+    } catch (err) {
+      // Если 401 — токен протух, показываем экран авторизации
+      if (err instanceof ApiRequestError && err.status === 401) {
+        console.log('[Surprise Arena] Токен недействителен, показываем авторизацию')
+        clearToken()
+        showAuthScreen()
+      } else {
+        // Другая ошибка — показываем сообщение, но не ломаем boot
+        throw err
+      }
+    }
   } catch (err) {
     console.error('[Surprise Arena] Ошибка boot:', err)
-
-    // Если токен был из localStorage и протух — пробуем гостевой вход
-    if (restoreToken()) {
-      try {
-        localStorage.removeItem('sa_token')
-        authToken.value = null
-        authTokenSignal.value = null
-        isAuthenticated.value = false
-        await guestLogin()
-        await fetchBootstrap()
-        console.log('[Surprise Arena] Boot завершён после повторного входа')
-      } catch (retryErr) {
-        errorMessage.value = retryErr instanceof Error
-          ? retryErr.message
-          : 'Не удалось подключиться'
-      }
-    } else {
-      errorMessage.value = err instanceof Error
-        ? err.message
-        : 'Не удалось подключиться'
-    }
+    errorMessage.value = err instanceof Error
+      ? err.message
+      : 'Не удалось подключиться'
+    // При критической ошибке тоже показываем auth screen
+    showAuthScreen()
   } finally {
     isLoading.value = false
   }
@@ -198,7 +209,7 @@ function start(): void {
   // Регистрируем экраны
   registerScreens()
 
-  // Монтируем UI
+  // Монтируем UI (начальный экран — auth, переключится после boot)
   const container = document.getElementById('app')
   if (container) {
     mountScreenManager(container)

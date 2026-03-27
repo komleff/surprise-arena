@@ -144,4 +144,70 @@ router.post('/platform', async (req: Request, res: Response) => {
   }
 })
 
+// ---------------------------------------------------------------------------
+// GET /me — проверка токена и возврат профиля
+// ---------------------------------------------------------------------------
+
+router.get('/me', async (req: Request, res: Response) => {
+  try {
+    // Извлекаем токен из заголовка Authorization
+    const authHeader = req.headers.authorization
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        error: 'unauthorized',
+        message: 'Токен авторизации не предоставлен',
+      })
+    }
+
+    const token = authHeader.slice(7)
+
+    // Верифицируем JWT
+    let payload: jwt.JwtPayload
+    try {
+      payload = jwt.verify(token, JWT_SECRET) as jwt.JwtPayload
+    } catch {
+      return res.status(401).json({
+        error: 'unauthorized',
+        message: 'Недействительный или истёкший токен',
+      })
+    }
+
+    const profileId = payload.profileId as string | undefined
+    if (!profileId) {
+      return res.status(401).json({
+        error: 'unauthorized',
+        message: 'Некорректный токен: отсутствует profileId',
+      })
+    }
+
+    // Загружаем профиль из БД
+    const profile = await eggProfileService.getById(profileId)
+    if (!profile) {
+      return res.status(401).json({
+        error: 'unauthorized',
+        message: 'Профиль не найден',
+      })
+    }
+
+    // Обновляем время последней активности
+    await eggProfileService.touchActivity(profile.id)
+
+    return res.json({
+      profile: {
+        id: profile.id,
+        displayName: profile.displayName,
+        avatarUrl: profile.avatarUrl ?? undefined,
+        weight: profile.weight,
+        league: profile.league,
+      },
+    })
+  } catch (err) {
+    console.error('[auth/me] Ошибка:', err)
+    return res.status(500).json({
+      error: 'internal_error',
+      message: 'Ошибка проверки токена',
+    })
+  }
+})
+
 export default router
