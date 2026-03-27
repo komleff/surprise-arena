@@ -11,8 +11,12 @@ import { vkVerifier } from '../platform/VKVerifier'
 
 const router = Router()
 
-/** Секрет JWT — в продакшене должен быть в переменных окружения */
-const JWT_SECRET = process.env.JWT_SECRET || 'surprise-arena-dev-secret'
+/** Секрет JWT — в production обязателен через переменную окружения */
+const JWT_SECRET = process.env.JWT_SECRET || (
+  process.env.NODE_ENV === 'production'
+    ? (() => { throw new Error('JWT_SECRET обязателен в production') })()
+    : 'surprise-arena-dev-secret'
+)
 
 /** Время жизни токена (7 дней) */
 const TOKEN_EXPIRY = '7d'

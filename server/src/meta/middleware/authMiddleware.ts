@@ -4,7 +4,11 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'surprise-arena-dev-secret'
+const JWT_SECRET = process.env.JWT_SECRET || (
+  process.env.NODE_ENV === 'production'
+    ? (() => { throw new Error('JWT_SECRET обязателен в production') })()
+    : 'surprise-arena-dev-secret'
+)
 
 /** Расширенный Request с profileId из JWT */
 export interface AuthRequest extends Request {

@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import crypto from 'crypto'
 import { Pool } from 'pg'
 import {
   Action,

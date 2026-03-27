@@ -47,8 +47,8 @@ async function createTestProfile(
 
   // Создаём кошелёк осколков с начальным балансом
   await pool.query(
-    'INSERT INTO surprise_shard_wallets (profile_id, balance, total_earned) VALUES ($1, $2, $2)',
-    [profileId, shardBalance],
+    'INSERT INTO surprise_shard_wallets (profile_id, balance, total_earned) VALUES ($1, $2, $3)',
+    [profileId, shardBalance, shardBalance],
   )
 
   return profileId

@@ -883,11 +883,19 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       }
     }
 
-    // TODO: верификация platformAdSignature — требуется интеграция с платформенным SDK
-    // (Яндекс Games / VK Bridge). Сейчас подпись не проверяется.
+    // Верификация platformAdSignature — в production обязательна
+    if (process.env.NODE_ENV === 'production') {
+      // TODO: реализовать проверку подписи через Yandex Games / VK Bridge SDK
+      // До реализации — endpoint отклоняет запросы в production
+      return res.status(501).json({
+        error: 'not_implemented',
+        message: 'Верификация рекламного просмотра не реализована для production',
+      })
+    }
+    // В dev-режиме: принимаем без проверки с предупреждением
     if (platformAdSignature) {
       console.warn(
-        '[surprise/rewarded/claim] platformAdSignature получен, но верификация ещё не реализована (нужен платформенный SDK)',
+        '[surprise/rewarded/claim] DEV: platformAdSignature не проверяется',
       )
     }
 
