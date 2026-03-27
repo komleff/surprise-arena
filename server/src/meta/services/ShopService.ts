@@ -364,7 +364,7 @@ export class ShopService {
       // 3. Выдаём VIP атомарно в той же транзакции
       await client.query(
         `UPDATE surprise_egg_profiles
-         SET vip_until = GREATEST(vip_until, NOW()) + INTERVAL '1 hour' * $2,
+         SET vip_until = GREATEST(COALESCE(vip_until, NOW()), NOW()) + INTERVAL '1 hour' * $2,
              updated_at = NOW()
          WHERE id = $1`,
         [profileId, durationHours],

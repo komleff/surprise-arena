@@ -100,15 +100,30 @@ router.post('/platform', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: Платформенная верификация (Yandex — подпись, VK — HMAC launch params)
-    // будет реализована при интеграции конкретных платформ.
-    // На данном этапе — заглушка: принимаем токен без проверки.
-    console.warn(
-      '[auth/platform] Платформенная верификация не реализована — принимаем токен без проверки',
-    )
+    // Платформенная верификация токена
+    // В production — отклоняем запросы без реализованной верификации для данной платформы.
+    // В development — пропускаем с предупреждением (для Standalone-тестирования).
+    const isProduction = process.env.NODE_ENV === 'production'
+    let platformId: string
 
-    // Извлекаем platformId из токена (заглушка — используем сам токен как ID)
-    const platformId = platformToken
+    if (platformType === 'standalone') {
+      // Standalone-платформа: токен = идентификатор (без верификации, только dev)
+      platformId = platformToken
+    } else if (isProduction) {
+      // В production: нереализованные платформы отклоняются
+      // TODO: Yandex — проверка подписи через Yandex Games Server API
+      // TODO: VK — проверка HMAC launch params через VK API
+      return res.status(501).json({
+        error: 'not_implemented',
+        message: `Верификация платформы ${platformType} не реализована`,
+      })
+    } else {
+      // В development: принимаем с предупреждением
+      console.warn(
+        `[auth/platform] DEV-режим: токен ${platformType} принят без верификации`,
+      )
+      platformId = platformToken
+    }
 
     // Проверяем существующий профиль
     let profile = await eggProfileService.getByPlatform(

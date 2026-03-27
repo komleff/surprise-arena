@@ -67,7 +67,7 @@ CREATE TABLE surprise_shard_transactions (
     profile_id  UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     amount      INTEGER NOT NULL,
     reason      VARCHAR(32) NOT NULL,
-    reference_id UUID,
+    reference_id VARCHAR(128),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
