@@ -36,6 +36,20 @@ class InMemoryCache {
     this.store.delete(key)
   }
 
+  /**
+   * Атомарная операция «записать, если не существует» (set-if-absent).
+   * Для single-process архитектуры (Architecture 4.2) гарантирует,
+   * что два параллельных запроса с одним ключом не пройдут оба —
+   * только первый получит true, второй получит false.
+   *
+   * @returns true — ключ успешно зарезервирован; false — ключ уже существует
+   */
+  setIfAbsent<T>(key: string, value: T, ttlMs?: number): boolean {
+    if (this.has(key)) return false
+    this.set(key, value, ttlMs)
+    return true
+  }
+
   /** Очистить просроченные записи */
   cleanup(): void {
     const now = Date.now()

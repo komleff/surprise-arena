@@ -11,9 +11,41 @@ import { shardWalletService } from '../services/ShardWalletService'
 import { shopService } from '../services/ShopService'
 import { leaderboardService } from '../services/LeaderboardService'
 import { hideService } from '../services/HideService'
+import { huntMatchmaker } from '../services/HuntMatchmaker'
+import { duelCoordinator } from '../services/DuelCoordinator'
+import { raidService } from '../services/RaidService'
+import { collectionService } from '../services/CollectionService'
+import { rewardedAdService } from '../services/RewardedAdService'
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware'
+import type { DuelConfig } from '../services/DuelResolver'
+import type { DuelParticipant } from '../services/DuelCoordinator'
+import { runtimeConfig } from '../../config/ConfigLoader'
+import { cache } from '../../db/cache'
 
 const router = Router()
+
+/**
+ * Построить конфигурацию боя из runtimeConfig (battle + leagues).
+ * runtimeConfig загружается один раз при старте сервера (синглтон);
+ * функция вынесена для читаемости, а не для hot-reload.
+ */
+function getDuelConfig(): DuelConfig {
+  return {
+    lossPct: runtimeConfig.battle.lossPct,
+    gainRatio: runtimeConfig.battle.gainRatio,
+    fleeTaxPct: runtimeConfig.battle.fleeTaxPct,
+    minChance: runtimeConfig.battle.minChance,
+    k: runtimeConfig.battle.k,
+    actionShiftAA: runtimeConfig.battle.actionShiftAA,
+    actionShiftAD: runtimeConfig.battle.actionShiftAD,
+    baseFlee: runtimeConfig.battle.baseFlee,
+    fleeWeightFactor: runtimeConfig.battle.fleeWeightFactor,
+    minWeight: runtimeConfig.leagues.minWeight,
+    surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
+    attackerChoiceTimeout: runtimeConfig.battle.attackerChoiceTimeout,
+    responseTimeout: runtimeConfig.battle.responseTimeout,
+  }
+}
 
 // Все маршруты требуют JWT-аутентификацию
 router.use(authMiddleware)
@@ -96,6 +128,7 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
   try {
     const profileId = (req as AuthRequest).profileId
 
+    // Получаем профиль нападающего
     const profile = await eggProfileService.getById(profileId)
     if (!profile) {
       return res.status(404).json({
@@ -104,24 +137,106 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Проверяем наличие билетов (списание: huntCost = 1)
-    const deducted = await ticketWalletService.deduct(profileId, 1)
-    if (!deducted) {
+    // Проверяем наличие билетов (стоимость охоты из конфига)
+    const huntCost = runtimeConfig.economy.huntCost
+    const ticketBalance = await ticketWalletService.getTickets(profileId)
+    if (ticketBalance.count < huntCost) {
       return res.status(400).json({
         error: 'insufficient_tickets',
         message: 'Недостаточно билетов для охоты',
       })
     }
 
-    // TODO: HuntMatchmaker.findTarget → DuelCoordinator.startHunt
-    // Подбор цели и создание комнаты будет подключено после реализации HuntMatchmaker
-    // Временно возвращаем ошибку — матчмейкер не готов
-    // Возвращаем билет, т.к. бой не начался
-    await ticketWalletService.refund(profileId, 1)
+    // Регистрируем нападающего как онлайн в пуле матчмейкера
+    huntMatchmaker.registerOnline(profile)
 
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'HuntMatchmaker ещё не реализован',
+    // Подбираем цель
+    const matchResult = await huntMatchmaker.findTarget(profile)
+
+    if (!matchResult.target) {
+      // Цель не найдена — убираем игрока из пула, билет не списываем
+      huntMatchmaker.unregisterOnline(profileId)
+      return res.status(400).json({
+        error: 'no_target',
+        message: 'Не удалось найти соперника',
+      })
+    }
+
+    // Списываем билеты (атомарно)
+    const deducted = await ticketWalletService.deduct(profileId, huntCost)
+    if (!deducted) {
+      // Не удалось списать билеты — убираем игрока из пула
+      huntMatchmaker.unregisterOnline(profileId)
+      return res.status(400).json({
+        error: 'insufficient_tickets',
+        message: 'Недостаточно билетов для охоты',
+      })
+    }
+
+    // Формируем участников боя
+    const attacker: DuelParticipant = {
+      id: profile.id,
+      displayName: profile.displayName,
+      weight: profile.weight,
+      league: profile.league,
+    }
+
+    // Если цель — реальный игрок, подгружаем профиль для имени
+    let targetDisplayName = matchResult.target.displayName
+    if (!matchResult.isBot && matchResult.target.id) {
+      const targetProfile = await eggProfileService.getById(matchResult.target.id)
+      if (targetProfile) {
+        targetDisplayName = targetProfile.displayName
+      }
+    }
+
+    const defender: DuelParticipant = {
+      id: matchResult.target.id ?? `bot_${Date.now()}`,
+      displayName: targetDisplayName,
+      weight: matchResult.target.weight,
+      league: matchResult.target.league,
+      isBot: matchResult.isBot,
+    }
+
+    // Убираем обоих игроков из пула (они в бою)
+    huntMatchmaker.unregisterOnline(profile.id)
+    if (!matchResult.isBot && matchResult.target.id) {
+      huntMatchmaker.unregisterOnline(matchResult.target.id)
+    }
+
+    // Создаём комнату через DuelCoordinator
+    let duelResult
+    try {
+      duelResult = await duelCoordinator.startHunt(
+        attacker,
+        defender,
+        getDuelConfig(),
+      )
+    } catch (duelErr) {
+      // Если не удалось создать бой — возвращаем билеты
+      await ticketWalletService.refund(profileId, huntCost)
+
+      const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
+      if (message === 'ALREADY_IN_DUEL') {
+        return res.status(409).json({
+          error: 'already_in_duel',
+          message: 'Вы уже находитесь в активном бою',
+        })
+      }
+      throw duelErr
+    }
+
+    return res.json({
+      duelId: duelResult.duelId,
+      roomId: duelResult.roomId,
+      joinToken: duelResult.joinToken,
+      target: {
+        id: defender.id,
+        displayName: defender.displayName,
+        weight: defender.weight,
+        league: defender.league,
+        isBot: defender.isBot ?? false,
+      },
     })
   } catch (err) {
     console.error('[surprise/hunt/start] Ошибка:', err)
@@ -187,11 +302,99 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: RaidService — проверка кулдауна пары, расчёт стоимости рейда
-    // TODO: DuelCoordinator.startRaid — создание комнаты
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'RaidService ещё не реализован',
+    // Получаем позицию цели в рейтинге
+    const targetPosition = await leaderboardService.getPosition(targetPlayerId)
+
+    // Рассчитываем стоимость рейда по позиции
+    const raidCost = raidService.getRaidCost(targetPosition ?? Infinity)
+
+    // Валидируем рейд (минимальная масса, укрытие, щит, cooldown)
+    const validation = raidService.validateRaid(profile, target, 'raid')
+    if (!validation.valid) {
+      return res.status(400).json({
+        error: 'raid_validation_failed',
+        message: validation.error ?? 'Рейд невозможен',
+      })
+    }
+
+    // Проверяем cooldown пары
+    const cooldownActive = await raidService.checkCooldown(profileId, targetPlayerId)
+    if (cooldownActive) {
+      return res.status(400).json({
+        error: 'raid_cooldown',
+        message: 'Рейд на этого игрока ещё на перезарядке',
+      })
+    }
+
+    // Списываем билеты (атомарно)
+    const deducted = await ticketWalletService.deduct(profileId, raidCost)
+    if (!deducted) {
+      return res.status(400).json({
+        error: 'insufficient_tickets',
+        message: `Недостаточно билетов для рейда (нужно ${raidCost})`,
+      })
+    }
+
+    // Формируем участников боя
+    const attacker: DuelParticipant = {
+      id: profile.id,
+      displayName: profile.displayName,
+      weight: profile.weight,
+      league: profile.league,
+    }
+
+    const defender: DuelParticipant = {
+      id: target.id,
+      displayName: target.displayName,
+      weight: target.weight,
+      league: target.league,
+    }
+
+    // Создаём комнату через DuelCoordinator
+    let duelResult
+    try {
+      duelResult = await duelCoordinator.startRaid(
+        attacker,
+        defender,
+        getDuelConfig(),
+      )
+    } catch (duelErr) {
+      // Если не удалось создать бой — возвращаем билеты
+      await ticketWalletService.refund(profileId, raidCost)
+
+      const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
+      if (message === 'ALREADY_IN_DUEL') {
+        return res.status(409).json({
+          error: 'already_in_duel',
+          message: 'Вы уже находитесь в активном бою',
+        })
+      }
+      throw duelErr
+    }
+
+    // Записываем факт рейда (для cooldown) ПОСЛЕ успешного создания боя.
+    // Если запись не удалась — не фатально: бой уже создан, TTL cooldown сбросится сам.
+    try {
+      await raidService.recordRaid(profileId, targetPlayerId)
+    } catch (recordErr) {
+      console.error(
+        '[surprise/raid/start] Ошибка записи cooldown рейда (не фатально, бой уже создан):',
+        recordErr,
+      )
+    }
+
+    return res.json({
+      duelId: duelResult.duelId,
+      roomId: duelResult.roomId,
+      joinToken: duelResult.joinToken,
+      raidCost,
+      target: {
+        id: target.id,
+        displayName: target.displayName,
+        weight: target.weight,
+        league: target.league,
+        position: targetPosition,
+      },
     })
   } catch (err) {
     console.error('[surprise/raid/start] Ошибка:', err)
@@ -243,6 +446,14 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       })
     }
 
+    // Проверяем минимальную массу для рейда/реванша (GDD: реванш обходит только cooldown)
+    if (profile.weight < runtimeConfig.raid.minRaidWeight) {
+      return res.status(400).json({
+        error: 'insufficient_weight',
+        message: `Минимальная масса для рейда: ${runtimeConfig.raid.minRaidWeight}г`,
+      })
+    }
+
     // Проверяем, что цель не в укрытии
     if (eggProfileService.isHidden(target)) {
       return res.status(400).json({
@@ -251,10 +462,58 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: DuelCoordinator.startRevenge — создание комнаты (bypass cooldown)
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'Revenge через DuelCoordinator ещё не подключён',
+    // Проверяем, что цель не под щитом (GDD: реванш обходит cooldown, но не щит)
+    if (eggProfileService.isShielded(target)) {
+      return res.status(400).json({
+        error: 'target_shielded',
+        message: 'Цель защищена щитом лидера',
+      })
+    }
+
+    // Формируем участников боя
+    const attacker: DuelParticipant = {
+      id: profile.id,
+      displayName: profile.displayName,
+      weight: profile.weight,
+      league: profile.league,
+    }
+
+    const defender: DuelParticipant = {
+      id: target.id,
+      displayName: target.displayName,
+      weight: target.weight,
+      league: target.league,
+    }
+
+    // Создаём комнату через DuelCoordinator (реванш обходит cooldown)
+    let duelResult
+    try {
+      duelResult = await duelCoordinator.startRevenge(
+        attacker,
+        defender,
+        getDuelConfig(),
+      )
+    } catch (duelErr) {
+      const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
+      if (message === 'ALREADY_IN_DUEL') {
+        return res.status(409).json({
+          error: 'already_in_duel',
+          message: 'Вы уже находитесь в активном бою',
+        })
+      }
+      throw duelErr
+    }
+
+    return res.json({
+      duelId: duelResult.duelId,
+      roomId: duelResult.roomId,
+      joinToken: duelResult.joinToken,
+      target: {
+        id: target.id,
+        displayName: target.displayName,
+        weight: target.weight,
+        league: target.league,
+      },
     })
   } catch (err) {
     console.error('[surprise/revenge/start] Ошибка:', err)
@@ -312,18 +571,25 @@ router.get('/profile/:id', async (req: Request, res: Response) => {
 
     const requesterId = (req as AuthRequest).profileId
 
-    // TODO: CollectionService — количество фигурок
-    // TODO: LeaderboardService — позиция в рейтинге, стоимость рейда
+    // Получаем позицию, статистику коллекции параллельно
+    const [position, collectionStats] = await Promise.all([
+      leaderboardService.getPosition(id),
+      collectionService.getCollectionStats(id),
+    ])
+
+    // Стоимость рейда по позиции цели
+    const raidCost = raidService.getRaidCost(position ?? Infinity)
+
     const publicProfile = {
       id: profile.id,
       displayName: profile.displayName,
       avatarUrl: profile.avatarUrl ?? undefined,
       weight: profile.weight,
       league: profile.league,
-      position: 0, // TODO: LeaderboardService
-      figurineCount: 0, // TODO: CollectionService
-      uniqueFigurineCount: 0, // TODO: CollectionService
-      raidCost: 2, // TODO: рассчитать по позиции
+      position: position ?? 0,
+      figurineCount: collectionStats.total,
+      uniqueFigurineCount: collectionStats.unique,
+      raidCost,
       canRaid:
         !!requesterId &&
         requesterId !== id &&
@@ -572,7 +838,9 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
 
 router.post('/rewarded/claim', async (req: Request, res: Response) => {
   try {
-    const { rewardType } = req.body as {
+    const profileId = (req as AuthRequest).profileId
+
+    const { rewardType, platformAdSignature, idempotencyKey } = req.body as {
       rewardType?: string
       platformAdSignature?: string
       idempotencyKey?: string
@@ -584,11 +852,78 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: RewardedAdService — проверка подписи, начисление награды
-    return res.status(501).json({
-      error: 'not_implemented',
-      message: 'RewardedAdService ещё не реализован',
-    })
+    // Валидация типа награды: loss_reduce не является claimable-наградой,
+    // она применяется автоматически во время боя (GDD 9.6)
+    const validTypes = ['ticket', 'mass_restore'] as const
+    if (!validTypes.includes(rewardType as typeof validTypes[number])) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: `Недопустимый тип награды: ${rewardType}. loss_reduce применяется во время боя, не через rewarded/claim`,
+      })
+    }
+
+    // Атомарная проверка idempotencyKey через setIfAbsent (Architecture 4.2).
+    // Для single-process архитектуры это гарантирует, что два параллельных
+    // запроса с одним ключом не пройдут оба: первый резервирует ключ,
+    // второй получает кэшированный результат.
+    if (idempotencyKey) {
+      const cacheKey = `rewardedClaim:${idempotencyKey}`
+      const reserved = cache.setIfAbsent(cacheKey, 'pending', 300_000)
+      if (!reserved) {
+        // Ключ уже существует — возвращаем кэшированный результат
+        const cached = cache.get<{ success: boolean }>(cacheKey)
+        if (cached && typeof cached === 'object') {
+          return res.json(cached)
+        }
+        // Запрос ещё обрабатывается — не возвращаем success до завершения
+        return res.status(409).json({
+          error: 'in_progress',
+          message: 'Запрос обрабатывается, повторите позже',
+        })
+      }
+    }
+
+    // Верификация platformAdSignature — в production обязательна
+    if (process.env.NODE_ENV === 'production') {
+      // TODO: реализовать проверку подписи через Yandex Games / VK Bridge SDK
+      // До реализации — endpoint отклоняет запросы в production
+      return res.status(501).json({
+        error: 'not_implemented',
+        message: 'Верификация рекламного просмотра не реализована для production',
+      })
+    }
+    // В dev-режиме: принимаем без проверки с предупреждением
+    if (platformAdSignature) {
+      console.warn(
+        '[surprise/rewarded/claim] DEV: platformAdSignature не проверяется',
+      )
+    }
+
+    const result = await rewardedAdService.claimReward(
+      profileId,
+      rewardType as 'ticket' | 'mass_restore',
+      runtimeConfig.economy.maxRewardedAdsPerDay,
+    )
+
+    if (!result.success) {
+      // Удаляем зарезервированный ключ, чтобы повторная попытка прошла
+      if (idempotencyKey) {
+        cache.delete(`rewardedClaim:${idempotencyKey}`)
+      }
+      return res.status(400).json({
+        error: result.error ?? 'claim_failed',
+        message: result.error === 'daily_limit'
+          ? 'Дневной лимит рекламных видео исчерпан'
+          : 'Не удалось получить награду',
+      })
+    }
+
+    // Обновляем ключ идемпотентности финальным результатом (TTL 300 секунд)
+    if (idempotencyKey) {
+      cache.set(`rewardedClaim:${idempotencyKey}`, { success: true }, 300_000)
+    }
+
+    return res.json({ success: true })
   } catch (err) {
     console.error('[surprise/rewarded/claim] Ошибка:', err)
     return res.status(500).json({

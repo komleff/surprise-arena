@@ -27,7 +27,13 @@ export type {
   HourlyShardTier,
   CollectionConfig,
   RarityPositionTier,
+  ShopConfig,
   RuntimeConfig,
+} from './config';
+
+export type {
+  ShardPackage as ShardPackageConfig,
+  TicketPackage as TicketPackageConfig,
 } from './config';
 
 export {

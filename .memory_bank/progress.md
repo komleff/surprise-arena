@@ -7,44 +7,72 @@
 | Дата | Задача | PR |
 |------|--------|----|
 | 2026-03-27 | Инициализация проекта через Starter Kit v1.0 | — |
-| 2026-03-27 | Реорганизация docs/ по подпапкам (gdd/, architecture/, specs/) | — |
-| 2026-03-27 | Заполнение Memory Bank из GDD + Architecture | — |
-| 2026-03-27 | Усиление пайплайна: агенты, правила, хуки, review tiers | PR #2 |
-| 2026-03-27 | Sprint 1 Phase 0: monorepo, БД, shared types, balance.json | PR #3 |
-| 2026-03-27 | Sprint 1 Phase 1: формулы (37 тестов), контракты, EggProfileService | PR #3 |
-| 2026-03-27 | Sprint 1 Phase 2: экономика + боевой пайплайн (DuelResolver 21 тест) | PR #3 |
-| 2026-03-27 | Sprint 1 Phase 3: 8 сервисов + REST API (14 маршрутов) | PR #3 |
-| 2026-03-27 | Sprint 1 Phase 4: клиент ядро + бой (6 экранов, DuelClient) | PR #3 |
-| 2026-03-27 | Sprint 1 Phase 5: 7 вторичных экранов + VKAdapter + ShopService | PR #3 |
-| 2026-03-27 | Sprint 1 Phase 6: guest mode, Colyseus entry, auth flow | PR #3 |
-| 2026-03-27 | 6 раундов ревью: 35 исправлений (GPT-5.4 + Codex + Copilot) | PR #3 |
+| 2026-03-27 | Документация + Memory Bank + пайплайн | PR #2 |
+| 2026-03-27 | Sprint 1 Phase 0–6: полная реализация MVP | PR #3 |
+| 2026-03-27 | Sprint 1: 6 раундов ревью, 35 исправлений | PR #3 |
+| 2026-03-27 | Sprint 2 Phase 0: wiring 4 stub endpoints + RewardedAdService | PR #4 |
+| 2026-03-27 | Sprint 2 Phase 1: ConfigLoader (balance.json → RuntimeConfig) | PR #4 |
+| 2026-03-27 | Sprint 2 Phase 2: Yandex/VK HMAC верификация (fail-closed) | PR #4 |
+| 2026-03-27 | Sprint 2 Phase 3: CI/CD + E2E тесты (8 scenarios) | PR #4 |
+| 2026-03-27 | Sprint 2 Phase 4: платформенные сборки (build:yandex/vk) | PR #4 |
+| 2026-03-27 | Sprint 2 Phase 6: polish + internal review (configs → runtimeConfig) | PR #4 |
+| 2026-03-27 | Sprint 2: 7 раундов ревью, 42+ исправления | PR #4 |
 
-## Метрики Sprint 1
+## Метрики
 
+### Sprint 1
 | Метрика | Значение |
 |---------|----------|
 | Серверных модулей | 22 |
 | Клиентских компонентов | 16 |
-| Shared-файлов | 7 |
-| Тестов | 58 (37 formula + 21 DuelResolver) |
-| Клиентский бандл | 185 kB (49 kB gzip) |
+| Тестов | 58 |
 | Раундов ревью | 6 |
-| Исправлений по ревью | 35 |
+| Исправлений | 35 |
 
-## Планы (Sprint 2)
+### Sprint 2
+| Метрика | Значение |
+|---------|----------|
+| Новых модулей | 4 (RewardedAdService, ConfigLoader, YandexVerifier, VKVerifier) |
+| Тестов | 71 unit + 8 E2E = 79 |
+| Раундов ревью | 7 (+ 1 internal) |
+| Исправлений | 42+ |
 
-- [ ] E2E тестирование с реальной PostgreSQL
-- [ ] Yandex/VK серверная верификация токенов
-- [ ] Интеграция анимаций (аниматор → 03.04.2026)
-- [ ] Платформенные сборки (Yandex, VK)
-- [ ] Синхронизация RuntimeConfig ↔ balance.json
-- [ ] Перевод английских комментариев на русский
-- [ ] CI/CD (GitHub Actions)
-- [ ] Build lock: 05.04.2026
-- [ ] Релиз: 12.04.2026
+### Суммарно
+| Метрика | Значение |
+|---------|----------|
+| Серверных модулей | 26 |
+| Клиентских компонентов | 16 |
+| Тестов | 79 |
+| Раундов ревью | 14 |
+| Исправлений по ревью | 77+ |
+| Клиентский бандл | 185 kB (49 kB gzip) |
 
-## Известные проблемы
+## Beads — открытые
 
-- RuntimeConfig не совпадает с balance.json (нужен маппер)
-- TicketWalletService: конфиг захардкожен
-- Английские комментарии в файлах из slime-arena
+| ID | P | Задача |
+|----|---|--------|
+| surprise-arena-o7t | P1 | Интеграция анимаций (блокер: 03.04) |
+| surprise-arena-yh0 | P1 | Defender lock: параллельные дуэли |
+| surprise-arena-1eg | P2 | Timezone rewarded limit |
+| surprise-arena-do8 | P2 | Rate limiting на endpoints |
+| surprise-arena-cxq | P2 | Hunt: восстановление в пуле при ошибке |
+| surprise-arena-sk9 | P3 | CollectionService верификация после merge |
+| surprise-arena-n07 | P3 | Structured logger (console.log → pino) |
+
+## Beads — закрытые (Sprint 2)
+| ID | Задача |
+|----|--------|
+| surprise-arena-02n | TicketWalletService config |
+| surprise-arena-uwm | CI/CD pipeline |
+| surprise-arena-i8t | Перевод комментариев |
+| surprise-arena-hhm | RuntimeConfig sync |
+| surprise-arena-744 | Yandex/VK верификация |
+| surprise-arena-wd9 | E2E тесты |
+| surprise-arena-nc7 | Идемпотентная миграция |
+| surprise-arena-0mb | Платформенные сборки |
+| surprise-arena-c4g | platformAdSignature fail-closed |
+
+## Ключевые даты
+- 03.04.2026 — аниматор сдаёт ассеты
+- 05.04.2026 — build lock
+- 12.04.2026 — релиз на Яндекс Игры + VK

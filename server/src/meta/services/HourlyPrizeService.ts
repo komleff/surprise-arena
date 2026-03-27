@@ -9,23 +9,7 @@ import type { HourlyPrizeEntry } from '@surprise-arena/shared'
 import { leaderboardService } from './LeaderboardService'
 import { premiumService } from './PremiumService'
 import { shardWalletService } from './ShardWalletService'
-
-/** Конфигурация ежечасного приза (из balance.json → hourlyPrize) */
-const HOURLY_CONFIG = {
-  intervalMinutes: 60,
-  /** Призовая таблица в формате HourlyPrizeEntry (для getHourlyPrize) */
-  prizes: [
-    { maxPosition: 1, type: 'premium' as const, amount: 180 },
-    { maxPosition: 2, type: 'premium' as const, amount: 120 },
-    { maxPosition: 3, type: 'premium' as const, amount: 60 },
-    { maxPosition: 10, type: 'shards' as const, amount: 5 },
-    { maxPosition: 25, type: 'shards' as const, amount: 4 },
-    { maxPosition: 50, type: 'shards' as const, amount: 3 },
-    { maxPosition: 100, type: 'shards' as const, amount: 2 },
-    { maxPosition: 200, type: 'shards' as const, amount: 1 },
-    { maxPosition: 500, type: 'shards' as const, amount: 1 },
-  ] satisfies HourlyPrizeEntry[],
-} as const
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 export class HourlyPrizeService {
   private get pool(): Pool {
@@ -42,7 +26,7 @@ export class HourlyPrizeService {
   start(): void {
     if (this.intervalHandle) return
 
-    const intervalMs = HOURLY_CONFIG.intervalMinutes * 60 * 1000
+    const intervalMs = runtimeConfig.prizes.hourlyPrizeInterval * 60 * 1000
 
     this.intervalHandle = setInterval(() => {
       this.distributeHourlyPrizes().catch((err) => {
@@ -51,7 +35,7 @@ export class HourlyPrizeService {
     }, intervalMs)
 
     console.log(
-      `[HourlyPrize] Таймер запущен: каждые ${HOURLY_CONFIG.intervalMinutes} мин`,
+      `[HourlyPrize] Таймер запущен: каждые ${runtimeConfig.prizes.hourlyPrizeInterval} мин`,
     )
   }
 
@@ -87,7 +71,7 @@ export class HourlyPrizeService {
     let distributed = 0
 
     for (const entry of leaderboard) {
-      const prize = getHourlyPrize(entry.position, [...HOURLY_CONFIG.prizes])
+      const prize = getHourlyPrize(entry.position, this.buildPrizeTiers())
 
       if (prize.type === 'none') continue
 
@@ -160,7 +144,7 @@ export class HourlyPrizeService {
    * Возвращает null, если позиция за пределами призовой таблицы.
    */
   getExpectedPrizeDescription(position: number): string | null {
-    const prize = getHourlyPrize(position, [...HOURLY_CONFIG.prizes])
+    const prize = getHourlyPrize(position, this.buildPrizeTiers())
     if (prize.type === 'none') return null
 
     if (prize.type === 'premium') {
@@ -181,6 +165,33 @@ export class HourlyPrizeService {
   // ---------------------------------------------------------------------------
   // Приватные методы
   // ---------------------------------------------------------------------------
+
+  /**
+   * Собрать призовую таблицу из runtimeConfig.prizes.
+   * Премиум-призы для позиций 1-3, далее осколки из hourlyShardTiers.
+   */
+  private buildPrizeTiers(): HourlyPrizeEntry[] {
+    const { prizes } = runtimeConfig
+    const tiers: HourlyPrizeEntry[] = []
+
+    // Премиум-призы для топ-3
+    if (prizes.hourlyPremiumPrize_1 > 0) {
+      tiers.push({ maxPosition: 1, type: 'premium', amount: prizes.hourlyPremiumPrize_1 })
+    }
+    if (prizes.hourlyPremiumPrize_2 > 0) {
+      tiers.push({ maxPosition: 2, type: 'premium', amount: prizes.hourlyPremiumPrize_2 })
+    }
+    if (prizes.hourlyPremiumPrize_3 > 0) {
+      tiers.push({ maxPosition: 3, type: 'premium', amount: prizes.hourlyPremiumPrize_3 })
+    }
+
+    // Осколки по позициям из конфигурации
+    for (const tier of prizes.hourlyShardTiers) {
+      tiers.push({ maxPosition: tier.maxPosition, type: 'shards', amount: tier.shards })
+    }
+
+    return tiers
+  }
 
   /** Проверить, выдан ли приз в текущем часе */
   private async checkAlreadyAwarded(

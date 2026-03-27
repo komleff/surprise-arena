@@ -3,13 +3,7 @@
 
 import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
-
-/** Конфигурация билетов (из balance.json → tickets) */
-const TICKET_CONFIG = {
-  maxTickets: 10,
-  startTickets: 5,
-  ticketRegenMinutes: 20,
-} as const
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Результат запроса баланса билетов */
 export interface TicketBalance {
@@ -34,7 +28,7 @@ export class TicketWalletService {
    * обновляем last_regen_at.
    */
   async getTickets(profileId: string): Promise<TicketBalance> {
-    const { maxTickets, ticketRegenMinutes } = TICKET_CONFIG
+    const { maxTickets, ticketRegenMinutes } = runtimeConfig.economy
 
     // Атомарная lazy-регенерация одним запросом
     const { rows } = await this.pool.query(

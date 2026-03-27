@@ -5,41 +5,38 @@
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.1.0
-- Активная ветка: master (sprint-1/foundation смержена, PR #3)
-- Фаза: **Sprint 1 завершён, подготовка к Sprint 2**
+- Активная ветка: master (sprint-2/integration готова к merge, PR #4)
+- Фаза: **Sprint 2 завершён, ожидает merge PR #4 + Phase 5 (анимации)**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Что сейчас в работе
 
-- [x] Инициализация проекта (Starter Kit)
-- [x] Организация документации (docs/gdd/, architecture/, specs/)
-- [x] Заполнение Memory Bank
-- [x] Усиление пайплайна разработки (хуки, агенты, правила, review tiers)
-- [x] Декомпозиция требований PM-агентом → Sprint 1
-- [x] Создание monorepo структуры (server/, client/, shared/, config/)
-- [x] Sprint 1: Phase 0–6 — полная реализация MVP
-- [x] Ревью: 6 раундов, 35 исправлений, APPROVED
-- [ ] Sprint 2: E2E тестирование, анимации, платформенные сборки
+- [x] Sprint 1: Phase 0–6 — полная реализация MVP (PR #3, merged)
+- [x] Sprint 2: Phase 0–4+6 — интеграция, верификация, CI/CD, E2E
+- [x] Sprint 2: 7 раундов ревью — 42 исправления + 7 internal review
+- [ ] Merge PR #4 → master
+- [ ] Phase 5 — анимации (аниматор → 03.04)
 
 ## Последние изменения
 
-- 2026-03-27: PR #3 смержен в master — Sprint 1 Phase 0–6 полная реализация
-- 2026-03-27: 6 раундов ревью (GPT-5.4, GPT-5.3-Codex, Copilot) — 35 исправлений
-- 2026-03-27: 22 серверных модуля, 16 клиентских компонентов, 58 тестов
-- 2026-03-27: PR #2 смержен — пайплайн разработки
-- 2026-03-27: Инициализация через Starter Kit v1.0
+- 2026-03-27: Sprint 2 — 7 раундов ревью, 42+ исправления
+- 2026-03-27: Internal review: CollectionService table fix, все сервисы на runtimeConfig
+- 2026-03-27: JWT fail-closed в production, rewarded 501 в production
+- 2026-03-27: E2E: idempotent migration, PostgreSQL type fix, crypto import
+- 2026-03-27: GPT-5.4 APPROVED, GPT-5.3-Codex APPROVED, Claude Reviewer APPROVED
 
 ## Известные проблемы
 
-- Комментарии в нескольких файлах (ScreenManager, YandexAdapter, YandexAdsProvider) на английском — нарушение CLAUDE.md:6
-- RuntimeConfig interface не совпадает со структурой balance.json — нужен маппер или синхронизация
-- TicketWalletService: конфиг захардкожен вместо чтения из balance.json
-- DuelResolver: неиспользуемая переменная `gain` в DefendHold ветке
-- ScreenManager.navigateTo() конфликтует с gameState.navigateTo() по семантике
+- Rewarded/claim: 501 в production (platformAdSignature SDK не реализован)
+- Defender не блокируется при параллельных дуэлях
+- Timezone: JS UTC vs DB CURRENT_DATE для rewarded daily limit
+- Hunt: игрок не восстанавливается в пуле при ошибке startHunt
 
 ## Технический долг
 
-- CI/CD не настроен (`.github/workflows/` пуст) — приоритет P2
-- Интеграционные тесты settlement/shop (нужна реальная PostgreSQL) — приоритет P1
-- Yandex/VK серверная верификация токенов (нужны SDK платформ) — приоритет P1
-- Английские комментарии в переиспользованных из slime-arena файлах — приоритет P3
+- Анимации от аниматора (блокер: 03.04) — P1
+- Defender lock при параллельных дуэлях — P1
+- Timezone rewarded limit — P2
+- Rate limiting на endpoints — P2
+- Hunt route: восстановление в пуле — P2
+- Structured logger (console.log → pino) — P3

@@ -1,5 +1,6 @@
 -- Миграция 001: начальная схема Surprise Arena
 -- Источник: Architecture-SurpriseArena-v1_0.md, раздел 4.1
+-- Идемпотентная: безопасно запускать повторно (IF NOT EXISTS)
 
 -- Расширение для UUID
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -7,7 +8,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 ---------------------------------------------------
 -- surprise_egg_profiles — центральная сущность игрока
 ---------------------------------------------------
-CREATE TABLE surprise_egg_profiles (
+CREATE TABLE IF NOT EXISTS surprise_egg_profiles (
     id                    UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     platform_id           VARCHAR(128) NOT NULL,
     platform_type         VARCHAR(16) NOT NULL DEFAULT 'guest',
@@ -31,19 +32,19 @@ CREATE TABLE surprise_egg_profiles (
     updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX idx_profiles_platform
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_platform
     ON surprise_egg_profiles (platform_type, platform_id);
-CREATE INDEX idx_profiles_weight
+CREATE INDEX IF NOT EXISTS idx_profiles_weight
     ON surprise_egg_profiles (weight);
-CREATE INDEX idx_profiles_league_weight
+CREATE INDEX IF NOT EXISTS idx_profiles_league_weight
     ON surprise_egg_profiles (league, weight DESC);
-CREATE INDEX idx_profiles_last_active
+CREATE INDEX IF NOT EXISTS idx_profiles_last_active
     ON surprise_egg_profiles (last_active_at);
 
 ---------------------------------------------------
 -- surprise_ticket_wallets — билеты (lazy regen)
 ---------------------------------------------------
-CREATE TABLE surprise_ticket_wallets (
+CREATE TABLE IF NOT EXISTS surprise_ticket_wallets (
     profile_id   UUID PRIMARY KEY REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     count        INTEGER NOT NULL DEFAULT 5,
     last_regen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -52,7 +53,7 @@ CREATE TABLE surprise_ticket_wallets (
 ---------------------------------------------------
 -- surprise_shard_wallets — осколки (hard currency)
 ---------------------------------------------------
-CREATE TABLE surprise_shard_wallets (
+CREATE TABLE IF NOT EXISTS surprise_shard_wallets (
     profile_id   UUID PRIMARY KEY REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     balance      INTEGER NOT NULL DEFAULT 0,
     total_earned BIGINT NOT NULL DEFAULT 0,
@@ -62,7 +63,7 @@ CREATE TABLE surprise_shard_wallets (
 ---------------------------------------------------
 -- surprise_shard_transactions — журнал транзакций осколков
 ---------------------------------------------------
-CREATE TABLE surprise_shard_transactions (
+CREATE TABLE IF NOT EXISTS surprise_shard_transactions (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     profile_id  UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     amount      INTEGER NOT NULL,
@@ -71,16 +72,16 @@ CREATE TABLE surprise_shard_transactions (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_shard_tx_profile_created
+CREATE INDEX IF NOT EXISTS idx_shard_tx_profile_created
     ON surprise_shard_transactions (profile_id, created_at DESC);
-CREATE UNIQUE INDEX idx_shard_tx_reference_id
+CREATE UNIQUE INDEX IF NOT EXISTS idx_shard_tx_reference_id
     ON surprise_shard_transactions (reference_id)
     WHERE reference_id IS NOT NULL;
 
 ---------------------------------------------------
 -- surprise_duel_sessions — записи боёв
 ---------------------------------------------------
-CREATE TABLE surprise_duel_sessions (
+CREATE TABLE IF NOT EXISTS surprise_duel_sessions (
     id                        UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     attacker_id               UUID NOT NULL REFERENCES surprise_egg_profiles(id),
     defender_id               UUID REFERENCES surprise_egg_profiles(id),
@@ -98,15 +99,15 @@ CREATE TABLE surprise_duel_sessions (
     created_at                TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_duel_attacker_created
+CREATE INDEX IF NOT EXISTS idx_duel_attacker_created
     ON surprise_duel_sessions (attacker_id, created_at DESC);
-CREATE INDEX idx_duel_defender_created
+CREATE INDEX IF NOT EXISTS idx_duel_defender_created
     ON surprise_duel_sessions (defender_id, created_at DESC);
 
 ---------------------------------------------------
 -- surprise_battle_log — журнал событий игрока (макс. 50)
 ---------------------------------------------------
-CREATE TABLE surprise_battle_log (
+CREATE TABLE IF NOT EXISTS surprise_battle_log (
     id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     profile_id    UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     duel_id       UUID REFERENCES surprise_duel_sessions(id),
@@ -120,16 +121,16 @@ CREATE TABLE surprise_battle_log (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_battle_log_profile_created
+CREATE INDEX IF NOT EXISTS idx_battle_log_profile_created
     ON surprise_battle_log (profile_id, created_at DESC);
-CREATE INDEX idx_battle_log_unread
+CREATE INDEX IF NOT EXISTS idx_battle_log_unread
     ON surprise_battle_log (profile_id)
     WHERE NOT is_read;
 
 ---------------------------------------------------
 -- surprise_collection — коллекция фигурок
 ---------------------------------------------------
-CREATE TABLE surprise_collection (
+CREATE TABLE IF NOT EXISTS surprise_collection (
     id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     profile_id   UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     figurine_id  VARCHAR(32) NOT NULL,
@@ -138,13 +139,13 @@ CREATE TABLE surprise_collection (
     obtained_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_collection_profile
+CREATE INDEX IF NOT EXISTS idx_collection_profile
     ON surprise_collection (profile_id);
 
 ---------------------------------------------------
 -- surprise_shop_transactions — покупки в магазине
 ---------------------------------------------------
-CREATE TABLE surprise_shop_transactions (
+CREATE TABLE IF NOT EXISTS surprise_shop_transactions (
     id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     profile_id      UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     platform_tx_id  VARCHAR(128) UNIQUE,
@@ -157,7 +158,7 @@ CREATE TABLE surprise_shop_transactions (
 ---------------------------------------------------
 -- surprise_hourly_prizes — ежечасные призы
 ---------------------------------------------------
-CREATE TABLE surprise_hourly_prizes (
+CREATE TABLE IF NOT EXISTS surprise_hourly_prizes (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     hour_bucket VARCHAR(16) NOT NULL,
     profile_id  UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
@@ -167,13 +168,13 @@ CREATE TABLE surprise_hourly_prizes (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX idx_hourly_prize_bucket_profile
+CREATE UNIQUE INDEX IF NOT EXISTS idx_hourly_prize_bucket_profile
     ON surprise_hourly_prizes (hour_bucket, profile_id);
 
 ---------------------------------------------------
 -- surprise_raid_cooldowns — перезарядка рейдов
 ---------------------------------------------------
-CREATE TABLE surprise_raid_cooldowns (
+CREATE TABLE IF NOT EXISTS surprise_raid_cooldowns (
     attacker_id  UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     defender_id  UUID NOT NULL REFERENCES surprise_egg_profiles(id) ON DELETE CASCADE,
     last_raid_at TIMESTAMPTZ NOT NULL,

@@ -4,18 +4,7 @@
 import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
 import type { EggProfile } from './EggProfileService'
-
-/** Конфигурация рейдов (из balance.json → raid) */
-const RAID_CONFIG = {
-  minRaidWeight: 300,
-  pairCooldownMinutes: 15,
-  costTiers: [
-    { maxPosition: 10, cost: 5 },
-    { maxPosition: 50, cost: 4 },
-    { maxPosition: 100, cost: 3 },
-    { maxPosition: Infinity, cost: 2 },
-  ],
-} as const
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Результат валидации рейда */
 export interface RaidValidation {
@@ -50,10 +39,10 @@ export class RaidService {
     }
 
     // Минимальная масса для рейда
-    if (attackerProfile.weight < RAID_CONFIG.minRaidWeight) {
+    if (attackerProfile.weight < runtimeConfig.raid.minRaidWeight) {
       return {
         valid: false,
-        error: `Минимальная масса для рейда: ${RAID_CONFIG.minRaidWeight}г`,
+        error: `Минимальная масса для рейда: ${runtimeConfig.raid.minRaidWeight}г`,
         ticketCost: 0,
       }
     }
@@ -79,7 +68,7 @@ export class RaidService {
 
   /** Рассчитать стоимость рейда по позиции цели в рейтинге */
   getRaidCost(targetPosition: number): number {
-    for (const tier of RAID_CONFIG.costTiers) {
+    for (const tier of runtimeConfig.raid.raidCostTiers) {
       if (targetPosition <= tier.maxPosition) {
         return tier.cost
       }
@@ -122,7 +111,7 @@ export class RaidService {
 
     const lastRaidAt = new Date(rows[0].last_raid_at as string)
     const cooldownEnd = new Date(
-      lastRaidAt.getTime() + RAID_CONFIG.pairCooldownMinutes * 60 * 1000,
+      lastRaidAt.getTime() + runtimeConfig.raid.raidPairCooldownMinutes * 60 * 1000,
     )
 
     return new Date() < cooldownEnd

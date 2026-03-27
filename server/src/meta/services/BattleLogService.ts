@@ -4,11 +4,9 @@
 
 import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
-import type { JournalEntry, CollectionItem } from '@surprise-arena/shared'
+import type { JournalEntry } from '@surprise-arena/shared'
 import { JournalEntryType } from '@surprise-arena/shared'
-
-/** Максимальное количество записей в журнале на одного игрока */
-const MAX_ENTRIES = 50
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Параметры новой записи журнала */
 export interface BattleLogEntry {
@@ -57,7 +55,7 @@ export class BattleLogService {
         ],
       )
 
-      // Удаляем записи сверх лимита (оставляем только MAX_ENTRIES самых новых)
+      // Удаляем записи сверх лимита (оставляем только runtimeConfig.leaderboard.battleLogMaxEntries самых новых)
       await client.query(
         `DELETE FROM surprise_battle_log
          WHERE profile_id = $1
@@ -67,7 +65,7 @@ export class BattleLogService {
              ORDER BY created_at DESC
              LIMIT $2
            )`,
-        [profileId, MAX_ENTRIES],
+        [profileId, runtimeConfig.leaderboard.battleLogMaxEntries],
       )
 
       await client.query('COMMIT')
@@ -85,7 +83,7 @@ export class BattleLogService {
 
   /** Получить последние N записей журнала (по умолчанию все, сортировка — новые первыми) */
   async getLog(profileId: string, limit?: number): Promise<JournalEntry[]> {
-    const effectiveLimit = limit ?? MAX_ENTRIES
+    const effectiveLimit = limit ?? runtimeConfig.leaderboard.battleLogMaxEntries
     const { rows } = await this.pool.query(
       `SELECT * FROM surprise_battle_log
        WHERE profile_id = $1

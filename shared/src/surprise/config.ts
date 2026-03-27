@@ -15,6 +15,8 @@ export interface LeagueConfig {
   surpriseExitThreshold: number;
   /** Стартовая и минимальная масса (г) */
   minWeight: number;
+  /** Начальная масса при создании профиля (г) */
+  startWeight: number;
 }
 
 /** Параметры боевой формулы */
@@ -75,6 +77,10 @@ export interface MatchmakingConfig {
   maxBotsRatio: number;
   /** Диапазон времени жизни бота (час) — [min, max] */
   botLifetimeHours: [number, number];
+  /** Диапазон массы бота (доля от массы игрока) */
+  botMassRange: number;
+  /** Действие бота в бою */
+  botAction: string;
 }
 
 /** Укрытие и щит лидера */
@@ -105,6 +111,8 @@ export interface ComebackConfig {
 export interface LeaderboardConfig {
   /** Порог неактивности для исключения из рейтинга (час) */
   leaderboardInactivityHours: number;
+  /** Максимальное количество записей в журнале боёв */
+  battleLogMaxEntries: number;
 }
 
 /** Параметры рейда */
@@ -145,6 +153,8 @@ export interface PrizesConfig {
    * Пример: [[10, 5], [25, 4], [50, 3], [100, 2], [500, 1]]
    */
   hourlyShardTiers: HourlyShardTier[];
+  /** Режим суммирования премиума: 'extend' (продлить) или 'replace' (заменить) */
+  premiumStackMode: string;
 }
 
 /** Порог ежечасного приза: позиции до maxPosition получают shards Осколков */
@@ -183,6 +193,36 @@ export interface RarityPositionTier {
   rarity: string;
 }
 
+/** Пакет осколков в магазине */
+export interface ShardPackage {
+  /** SKU-идентификатор пакета */
+  skuId: string;
+  /** Цена в янах */
+  priceYans: number;
+  /** Количество осколков */
+  shards: number;
+}
+
+/** Пакет билетов в магазине */
+export interface TicketPackage {
+  /** SKU-идентификатор пакета */
+  skuId: string;
+  /** Количество билетов */
+  tickets: number;
+  /** Цена в осколках */
+  priceShards: number;
+}
+
+/** Конфигурация магазина */
+export interface ShopConfig {
+  /** Доступные пакеты осколков */
+  shardPackages: ShardPackage[];
+  /** Доступные пакеты билетов */
+  ticketPackages: TicketPackage[];
+  /** Стоимость сброса кулдауна укрытия (осколки) */
+  hideResetPriceShards: number;
+}
+
 // ---------------------------------------------------------------------------
 // Корневой интерфейс
 // ---------------------------------------------------------------------------
@@ -212,4 +252,6 @@ export interface RuntimeConfig {
   prizes: PrizesConfig;
   /** Коллекция фигурок */
   collection: CollectionConfig;
+  /** Магазин */
+  shop: ShopConfig;
 }

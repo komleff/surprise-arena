@@ -167,3 +167,5 @@ export class DuelCoordinator {
     return cache.has(activeDuelKey(profileId))
   }
 }
+
+export const duelCoordinator = new DuelCoordinator()

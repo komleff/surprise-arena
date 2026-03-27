@@ -260,7 +260,6 @@ function resolveCombatVsDefend(
   // Защитник устоял — DefendHold (GDD 7.3)
   // Нападающий проиграл, он выбрал attack — проверяем разбивание
   const loss = calcLoss(input.attackerWeight, config.lossPct, config.minWeight)
-  let gain = calcGain(loss, config.gainRatio)
 
   // При defend защитник не получает награду (defendHoldGainPct = 0.00)
   // Вся потеря нападающего уходит в поглощение

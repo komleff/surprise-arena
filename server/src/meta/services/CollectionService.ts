@@ -26,7 +26,7 @@ export class CollectionService {
   ): Promise<void> {
     // Проверяем, есть ли уже такая фигурка
     const { rows: existing } = await this.pool.query(
-      `SELECT id FROM surprise_figurine_collection
+      `SELECT id FROM surprise_collection
        WHERE profile_id = $1 AND figurine_id = $2
        LIMIT 1`,
       [profileId, figurineId],
@@ -35,7 +35,7 @@ export class CollectionService {
     const isDuplicate = existing.length > 0
 
     await this.pool.query(
-      `INSERT INTO surprise_figurine_collection
+      `INSERT INTO surprise_collection
          (profile_id, figurine_id, rarity, is_duplicate)
        VALUES ($1, $2, $3, $4)`,
       [profileId, figurineId, rarity, isDuplicate],
@@ -49,7 +49,7 @@ export class CollectionService {
   /** Получить все фигурки игрока */
   async getCollection(profileId: string): Promise<CollectionItem[]> {
     const { rows } = await this.pool.query(
-      `SELECT * FROM surprise_figurine_collection
+      `SELECT * FROM surprise_collection
        WHERE profile_id = $1
        ORDER BY obtained_at DESC`,
       [profileId],
@@ -70,7 +70,7 @@ export class CollectionService {
       `SELECT
          COUNT(*)::int AS total,
          COUNT(DISTINCT figurine_id)::int AS unique_count
-       FROM surprise_figurine_collection
+       FROM surprise_collection
        WHERE profile_id = $1`,
       [profileId],
     )
