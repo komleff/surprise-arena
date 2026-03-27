@@ -404,7 +404,7 @@ export class DuelRoom extends Room {
           comebackTimeoutMinutes: runtimeConfig.comeback.comebackTimeout,
           comebackGainBonus: runtimeConfig.comeback.comebackGainBonus,
           newLeaderShieldMinutes: runtimeConfig.shelter.newLeaderShieldHours * 60,
-          battleLogMaxEntries: 50, // Не в RuntimeConfig — оставляем константой
+          battleLogMaxEntries: runtimeConfig.leaderboard.battleLogMaxEntries,
         },
       })
 

@@ -867,8 +867,11 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
         if (cached && typeof cached === 'object') {
           return res.json(cached)
         }
-        // Если значение ещё 'pending' (запрос в процессе) — возвращаем success
-        return res.json({ success: true })
+        // Запрос ещё обрабатывается — не возвращаем success до завершения
+        return res.status(409).json({
+          error: 'in_progress',
+          message: 'Запрос обрабатывается, повторите позже',
+        })
       }
     }
 
