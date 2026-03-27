@@ -10,6 +10,7 @@ import type {
   RaidCostTier,
   HourlyShardTier,
   RarityPositionTier,
+  ShopConfig,
 } from '@surprise-arena/shared'
 
 // ---------------------------------------------------------------------------
@@ -36,6 +37,7 @@ export function loadConfig(): RuntimeConfig {
     surpriseEnterThreshold: json.leagues.surpriseEnterThreshold as number,
     surpriseExitThreshold: json.leagues.surpriseExitThreshold as number,
     minWeight: json.leagues.minWeight as number,
+    startWeight: json.leagues.startWeight as number,
   }
 
   // --- battle (combat + winChanceFormula + fleeFormula + timeouts) ---
@@ -75,6 +77,8 @@ export function loadConfig(): RuntimeConfig {
       json.bots.botLifetimeHoursMin as number,
       json.bots.botLifetimeHoursMax as number,
     ] as [number, number],
+    botMassRange: json.bots.botMassRange as number,
+    botAction: json.bots.botAction as string,
   }
 
   // --- shelter (hide + leaderboard.newLeaderShieldHours) ---
@@ -96,6 +100,7 @@ export function loadConfig(): RuntimeConfig {
   // --- leaderboard ---
   const leaderboard = {
     leaderboardInactivityHours: json.leaderboard.leaderboardInactivityHours as number,
+    battleLogMaxEntries: json.battleLog.battleLogMaxEntries as number,
   }
 
   // --- raid (конвертация плоских полей в RaidCostTier[]) ---
@@ -129,6 +134,7 @@ export function loadConfig(): RuntimeConfig {
     hourlyPremiumPrize_2: premiumPrizes.find((p) => p.positionFrom === 2)?.amount ?? 0,
     hourlyPremiumPrize_3: premiumPrizes.find((p) => p.positionFrom === 3)?.amount ?? 0,
     hourlyShardTiers,
+    premiumStackMode: json.hourlyPrize.premiumStackMode as string,
   }
 
   // --- collection (figurines + breakRarity → RarityPositionTier[]) ---
@@ -147,6 +153,23 @@ export function loadConfig(): RuntimeConfig {
     rarityPositionTiers,
   }
 
+  // --- shop (магазин: пакеты осколков, билетов, сброс укрытия) ---
+  const shop: ShopConfig = {
+    shardPackages: (json.shop.shardPackages as Array<{ skuId: string; priceYans: number; shards: number }>)
+      .map((p) => ({
+        skuId: p.skuId,
+        priceYans: p.priceYans,
+        shards: p.shards,
+      })),
+    ticketPackages: (json.shop.ticketPackages as Array<{ skuId: string; tickets: number; priceShards: number }>)
+      .map((p) => ({
+        skuId: p.skuId,
+        tickets: p.tickets,
+        priceShards: p.priceShards,
+      })),
+    hideResetPriceShards: json.shop.hideResetPriceShards as number,
+  }
+
   return {
     leagues,
     battle,
@@ -158,6 +181,7 @@ export function loadConfig(): RuntimeConfig {
     raid,
     prizes,
     collection,
+    shop,
   }
 }
 

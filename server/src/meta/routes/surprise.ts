@@ -19,6 +19,7 @@ import { authMiddleware, AuthRequest } from '../middleware/authMiddleware'
 import type { DuelConfig } from '../services/DuelResolver'
 import type { DuelParticipant } from '../services/DuelCoordinator'
 import { runtimeConfig } from '../../config/ConfigLoader'
+import { cache } from '../../db/cache'
 
 const router = Router()
 
@@ -151,7 +152,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
     const matchResult = await huntMatchmaker.findTarget(profile)
 
     if (!matchResult.target) {
-      // Цель не найдена — билет не списываем
+      // Цель не найдена — убираем игрока из пула, билет не списываем
+      huntMatchmaker.unregisterOnline(profileId)
       return res.status(400).json({
         error: 'no_target',
         message: 'Не удалось найти соперника',
@@ -161,6 +163,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
     // Списываем билеты (атомарно)
     const deducted = await ticketWalletService.deduct(profileId, huntCost)
     if (!deducted) {
+      // Не удалось списать билеты — убираем игрока из пула
+      huntMatchmaker.unregisterOnline(profileId)
       return res.status(400).json({
         error: 'insufficient_tickets',
         message: 'Недостаточно билетов для охоты',
@@ -366,8 +370,16 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
-    // Записываем факт рейда (для cooldown) ПОСЛЕ успешного создания боя
-    await raidService.recordRaid(profileId, targetPlayerId)
+    // Записываем факт рейда (для cooldown) ПОСЛЕ успешного создания боя.
+    // Если запись не удалась — не фатально: бой уже создан, TTL cooldown сбросится сам.
+    try {
+      await raidService.recordRaid(profileId, targetPlayerId)
+    } catch (recordErr) {
+      console.error(
+        '[surprise/raid/start] Ошибка записи cooldown рейда (не фатально, бой уже создан):',
+        recordErr,
+      )
+    }
 
     return res.json({
       duelId: duelResult.duelId,
@@ -432,11 +444,27 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       })
     }
 
+    // Проверяем минимальную массу для рейда/реванша (GDD: реванш обходит только cooldown)
+    if (profile.weight < runtimeConfig.raid.minRaidWeight) {
+      return res.status(400).json({
+        error: 'insufficient_weight',
+        message: `Минимальная масса для рейда: ${runtimeConfig.raid.minRaidWeight}г`,
+      })
+    }
+
     // Проверяем, что цель не в укрытии
     if (eggProfileService.isHidden(target)) {
       return res.status(400).json({
         error: 'target_hidden',
         message: 'Цель находится в укрытии',
+      })
+    }
+
+    // Проверяем, что цель не под щитом (GDD: реванш обходит cooldown, но не щит)
+    if (eggProfileService.isShielded(target)) {
+      return res.status(400).json({
+        error: 'target_shielded',
+        message: 'Цель защищена щитом лидера',
       })
     }
 
@@ -803,7 +831,7 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
   try {
     const profileId = (req as AuthRequest).profileId
 
-    const { rewardType } = req.body as {
+    const { rewardType, platformAdSignature, idempotencyKey } = req.body as {
       rewardType?: string
       platformAdSignature?: string
       idempotencyKey?: string
@@ -815,18 +843,36 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       })
     }
 
-    // Валидация типа награды
-    const validTypes = ['ticket', 'mass_restore', 'loss_reduce'] as const
+    // Валидация типа награды: loss_reduce не является claimable-наградой,
+    // она применяется автоматически во время боя (GDD 9.6)
+    const validTypes = ['ticket', 'mass_restore'] as const
     if (!validTypes.includes(rewardType as typeof validTypes[number])) {
       return res.status(400).json({
         error: 'validation_error',
-        message: `Недопустимый тип награды: ${rewardType}`,
+        message: `Недопустимый тип награды: ${rewardType}. loss_reduce применяется во время боя, не через rewarded/claim`,
       })
+    }
+
+    // Проверяем idempotencyKey — повторный запрос с тем же ключом возвращает кэшированный результат (Architecture 4.2)
+    if (idempotencyKey) {
+      const cacheKey = `rewarded:${profileId}:${idempotencyKey}`
+      const cached = cache.get<{ success: boolean }>(cacheKey)
+      if (cached) {
+        return res.json(cached)
+      }
+    }
+
+    // TODO: верификация platformAdSignature — требуется интеграция с платформенным SDK
+    // (Яндекс Games / VK Bridge). Сейчас подпись не проверяется.
+    if (platformAdSignature) {
+      console.warn(
+        '[surprise/rewarded/claim] platformAdSignature получен, но верификация ещё не реализована (нужен платформенный SDK)',
+      )
     }
 
     const result = await rewardedAdService.claimReward(
       profileId,
-      rewardType as 'ticket' | 'mass_restore' | 'loss_reduce',
+      rewardType as 'ticket' | 'mass_restore',
       runtimeConfig.economy.maxRewardedAdsPerDay,
     )
 
@@ -837,6 +883,12 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
           ? 'Дневной лимит рекламных видео исчерпан'
           : 'Не удалось получить награду',
       })
+    }
+
+    // Сохраняем idempotencyKey в кэш (TTL 300 секунд, Architecture 4.2)
+    if (idempotencyKey) {
+      const cacheKey = `rewarded:${profileId}:${idempotencyKey}`
+      cache.set(cacheKey, { success: true }, 300_000)
     }
 
     return res.json({ success: true })

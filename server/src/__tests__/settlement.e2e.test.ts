@@ -23,17 +23,24 @@ const SKIP = !process.env.DATABASE_URL
 const describeE2E = SKIP ? describe.skip : describe
 
 // ---------------------------------------------------------------------------
-// Конфигурация settlement по умолчанию (на основе balance.json)
+// Конфигурация settlement по умолчанию — загружаем из balance.json
+// чтобы тесты не расходились с реальными параметрами баланса
 // ---------------------------------------------------------------------------
+import * as fs from 'fs'
+import * as path from 'path'
+
+const balanceJsonPath = path.resolve(__dirname, '../../../config/balance.json')
+const balanceJson = JSON.parse(fs.readFileSync(balanceJsonPath, 'utf-8'))
+
 const DEFAULT_SETTLEMENT_CONFIG: SettlementConfig = {
-  minWeight: 100,
-  surpriseEnterThreshold: 500,
-  surpriseExitThreshold: 300,
-  comebackFights: 3,
-  comebackTimeoutMinutes: 60,
-  comebackGainBonus: 1.5,
-  newLeaderShieldMinutes: 30,
-  battleLogMaxEntries: 50,
+  minWeight: balanceJson.leagues.minWeight,
+  surpriseEnterThreshold: balanceJson.leagues.surpriseEnterThreshold,
+  surpriseExitThreshold: balanceJson.leagues.surpriseExitThreshold,
+  comebackFights: balanceJson.comeback.comebackFights,
+  comebackTimeoutMinutes: balanceJson.comeback.comebackTimeoutMinutes,
+  comebackGainBonus: balanceJson.comeback.comebackGainBonus,
+  newLeaderShieldMinutes: balanceJson.leaderboard.newLeaderShieldHours * 60,
+  battleLogMaxEntries: balanceJson.battleLog.battleLogMaxEntries,
 }
 
 // ---------------------------------------------------------------------------
