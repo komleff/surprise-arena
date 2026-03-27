@@ -1,0 +1,512 @@
+// Главный экран — Арена Сюрпризов (TZ-Screens 3.2)
+// Отображает профиль, билеты, осколки, виджет лиги, кнопки действий
+
+import { useEffect, useRef, useCallback } from 'preact/hooks'
+import { League } from '@surprise-arena/shared'
+import { injectStyles } from '../utils/injectStyles'
+import {
+  profileData,
+  isLoading,
+  errorMessage,
+  pushScreen,
+  navigateTo,
+  currentScreen,
+} from '../signals/gameState'
+import { metaClient } from '../../api/metaClient'
+import { connect } from '../../services/DuelClient'
+
+// ---------------------------------------------------------------------------
+// Стили
+// ---------------------------------------------------------------------------
+
+const STYLES_ID = 'main-screen-styles'
+
+const styles = `
+  .main-screen {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #0a0e17 0%, #111827 100%);
+    color: #e6f3ff;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+
+  .main-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .player-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: #60a5fa;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+
+  .player-name:hover {
+    text-decoration: underline;
+  }
+
+  .resource-bar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .resource-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    color: #94a3b8;
+  }
+
+  .resource-value {
+    font-weight: 700;
+    color: #e6f3ff;
+  }
+
+  .egg-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 24px 0;
+  }
+
+  .egg-icon {
+    font-size: 72px;
+    margin-bottom: 8px;
+  }
+
+  .egg-weight {
+    font-size: 28px;
+    font-weight: 800;
+    color: #fbbf24;
+  }
+
+  .egg-weight-unit {
+    font-size: 16px;
+    font-weight: 400;
+    color: #94a3b8;
+    margin-left: 4px;
+  }
+
+  .league-widget {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+
+  .league-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .progress-bar-bg {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #4ade80);
+    border-radius: 4px;
+    transition: width 300ms ease;
+  }
+
+  .league-hint {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  .league-rank {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fbbf24;
+  }
+
+  .comeback-banner {
+    background: linear-gradient(90deg, rgba(251, 146, 60, 0.15), rgba(251, 146, 60, 0.05));
+    border: 1px solid rgba(251, 146, 60, 0.3);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #fb923c;
+    font-weight: 600;
+  }
+
+  .action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .btn {
+    padding: 14px 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 150ms, transform 100ms;
+    text-align: center;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-hunt {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    color: #fff;
+  }
+
+  .btn-raid {
+    background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+    color: #fff;
+  }
+
+  .btn-cost {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.8;
+    margin-left: 8px;
+  }
+
+  .bottom-nav {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.6);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px 0;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+  }
+
+  .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    color: #6b7280;
+    font-size: 10px;
+    cursor: pointer;
+    padding: 4px 12px;
+    transition: color 150ms;
+  }
+
+  .nav-btn:hover {
+    color: #e6f3ff;
+  }
+
+  .nav-btn.active {
+    color: #60a5fa;
+  }
+
+  .nav-btn:disabled {
+    color: #374151;
+    cursor: not-allowed;
+  }
+
+  .nav-icon {
+    font-size: 20px;
+  }
+
+  .error-banner {
+    background: rgba(220, 38, 38, 0.2);
+    border: 1px solid rgba(220, 38, 38, 0.5);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    color: #fca5a5;
+    font-size: 13px;
+  }
+
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    color: #e6f3ff;
+    font-size: 18px;
+  }
+
+  .ticket-timer {
+    font-size: 11px;
+    color: #6b7280;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  .main-content {
+    padding-bottom: 60px;
+  }
+`
+
+// ---------------------------------------------------------------------------
+// Вспомогательные функции
+// ---------------------------------------------------------------------------
+
+/** Форматирование массы: граммы → "X,X кг" или "X г" */
+function formatWeight(grams: number): string {
+  if (grams >= 1000) {
+    return `${(grams / 1000).toFixed(1)} кг`
+  }
+  return `${grams} г`
+}
+
+/** Рассчитать оставшееся время до регенерации билета */
+function getRegenTimeLeft(nextRegenAt: string | null): string {
+  if (!nextRegenAt) return ''
+  const diff = new Date(nextRegenAt).getTime() - Date.now()
+  if (diff <= 0) return ''
+  const minutes = Math.floor(diff / 60_000)
+  const seconds = Math.floor((diff % 60_000) / 1000)
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+// ---------------------------------------------------------------------------
+// Компонент
+// ---------------------------------------------------------------------------
+
+export function MainScreen() {
+  const timerRef = useRef<number>(0)
+
+  // Инжектируем стили
+  useEffect(() => {
+    injectStyles(STYLES_ID, styles)
+  }, [])
+
+  // Таймер для обновления отображения регенерации билетов
+  useEffect(() => {
+    timerRef.current = window.setInterval(() => {
+      // Перерисовка по таймеру — используем пустой хак через profileData
+      // (сигнал не меняется, но мы хотим обновить таймер)
+    }, 1000)
+    return () => window.clearInterval(timerRef.current)
+  }, [])
+
+  // Обработчик охоты
+  const handleHunt = useCallback(async () => {
+    if (isLoading.value) return
+    isLoading.value = true
+    errorMessage.value = null
+    try {
+      const response = await metaClient.startHunt()
+      await connect(response.roomId, response.joinToken)
+      pushScreen('battle-attacker')
+    } catch (err) {
+      errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска охоты'
+    } finally {
+      isLoading.value = false
+    }
+  }, [])
+
+  // Обработчик перехода к рейтингу (рейд)
+  const handleRaid = useCallback(() => {
+    pushScreen('leaderboard')
+  }, [])
+
+  // Навигация нижней панели
+  const handleNavShop = useCallback(() => pushScreen('shop'), [])
+  const handleNavPlay = useCallback(() => navigateTo('main'), [])
+  const handleNavJournal = useCallback(() => pushScreen('journal'), [])
+  const handleNavCollection = useCallback(() => pushScreen('collection'), [])
+  const handleProfileClick = useCallback(() => pushScreen('profile'), [])
+
+  const data = profileData.value
+  const loading = isLoading.value
+  const error = errorMessage.value
+  const screen = currentScreen.value
+
+  // Состояние загрузки
+  if (!data) {
+    return (
+      <div class="main-screen">
+        <div class="loading-overlay">Загрузка...</div>
+      </div>
+    )
+  }
+
+  const { profile, tickets, shards, comeback } = data
+  const hasTickets = tickets.count > 0
+  const isHidden = profile.isHidden
+  const canAct = hasTickets && !isHidden
+  const regenTime = getRegenTimeLeft(tickets.nextRegenAt)
+
+  // Прогресс для Лиги роста
+  const progressToSurprise = Math.min((profile.weight / 500) * 100, 100)
+  const gramsLeft = Math.max(500 - profile.weight, 0)
+
+  return (
+    <div class="main-screen">
+      <div class="main-content">
+        {/* Заголовок: имя + ресурсы */}
+        <div class="main-header">
+          <button class="player-name" onClick={handleProfileClick}>
+            {profile.displayName}
+          </button>
+          <div class="resource-bar">
+            <div class="resource-item">
+              <span class="resource-value">{tickets.count}</span>
+              <span>/{tickets.maxTickets}</span>
+            </div>
+            {regenTime && (
+              <span class="ticket-timer">{regenTime}</span>
+            )}
+            <div class="resource-item">
+              <span class="resource-value">{shards.balance}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Ошибка */}
+        {error && (
+          <div class="error-banner">{error}</div>
+        )}
+
+        {/* Яйцо */}
+        <div class="egg-section">
+          <div class="egg-icon">{profile.league === League.Surprise ? '🥚' : '🥚'}</div>
+          <div class="egg-weight">
+            {formatWeight(profile.weight)}
+            <span class="egg-weight-unit">
+              {profile.league === League.Surprise ? '⭐' : '🌱'}
+            </span>
+          </div>
+        </div>
+
+        {/* Виджет лиги */}
+        <div class="league-widget">
+          {profile.league === League.Growth ? (
+            <>
+              <div class="league-title">🌱 Лига роста</div>
+              <div class="progress-bar-bg">
+                <div
+                  class="progress-bar-fill"
+                  style={{ width: `${progressToSurprise}%` }}
+                />
+              </div>
+              <div class="league-hint">
+                {gramsLeft > 50
+                  ? `Ещё ${gramsLeft} г до Лиги сюрпризов`
+                  : 'Почти на месте!'}
+              </div>
+            </>
+          ) : (
+            <>
+              <div class="league-title">⭐ Лига сюрпризов</div>
+              <div class="league-rank">
+                #{data.hourlyPrize.myPosition ?? '—'}
+              </div>
+              {profile.weight < 500 && profile.weight >= 300 && (
+                <div class="league-hint" style={{ color: '#fb923c' }}>
+                  Внимание: ниже порога входа. При выходе — заново 500 г
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Бафф усиления */}
+        {comeback && comeback.active && (
+          <div class="comeback-banner">
+            🔥 x{comeback.multiplier ?? 2} ещё {comeback.winsLeft ?? 0} побед
+          </div>
+        )}
+
+        {/* Укрытие */}
+        {isHidden && (
+          <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
+            💤 Вы в укрытии — охота и рейд недоступны
+          </div>
+        )}
+
+        {/* Кнопки действий */}
+        <div class="action-buttons">
+          <button
+            class="btn btn-hunt"
+            disabled={!canAct || loading}
+            onClick={handleHunt}
+          >
+            ⚔ Охота
+            <span class="btn-cost">1 билет</span>
+          </button>
+
+          <button
+            class="btn btn-raid"
+            disabled={!canAct || loading || profile.weight < 300}
+            onClick={handleRaid}
+          >
+            ⚔ Рейд
+            <span class="btn-cost">по рангу</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Нижняя навигация */}
+      <div class="bottom-nav">
+        <button class="nav-btn" onClick={handleNavShop}>
+          <span class="nav-icon">🛒</span>
+          <span>Магазин</span>
+        </button>
+        <button class="nav-btn" disabled>
+          <span class="nav-icon">🎨</span>
+          <span>Скины</span>
+        </button>
+        <button
+          class={`nav-btn ${screen === 'main' ? 'active' : ''}`}
+          onClick={handleNavPlay}
+        >
+          <span class="nav-icon">🎮</span>
+          <span>Играть</span>
+        </button>
+        <button class="nav-btn" onClick={handleNavJournal}>
+          <span class="nav-icon">📖</span>
+          <span>Журнал</span>
+        </button>
+        <button class="nav-btn" onClick={handleNavCollection}>
+          <span class="nav-icon">🏆</span>
+          <span>Коллекция</span>
+        </button>
+      </div>
+
+      {/* Оверлей загрузки */}
+      {loading && (
+        <div class="loading-overlay">Загрузка...</div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@surprise-arena/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.5.1",
+    "@surprise-arena/shared": "*",
+    "colyseus.js": "^0.15.0",
+    "preact": "^10.28.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0",
+    "vitest": "^3.1.0"
+  }
+}

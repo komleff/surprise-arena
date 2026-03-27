@@ -1,0 +1,114 @@
+// HomeAggregateService — агрегатор главного экрана (Architecture FR-21)
+// Единый запрос, возвращающий всё необходимое для bootstrap-экрана
+
+import type { BootstrapResponse } from '@surprise-arena/shared'
+import { eggProfileService } from './EggProfileService'
+import { ticketWalletService } from './TicketWalletService'
+import { shardWalletService } from './ShardWalletService'
+import { premiumService } from './PremiumService'
+import { leaderboardService } from './LeaderboardService'
+import { hourlyPrizeService } from './HourlyPrizeService'
+
+export class HomeAggregateService {
+  // ---------------------------------------------------------------------------
+  // Главный метод
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Собрать все данные для главного экрана.
+   * Вызывает lazy evaluation для билетов, скрытия и щита.
+   */
+  async getHomeData(profileId: string): Promise<BootstrapResponse> {
+    // Параллельно загружаем независимые данные
+    const [profile, tickets, shardBalance, premiumStatus, position] =
+      await Promise.all([
+        eggProfileService.getById(profileId),
+        ticketWalletService.getTickets(profileId),
+        shardWalletService.getBalance(profileId),
+        premiumService.getStatus(profileId),
+        leaderboardService.getPosition(profileId),
+      ])
+
+    if (!profile) {
+      throw new Error(`Профиль ${profileId} не найден`)
+    }
+
+    // Количество непрочитанных записей в журнале
+    const unreadJournalCount = await this.getUnreadJournalCount(profileId)
+
+    // Comeback buff — lazy evaluation
+    const comebackActive = eggProfileService.isComebackActive(profile)
+
+    // Ожидаемый приз на основе текущей позиции
+    const expectedPrize = position
+      ? hourlyPrizeService.getExpectedPrizeDescription(position)
+      : null
+
+    return {
+      profile: {
+        id: profile.id,
+        displayName: profile.displayName,
+        avatarUrl: profile.avatarUrl ?? undefined,
+        weight: profile.weight,
+        league: profile.league,
+        isHidden: eggProfileService.isHidden(profile),
+        isShielded: eggProfileService.isShielded(profile),
+        isPremium: premiumStatus.isPremium,
+        isVip: premiumStatus.isVip,
+      },
+      tickets: {
+        count: tickets.count,
+        maxTickets: tickets.maxTickets,
+        nextRegenAt: tickets.nextRegenAt,
+      },
+      shards: {
+        balance: shardBalance,
+      },
+      comeback: comebackActive
+        ? {
+            active: true,
+            winsLeft: profile.comebackWinsLeft ?? undefined,
+            multiplier: profile.comebackMultiplier ?? undefined,
+            expiresAt: profile.comebackUntil
+              ? profile.comebackUntil.toISOString()
+              : undefined,
+          }
+        : null,
+      unreadJournalCount,
+      hourlyPrize: {
+        nextAt: hourlyPrizeService.getNextPrizeTime(),
+        myPosition: position,
+        expectedPrize,
+      },
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Приватные методы
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Количество непрочитанных записей в журнале.
+   * Прямой запрос — BattleLogService может ещё не существовать.
+   */
+  private async getUnreadJournalCount(profileId: string): Promise<number> {
+    // Ленивый импорт для избежания циклических зависимостей
+    try {
+      const { battleLogService } = await import('./BattleLogService')
+      return battleLogService.getUnreadCount(profileId)
+    } catch {
+      // BattleLogService ещё не создан — fallback на прямой запрос
+      const { getPostgresPool } = await import('../../db/pool')
+      const pool = getPostgresPool()
+      const { rows } = await pool.query(
+        `SELECT COUNT(*)::int AS cnt
+         FROM surprise_battle_log
+         WHERE profile_id = $1 AND is_read = false`,
+        [profileId],
+      )
+      return rows.length > 0 ? (rows[0].cnt as number) : 0
+    }
+  }
+}
+
+export const homeAggregateService = new HomeAggregateService()

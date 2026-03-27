@@ -1,0 +1,413 @@
+// ============================================================================
+// DuelResolver — чистый сервис расчёта исхода боя
+// Архитектура 7.1–7.4, GDD 7–8
+// Без БД, без side-effects. Полностью тестируемый в изоляции.
+// ============================================================================
+
+import {
+  Action,
+  BattleOutcome,
+  League,
+  DuelMode,
+  calcWinChance,
+  calcFleeSuccess,
+  calcLoss,
+  calcGain,
+  calcFleeTax,
+  calcDefendHold,
+} from '@surprise-arena/shared'
+
+// ---------------------------------------------------------------------------
+// Входные и выходные типы
+// ---------------------------------------------------------------------------
+
+/** Параметры боя для расчёта исхода */
+export interface DuelInput {
+  attackerId: string
+  defenderId: string | null // null для ботов
+  attackerWeight: number    // масса-снимок при создании комнаты
+  defenderWeight: number    // масса-снимок при создании комнаты
+  attackerAction: Action    // attack или flee
+  defenderAction: Action    // defend или attack
+  attackerLeague: League
+  defenderLeague: League
+  isBotDefender: boolean
+  mode: DuelMode
+  // Усиление после разбивания (comeback)
+  attackerComebackActive: boolean
+  defenderComebackActive: boolean
+  attackerComebackMultiplier: number
+  defenderComebackMultiplier: number
+}
+
+/** Результат расчёта боя */
+export interface DuelOutcome {
+  outcomeType: BattleOutcome
+  winnerSide: 'attacker' | 'defender' | 'none'
+  // Изменение массы (положительное = получено, отрицательное = потеряно)
+  attackerWeightDelta: number
+  defenderWeightDelta: number
+  // Разбивание
+  isBreak: boolean
+  breakSide: 'attacker' | 'defender' | null
+  // Фигурка (определяется CollectionService по позиции)
+  figurineRarity: string | null
+  // Результат побега
+  fleeSucceeded: boolean | null
+}
+
+/** Конфигурация боевых параметров (из balance.json) */
+export interface DuelConfig {
+  lossPct: number                 // 0.35
+  gainRatio: number               // 0.90
+  fleeTaxPct: number              // 0.05
+  minChance: number               // 0.025
+  k: number                       // 1.0
+  actionShiftAA: number           // 0.0
+  actionShiftAD: number           // -0.30
+  baseFlee: number                // 0.40
+  fleeWeightFactor: number        // 0.30
+  minWeight: number               // 100
+  surpriseExitThreshold: number   // 300
+  attackerChoiceTimeout: number   // 15 (секунды)
+  responseTimeout: number         // 20 (секунды)
+}
+
+// ---------------------------------------------------------------------------
+// Основной метод
+// ---------------------------------------------------------------------------
+
+/**
+ * Рассчитывает исход боя по входным параметрам и конфигурации.
+ *
+ * @param input  — параметры боя (массы, действия, лиги, comeback)
+ * @param config — конфигурация из balance.json
+ * @param random — число 0–1 для детерминированного тестирования; если не указано, Math.random()
+ * @returns результат боя с дельтами масс и информацией о разбивании
+ */
+export function resolve(
+  input: DuelInput,
+  config: DuelConfig,
+  random?: number,
+): DuelOutcome {
+  const roll = random ?? Math.random()
+
+  // Побег — отдельная ветка (GDD 7.4)
+  if (input.attackerAction === Action.Flee) {
+    return resolveFlee(input, config, roll)
+  }
+
+  // Бой: attack vs defend или attack vs attack
+  return resolveCombat(input, config, roll)
+}
+
+// ---------------------------------------------------------------------------
+// Побег (flee) — GDD 7.4, Архитектура 7.1
+// ---------------------------------------------------------------------------
+
+/**
+ * Расчёт побега.
+ * flee vs defend → автоматический успех, налог 5%.
+ * flee vs attack → бросок на перехват; успех — налог, провал — налог + боевая потеря.
+ */
+function resolveFlee(
+  input: DuelInput,
+  config: DuelConfig,
+  roll: number,
+): DuelOutcome {
+  const tax = calcFleeTax(input.attackerWeight, config.fleeTaxPct, config.minWeight)
+
+  // flee vs defend — побег всегда успешен (Арх. 7.1)
+  if (input.defenderAction === Action.Defend) {
+    return {
+      outcomeType: BattleOutcome.FleeSuccess,
+      winnerSide: 'none',
+      attackerWeightDelta: -tax,
+      defenderWeightDelta: 0,
+      isBreak: false,
+      breakSide: null,
+      figurineRarity: null,
+      fleeSucceeded: true,
+    }
+  }
+
+  // flee vs attack — проверка перехвата (GDD 7.4)
+  const fleeChance = calcFleeSuccess(
+    input.attackerWeight,
+    input.defenderWeight,
+    config.baseFlee,
+    config.fleeWeightFactor,
+  )
+
+  if (roll < fleeChance) {
+    // Побег удался — только налог
+    return {
+      outcomeType: BattleOutcome.FleeSuccess,
+      winnerSide: 'none',
+      attackerWeightDelta: -tax,
+      defenderWeightDelta: 0,
+      isBreak: false,
+      breakSide: null,
+      figurineRarity: null,
+      fleeSucceeded: true,
+    }
+  }
+
+  // Побег перехвачен — налог + боевая потеря от остатка (GDD 7.4)
+  const remainingWeight = input.attackerWeight - tax
+  const combatLoss = calcLoss(remainingWeight, config.lossPct, config.minWeight)
+  let gain = calcGain(combatLoss, config.gainRatio)
+
+  // Усиление comeback для защитника-победителя (GDD 7.6)
+  // Не работает против ботов; при перехвате защитник — победитель
+  if (input.defenderComebackActive && !input.isBotDefender) {
+    gain = gain * input.defenderComebackMultiplier
+  }
+
+  return {
+    outcomeType: BattleOutcome.FleeIntercept,
+    winnerSide: 'defender',
+    attackerWeightDelta: -(tax + combatLoss),
+    defenderWeightDelta: gain,
+    isBreak: false,       // Перехват не даёт фигурку (GDD 7.4)
+    breakSide: null,
+    figurineRarity: null,
+    fleeSucceeded: false,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Бой (combat) — attack vs defend / attack vs attack
+// ---------------------------------------------------------------------------
+
+/**
+ * Расчёт боевого исхода.
+ * attack vs defend — сдвиг actionShiftAD, порог удержания для защитника.
+ * attack vs attack — сдвиг actionShiftAA, разбивание возможно для обеих сторон.
+ */
+function resolveCombat(
+  input: DuelInput,
+  config: DuelConfig,
+  roll: number,
+): DuelOutcome {
+  const isDefenderDefend = input.defenderAction === Action.Defend
+  const actionShift = isDefenderDefend ? config.actionShiftAD : config.actionShiftAA
+
+  // Шанс победы нападающего (Арх. 7.2)
+  const winChance = calcWinChance(
+    input.attackerWeight,
+    input.defenderWeight,
+    actionShift,
+    config.minChance,
+    config.k,
+  )
+
+  const attackerWins = roll < winChance
+
+  if (isDefenderDefend) {
+    return resolveCombatVsDefend(input, config, attackerWins)
+  }
+
+  return resolveCombatVsAttack(input, config, attackerWins)
+}
+
+// ---------------------------------------------------------------------------
+// attack vs defend — защитный бонус и порог удержания (GDD 7.3)
+// ---------------------------------------------------------------------------
+
+function resolveCombatVsDefend(
+  input: DuelInput,
+  config: DuelConfig,
+  attackerWins: boolean,
+): DuelOutcome {
+  if (attackerWins) {
+    // Нападающий победил — защитник с defend теряет с учётом порога
+    const defenderInSurprise = input.defenderLeague === League.Surprise
+    let loss: number
+
+    if (defenderInSurprise) {
+      // Порог удержания: масса не опускается ниже surpriseExitThreshold (GDD 7.3)
+      loss = calcDefendHold(
+        input.defenderWeight,
+        config.surpriseExitThreshold,
+        config.lossPct,
+        config.minWeight,
+      )
+    } else {
+      // В Лиге роста — обычная потеря
+      loss = calcLoss(input.defenderWeight, config.lossPct, config.minWeight)
+    }
+
+    let gain = calcGain(loss, config.gainRatio)
+
+    // Усиление comeback для нападающего-победителя (GDD 7.6)
+    if (input.attackerComebackActive && !input.isBotDefender) {
+      gain = gain * input.attackerComebackMultiplier
+    }
+
+    return {
+      outcomeType: BattleOutcome.DefendLose,
+      winnerSide: 'attacker',
+      attackerWeightDelta: gain,
+      defenderWeightDelta: -loss,
+      isBreak: false,       // Defend не даёт разбивания (GDD 7.5)
+      breakSide: null,
+      figurineRarity: null,
+      fleeSucceeded: null,
+    }
+  }
+
+  // Защитник устоял — DefendHold (GDD 7.3)
+  // Нападающий проиграл, он выбрал attack — проверяем разбивание
+  const loss = calcLoss(input.attackerWeight, config.lossPct, config.minWeight)
+  let gain = calcGain(loss, config.gainRatio)
+
+  // При defend защитник не получает награду (defendHoldGainPct = 0.00)
+  // Вся потеря нападающего уходит в поглощение
+
+  // Проверка разбивания нападающего (GDD 7.5)
+  const attackerBreaks = checkBreak(input.attackerLeague, input.attackerAction)
+
+  if (attackerBreaks) {
+    // Разбивание: масса сбрасывается до minWeight
+    const totalLoss = input.attackerWeight - config.minWeight
+    return {
+      outcomeType: BattleOutcome.AttackerBreak,
+      winnerSide: 'defender',
+      attackerWeightDelta: -totalLoss,
+      defenderWeightDelta: 0, // Defend — награда 0 (Арх. 7.4)
+      isBreak: true,
+      breakSide: 'attacker',
+      figurineRarity: null,   // Определяется CollectionService
+      fleeSucceeded: null,
+    }
+  }
+
+  // Нападающий проиграл без разбивания
+  return {
+    outcomeType: BattleOutcome.DefendHold,
+    winnerSide: 'defender',
+    attackerWeightDelta: -loss,
+    defenderWeightDelta: 0,   // Defend — награда 0 (Арх. 7.4)
+    isBreak: false,
+    breakSide: null,
+    figurineRarity: null,
+    fleeSucceeded: null,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// attack vs attack — без защитного бонуса, разбивание для проигравшего
+// ---------------------------------------------------------------------------
+
+function resolveCombatVsAttack(
+  input: DuelInput,
+  config: DuelConfig,
+  attackerWins: boolean,
+): DuelOutcome {
+  if (attackerWins) {
+    // Нападающий победил — защитник проиграл
+    const defenderBreaks = checkBreak(input.defenderLeague, input.defenderAction)
+
+    if (defenderBreaks) {
+      // Защитник разбит: масса сбрасывается до minWeight
+      const totalLoss = input.defenderWeight - config.minWeight
+      let gain = calcGain(totalLoss, config.gainRatio)
+
+      // Усиление comeback (GDD 7.6)
+      if (input.attackerComebackActive && !input.isBotDefender) {
+        gain = gain * input.attackerComebackMultiplier
+      }
+
+      return {
+        outcomeType: BattleOutcome.DefenderBreak,
+        winnerSide: 'attacker',
+        attackerWeightDelta: gain,
+        defenderWeightDelta: -totalLoss,
+        isBreak: true,
+        breakSide: 'defender',
+        figurineRarity: null, // Определяется CollectionService
+        fleeSucceeded: null,
+      }
+    }
+
+    // Защитник проиграл без разбивания
+    const loss = calcLoss(input.defenderWeight, config.lossPct, config.minWeight)
+    let gain = calcGain(loss, config.gainRatio)
+
+    // Усиление comeback (GDD 7.6)
+    if (input.attackerComebackActive && !input.isBotDefender) {
+      gain = gain * input.attackerComebackMultiplier
+    }
+
+    return {
+      outcomeType: BattleOutcome.DefenderLose,
+      winnerSide: 'attacker',
+      attackerWeightDelta: gain,
+      defenderWeightDelta: -loss,
+      isBreak: false,
+      breakSide: null,
+      figurineRarity: null,
+      fleeSucceeded: null,
+    }
+  }
+
+  // Защитник победил — нападающий проиграл
+  const attackerBreaks = checkBreak(input.attackerLeague, input.attackerAction)
+
+  if (attackerBreaks) {
+    // Нападающий разбит: масса сбрасывается до minWeight
+    const totalLoss = input.attackerWeight - config.minWeight
+    let gain = calcGain(totalLoss, config.gainRatio)
+
+    // Усиление comeback для защитника-победителя (GDD 7.6)
+    if (input.defenderComebackActive && !input.isBotDefender) {
+      gain = gain * input.defenderComebackMultiplier
+    }
+
+    return {
+      outcomeType: BattleOutcome.AttackerBreak,
+      winnerSide: 'defender',
+      attackerWeightDelta: -totalLoss,
+      defenderWeightDelta: gain,
+      isBreak: true,
+      breakSide: 'attacker',
+      figurineRarity: null, // Определяется CollectionService
+      fleeSucceeded: null,
+    }
+  }
+
+  // Нападающий проиграл без разбивания
+  const loss = calcLoss(input.attackerWeight, config.lossPct, config.minWeight)
+  let gain = calcGain(loss, config.gainRatio)
+
+  // Усиление comeback для защитника-победителя (GDD 7.6)
+  if (input.defenderComebackActive && !input.isBotDefender) {
+    gain = gain * input.defenderComebackMultiplier
+  }
+
+  return {
+    outcomeType: BattleOutcome.AttackerLose,
+    winnerSide: 'defender',
+    attackerWeightDelta: -loss,
+    defenderWeightDelta: gain,
+    isBreak: false,
+    breakSide: null,
+    figurineRarity: null,
+    fleeSucceeded: null,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Проверка разбивания (GDD 7.5)
+// ---------------------------------------------------------------------------
+
+/**
+ * Проверяет условия разбивания проигравшего:
+ * 1. Выбрал attack (не defend и не flee)
+ * 2. Находится в Лиге сюрпризов
+ * 3. Проиграл бой (вызывается только для проигравшего)
+ */
+function checkBreak(league: League, action: Action): boolean {
+  return league === League.Surprise && action === Action.Attack
+}
