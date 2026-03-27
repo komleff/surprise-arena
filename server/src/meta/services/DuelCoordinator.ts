@@ -27,7 +27,9 @@ export interface DuelParticipant {
 export interface DuelCreationResult {
   duelId: string
   roomId: string
-  joinToken: string
+  sessionId: string
+  processId: string
+  roomOptions?: Record<string, unknown>
 }
 
 // ---------------------------------------------------------------------------
@@ -124,7 +126,9 @@ export class DuelCoordinator {
     const roomOptions = {
       duelId,
       attackerId: attacker.id,
+      attackerDisplayName: attacker.displayName,
       defenderId: defender.isBot ? null : defender.id,
+      defenderDisplayName: defender.displayName,
       attackerWeight: attacker.weight,
       defenderWeight: defender.weight,
       attackerLeague: attacker.league,
@@ -134,17 +138,17 @@ export class DuelCoordinator {
       config,
     }
 
-    // Создаём комнату через matchMaker и резервируем место для нападающего
-    const reservation = await matchMaker.create('duel', roomOptions)
-    const roomId = reservation.room.roomId
-
     // Устанавливаем блокировку активного боя
     cache.set(activeDuelKey(attacker.id), duelId, ACTIVE_DUEL_TTL_MS)
 
+    // Сохраняем roomOptions в кэш — DuelRoom прочитает по duelId
+    cache.set(`duelOptions:${duelId}`, roomOptions, 60_000)
+
     return {
       duelId,
-      roomId,
-      joinToken: reservation.sessionId,
+      roomId: '',
+      sessionId: duelId,
+      processId: '',
     }
   }
 

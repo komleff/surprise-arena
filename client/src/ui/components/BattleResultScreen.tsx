@@ -179,42 +179,67 @@ function formatWeight(grams: number): string {
   return `${grams} г`
 }
 
-/** Текст исхода и CSS-класс */
-function getOutcomeDisplay(outcome: BattleOutcome): { text: string; cssClass: string } {
+/** Текст исхода и CSS-класс с учётом стороны игрока */
+function getOutcomeDisplay(outcome: BattleOutcome, isAttacker: boolean): { text: string; cssClass: string } {
   switch (outcome) {
     case BattleOutcome.AttackerWin:
-      return { text: 'Победа!', cssClass: 'win' }
+      return isAttacker
+        ? { text: 'Победа! Вы забрали массу!', cssClass: 'win' }
+        : { text: 'Поражение. Противник забрал вашу массу', cssClass: 'lose' }
     case BattleOutcome.AttackerLose:
-      return { text: 'Поражение', cssClass: 'lose' }
+      return isAttacker
+        ? { text: 'Поражение', cssClass: 'lose' }
+        : { text: 'Вы отбились!', cssClass: 'win' }
     case BattleOutcome.AttackerBreak:
-      return { text: '💥 ЯЙЦО РАЗБИЛОСЬ!', cssClass: 'break' }
+      return isAttacker
+        ? { text: '💥 ВАШЕ ЯЙЦО РАЗБИЛОСЬ!', cssClass: 'break' }
+        : { text: 'Яйцо противника разбилось!', cssClass: 'win' }
     case BattleOutcome.DefenderWin:
-      return { text: 'Вы победили!', cssClass: 'win' }
+      return isAttacker
+        ? { text: 'Защитник оказался сильнее', cssClass: 'lose' }
+        : { text: 'Вы победили!', cssClass: 'win' }
     case BattleOutcome.DefenderLose:
-      return { text: 'Поражение', cssClass: 'lose' }
+      return isAttacker
+        ? { text: 'Победа!', cssClass: 'win' }
+        : { text: 'Поражение', cssClass: 'lose' }
     case BattleOutcome.DefenderBreak:
-      return { text: '💥 ЯЙЦО РАЗБИЛОСЬ!', cssClass: 'break' }
+      return isAttacker
+        ? { text: 'Яйцо противника разбилось!', cssClass: 'win' }
+        : { text: '💥 ВАШЕ ЯЙЦО РАЗБИЛОСЬ!', cssClass: 'break' }
     case BattleOutcome.DefendHold:
-      return { text: 'Вы удержали позицию!', cssClass: 'win' }
+      return isAttacker
+        ? { text: 'Противник удержал позицию', cssClass: 'lose' }
+        : { text: 'Вы удержали позицию!', cssClass: 'win' }
     case BattleOutcome.DefendLose:
-      return { text: 'Противник оказался сильнее', cssClass: 'lose' }
+      return isAttacker
+        ? { text: 'Победа! Вы пробили защиту!', cssClass: 'win' }
+        : { text: 'Защита не выдержала', cssClass: 'lose' }
     case BattleOutcome.FleeSuccess:
-      return { text: 'Вы отступили', cssClass: 'flee' }
+      return isAttacker
+        ? { text: 'Вы отступили', cssClass: 'flee' }
+        : { text: 'Противник сбежал', cssClass: 'neutral' }
     case BattleOutcome.FleeIntercept:
-      return { text: 'Вас перехватили!', cssClass: 'lose' }
+      return isAttacker
+        ? { text: 'Вас перехватили!', cssClass: 'lose' }
+        : { text: 'Вы перехватили беглеца!', cssClass: 'win' }
     default:
       return { text: 'Бой завершён', cssClass: '' }
   }
 }
 
 /** Определить, показывать ли кнопку «Ответный рейд» */
-function canRevenge(outcome: BattleOutcome): boolean {
-  // Ответный рейд доступен проигравшему защищающемуся
-  return (
-    outcome === BattleOutcome.DefenderLose ||
+function canRevenge(outcome: BattleOutcome, isAttacker: boolean, isBot: boolean): boolean {
+  if (isBot) return false // Нельзя мстить боту
+  // Revenge доступен только проигравшему
+  const attackerLost = outcome === BattleOutcome.DefendHold ||
+    outcome === BattleOutcome.AttackerLose ||
+    outcome === BattleOutcome.AttackerBreak ||
+    outcome === BattleOutcome.FleeIntercept
+  const defenderLost = outcome === BattleOutcome.DefenderLose ||
     outcome === BattleOutcome.DefendLose ||
-    outcome === BattleOutcome.AttackerLose
-  )
+    outcome === BattleOutcome.DefenderBreak ||
+    outcome === BattleOutcome.AttackerWin
+  return (isAttacker && attackerLost) || (!isAttacker && defenderLost)
 }
 
 /** Определить, было ли разбивание */
@@ -270,12 +295,12 @@ export function BattleResultScreen() {
     )
   }
 
-  const outcome = getOutcomeDisplay(result.outcomeType)
-  const isBreak = isBreakOutcome(result.outcomeType)
-
   // Определяем, кто мы — нападающий или защищающийся
   const myProfile = profileData.value?.profile
   const isAttacker = myProfile ? result.attacker.id === myProfile.id : true
+
+  const outcome = getOutcomeDisplay(result.outcomeType, isAttacker)
+  const isBreak = isBreakOutcome(result.outcomeType)
   const myData = isAttacker ? result.attacker : result.defender
   const opponentData = isAttacker ? result.defender : result.attacker
 
@@ -327,7 +352,7 @@ export function BattleResultScreen() {
 
       {/* Кнопки */}
       <div class="result-actions">
-        {canRevenge(result.outcomeType) && (
+        {canRevenge(result.outcomeType, isAttacker, opponentData.id?.startsWith('bot_') ?? false) && (
           <button class="result-btn result-btn-revenge" onClick={handleRevenge}>
             ⚔ Ответный рейд
           </button>

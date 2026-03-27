@@ -62,16 +62,19 @@ let room: Room | null = null
  * Подключиться к боевой комнате по roomId и токену.
  * Устанавливает обработчики всех серверных сообщений.
  */
-export async function connect(roomId: string, joinToken: string): Promise<void> {
+export async function connect(duelId: string): Promise<void> {
   // Сброс предыдущего состояния
   resetSignals()
 
   // Определяем адрес Colyseus — протокол ws/wss в зависимости от страницы
+  // Colyseus WS на отдельном порту (2567 по умолчанию)
+  const colyseusPort = import.meta.env.VITE_COLYSEUS_PORT || '2567'
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-  const wsUrl = `${protocol}://${window.location.host}`
+  const wsUrl = `${protocol}://${window.location.hostname}:${colyseusPort}`
 
   client = new Client(wsUrl)
-  room = await client.joinById(roomId, { joinToken })
+  // Создаём комнату — DuelRoom прочитает полные options из серверного кэша по duelId
+  room = await client.create('duel', { duelId })
 
   // --- Обработчики серверных сообщений ---
 
@@ -95,8 +98,16 @@ export async function connect(roomId: string, joinToken: string): Promise<void> 
   })
 
   room.onMessage(DUEL_MSG.RESULT, (data: DuelMsg_Result) => {
+    console.log('[DuelClient] Получен RESULT:', data.outcomeType)
     duelResult.value = data
   })
+
+  // Логируем ВСЕ входящие сообщения для отладки (только в dev-режиме)
+  if (import.meta.env.DEV) {
+    room.onMessage('*', (type: any) => {
+      console.log('[DuelClient] MSG:', type)
+    })
+  }
 
   room.onMessage(DUEL_MSG.ERROR, (data: DuelMsg_Error) => {
     duelError.value = data.message
@@ -110,6 +121,10 @@ export async function connect(roomId: string, joinToken: string): Promise<void> 
   // Обработка отключения
   room.onLeave((code) => {
     console.log('[DuelClient] Отключён от комнаты, код:', code)
+    if (!duelResult.value && !duelError.value) {
+      duelError.value = 'Соединение с боем прервано'
+    }
+    room = null
   })
 }
 

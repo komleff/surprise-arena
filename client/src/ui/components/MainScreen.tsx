@@ -2,12 +2,14 @@
 // Отображает профиль, билеты, осколки, виджет лиги, кнопки действий
 
 import { useEffect, useRef, useCallback } from 'preact/hooks'
+import { signal } from '@preact/signals'
 import { League } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
 import {
   profileData,
   isLoading,
   errorMessage,
+  authToken,
   pushScreen,
   navigateTo,
   currentScreen,
@@ -287,19 +289,14 @@ function formatWeight(grams: number): string {
   return `${grams} г`
 }
 
-/** Рассчитать оставшееся время до регенерации билета */
-function getRegenTimeLeft(nextRegenAt: string | null): string {
-  if (!nextRegenAt) return ''
-  const diff = new Date(nextRegenAt).getTime() - Date.now()
-  if (diff <= 0) return ''
-  const minutes = Math.floor(diff / 60_000)
-  const seconds = Math.floor((diff % 60_000) / 1000)
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-}
-
 // ---------------------------------------------------------------------------
 // Компонент
 // ---------------------------------------------------------------------------
+
+// Сигнал для обновления таймера каждую секунду
+const regenCountdown = signal('')
+// Флаг для предотвращения параллельных запросов bootstrap
+let refreshing = false
 
 export function MainScreen() {
   const timerRef = useRef<number>(0)
@@ -309,11 +306,33 @@ export function MainScreen() {
     injectStyles(STYLES_ID, styles)
   }, [])
 
-  // Таймер для обновления отображения регенерации билетов
+  // Таймер: обновляет обратный отсчёт и перезапрашивает bootstrap при достижении regen
   useEffect(() => {
-    timerRef.current = window.setInterval(() => {
-      // Перерисовка по таймеру — используем пустой хак через profileData
-      // (сигнал не меняется, но мы хотим обновить таймер)
+    timerRef.current = window.setInterval(async () => {
+      const tickets = profileData.value?.tickets
+      if (!tickets?.nextRegenAt) {
+        regenCountdown.value = ''
+        return
+      }
+
+      const diff = new Date(tickets.nextRegenAt).getTime() - Date.now()
+      if (diff <= 0) {
+        // Время восстановления прошло — перезапрашиваем данные с сервера
+        if (refreshing) return
+        refreshing = true
+        regenCountdown.value = 'Обновление...'
+        try {
+          const bootstrap = await metaClient.bootstrap()
+          profileData.value = bootstrap
+        } catch { /* retry на следующем тике */ } finally {
+          refreshing = false
+        }
+        return
+      }
+
+      const mins = Math.floor(diff / 60_000)
+      const secs = Math.floor((diff % 60_000) / 1000)
+      regenCountdown.value = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
     }, 1000)
     return () => window.clearInterval(timerRef.current)
   }, [])
@@ -325,7 +344,7 @@ export function MainScreen() {
     errorMessage.value = null
     try {
       const response = await metaClient.startHunt()
-      await connect(response.roomId, response.joinToken)
+      await connect(response.duelId)
       pushScreen('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска охоты'
@@ -364,7 +383,7 @@ export function MainScreen() {
   const hasTickets = tickets.count > 0
   const isHidden = profile.isHidden
   const canAct = hasTickets && !isHidden
-  const regenTime = getRegenTimeLeft(tickets.nextRegenAt)
+  const regenTime = regenCountdown.value
 
   // Прогресс для Лиги роста
   const progressToSurprise = Math.min((profile.weight / 500) * 100, 100)
@@ -503,10 +522,60 @@ export function MainScreen() {
         </button>
       </div>
 
+      {/* Dev-панель (только Standalone) */}
+      {__PLATFORM__ === 'standalone' && (
+        <div style={{
+          marginTop: '16px', padding: '12px', background: 'rgba(250,204,21,0.1)',
+          border: '1px solid rgba(250,204,21,0.3)', borderRadius: '8px',
+        }}>
+          <div style={{ fontSize: '11px', color: '#facc15', marginBottom: '8px' }}>
+            🛠 DEV: Standalone
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button style={devBtnStyle} onClick={async () => {
+              await fetch('/api/v1/dev/give-tickets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken.value}` },
+                body: JSON.stringify({ count: 10 }),
+              })
+              profileData.value = await metaClient.bootstrap()
+            }}>+10 билетов</button>
+            <button style={devBtnStyle} onClick={async () => {
+              await fetch('/api/v1/dev/give-shards', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken.value}` },
+                body: JSON.stringify({ count: 100 }),
+              })
+              profileData.value = await metaClient.bootstrap()
+            }}>+100 осколков</button>
+            <button style={devBtnStyle} onClick={async () => {
+              await fetch('/api/v1/dev/set-weight', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken.value}` },
+                body: JSON.stringify({ weight: 500 }),
+              })
+              profileData.value = await metaClient.bootstrap()
+            }}>Масса → 500г</button>
+            <button style={devBtnStyle} onClick={async () => {
+              await fetch('/api/v1/dev/clear-lock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken.value}` },
+              })
+              alert('Lock сброшен')
+            }}>Сбросить lock</button>
+          </div>
+        </div>
+      )}
+
       {/* Оверлей загрузки */}
       {loading && (
         <div class="loading-overlay">Загрузка...</div>
       )}
     </div>
   )
+}
+
+const devBtnStyle = {
+  padding: '6px 12px', fontSize: '12px', background: 'rgba(250,204,21,0.2)',
+  border: '1px solid #facc15', borderRadius: '6px', color: '#facc15', cursor: 'pointer',
 }

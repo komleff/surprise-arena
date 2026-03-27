@@ -3,7 +3,7 @@
     "surpriseEnterThreshold": 500,
     "surpriseExitThreshold": 300,
     "minWeight": 100,
-    "startWeight": 100
+    "startWeight": 300
   },
 
   "combat": {

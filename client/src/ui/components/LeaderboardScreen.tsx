@@ -13,6 +13,7 @@ import {
   profileData,
   isLoading,
   errorMessage,
+  selectedProfileId,
 } from '../signals/gameState'
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
@@ -232,7 +233,7 @@ export function LeaderboardScreen() {
     errorMessage.value = null
     try {
       const response = await metaClient.startRaid(targetId)
-      await connect(response.roomId, response.joinToken)
+      await connect(response.duelId)
       navigateTo('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска рейда'
@@ -242,7 +243,8 @@ export function LeaderboardScreen() {
   }, [])
 
   // Обработчик перехода к профилю
-  const handleProfileClick = useCallback((_profileId: string) => {
+  const handleProfileClick = useCallback((id: string) => {
+    selectedProfileId.value = id
     pushScreen('profile-other')
   }, [])
 

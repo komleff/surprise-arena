@@ -4,6 +4,7 @@
 import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
 import { League } from '@surprise-arena/shared'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 /** Профиль яйца из БД */
 export interface EggProfile {
@@ -91,10 +92,13 @@ export class EggProfileService {
     try {
       await client.query('BEGIN')
 
+      // Стартовая масса из конфига (balance.json → leagues.startWeight)
+      const startWeight = runtimeConfig.leagues.startWeight
+
       const { rows } = await client.query(
         `INSERT INTO surprise_egg_profiles
-           (platform_id, platform_type, display_name, avatar_url, guest_id)
-         VALUES ($1, $2, $3, $4, $5)
+           (platform_id, platform_type, display_name, avatar_url, guest_id, weight)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING *`,
         [
           params.platformId,
@@ -102,6 +106,7 @@ export class EggProfileService {
           params.displayName,
           params.avatarUrl ?? null,
           params.guestId ?? null,
+          startWeight,
         ],
       )
 

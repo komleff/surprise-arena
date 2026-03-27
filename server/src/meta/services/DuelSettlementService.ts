@@ -70,8 +70,8 @@ export class DuelSettlementService {
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
       const oldLeader = await this.getTopPlayer(client)
 
-      // Шаг 2: обновить массу нападающего
-      const attackerNewWeight = input.attackerWeight + outcome.attackerWeightDelta
+      // Шаг 2: обновить массу нападающего (округление — weight INTEGER в БД)
+      const attackerNewWeight = Math.round(input.attackerWeight + outcome.attackerWeightDelta)
       const clampedAttackerWeight = Math.max(attackerNewWeight, config.minWeight)
       const attackerNewLeague = this.calcLeague(
         clampedAttackerWeight,
@@ -83,7 +83,7 @@ export class DuelSettlementService {
       // Шаг 3: обновить массу защитника (пропускаем для ботов)
       let defenderNewLeague = input.defenderLeague
       if (!input.isBotDefender && input.defenderId) {
-        const defenderNewWeight = input.defenderWeight + outcome.defenderWeightDelta
+        const defenderNewWeight = Math.round(input.defenderWeight + outcome.defenderWeightDelta)
         const clampedDefenderWeight = Math.max(defenderNewWeight, config.minWeight)
         defenderNewLeague = this.calcLeague(
           clampedDefenderWeight,
@@ -212,8 +212,8 @@ export class DuelSettlementService {
         input.attackerAction,
         input.defenderAction,
         outcome.outcomeType,
-        outcome.attackerWeightDelta,
-        outcome.defenderWeightDelta,
+        Math.round(outcome.attackerWeightDelta),
+        Math.round(outcome.defenderWeightDelta),
         outcome.isBreak,
         input.isBotDefender,
       ],
@@ -279,7 +279,7 @@ export class DuelSettlementService {
         JournalEntryType.BattleResult,
         duelId,
         opponentId,
-        weightDelta,
+        Math.round(weightDelta),
         JSON.stringify({
           outcomeType: outcome.outcomeType,
           isBreak: outcome.isBreak,

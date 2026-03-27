@@ -152,7 +152,7 @@ export function MatchSearchScreen() {
       try {
         const response = await metaClient.startHunt()
         if (cancelled) return
-        await connect(response.roomId, response.joinToken)
+        await connect(response.duelId)
         if (cancelled) return
         navigateTo('battle-attacker')
       } catch (err) {

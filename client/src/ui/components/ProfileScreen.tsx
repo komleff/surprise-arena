@@ -10,6 +10,7 @@ import {
   popScreen,
   pushScreen,
   navigateTo,
+  selectedProfileId,
   profileData,
   isLoading,
   errorMessage,
@@ -237,8 +238,9 @@ function formatWeight(grams: number): string {
 // Компонент
 // ---------------------------------------------------------------------------
 
-/** Профиль: profileId = undefined → свой, иначе — чужой */
-export function ProfileScreen({ profileId }: { profileId?: string }) {
+/** Профиль: читает selectedProfileId из signal. null → свой профиль. */
+export function ProfileScreen() {
+  const profileId = selectedProfileId.value
   // Инжектируем стили
   useEffect(() => {
     injectStyles(STYLES_ID, styles)
@@ -273,8 +275,16 @@ export function ProfileScreen({ profileId }: { profileId?: string }) {
     return () => { cancelled = true }
   }, [profileId])
 
+  // Сбрасываем selectedProfileId при показе собственного профиля
+  useEffect(() => {
+    if (!profileId) {
+      selectedProfileId.value = null
+    }
+  }, [profileId])
+
   // Обработчик «Назад»
   const handleBack = useCallback(() => {
+    selectedProfileId.value = null
     popScreen()
   }, [])
 
@@ -290,7 +300,7 @@ export function ProfileScreen({ profileId }: { profileId?: string }) {
     errorMessage.value = null
     try {
       const response = await metaClient.startRaid(targetId)
-      await connect(response.roomId, response.joinToken)
+      await connect(response.duelId)
       navigateTo('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска рейда'

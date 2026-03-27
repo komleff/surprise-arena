@@ -228,8 +228,6 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
 
     return res.json({
       duelId: duelResult.duelId,
-      roomId: duelResult.roomId,
-      joinToken: duelResult.joinToken,
       target: {
         id: defender.id,
         displayName: defender.displayName,
@@ -386,7 +384,8 @@ router.post('/raid/start', async (req: Request, res: Response) => {
     return res.json({
       duelId: duelResult.duelId,
       roomId: duelResult.roomId,
-      joinToken: duelResult.joinToken,
+      sessionId: duelResult.sessionId,
+      processId: duelResult.processId,
       raidCost,
       target: {
         id: target.id,
@@ -507,7 +506,8 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
     return res.json({
       duelId: duelResult.duelId,
       roomId: duelResult.roomId,
-      joinToken: duelResult.joinToken,
+      sessionId: duelResult.sessionId,
+      processId: duelResult.processId,
       target: {
         id: target.id,
         displayName: target.displayName,
