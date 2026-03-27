@@ -209,7 +209,7 @@ export class HourlyPrizeService {
   ): Promise<boolean> {
     const { rowCount } = await this.pool.query(
       `INSERT INTO surprise_hourly_prizes
-         (profile_id, hour_bucket, prize_type, amount, position)
+         (profile_id, hour_bucket, prize_type, prize_amount, position)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (profile_id, hour_bucket) DO NOTHING`,
       [profileId, hourBucket, prizeType, amount, position],
@@ -225,7 +225,7 @@ export class HourlyPrizeService {
     position: number,
   ): Promise<void> {
     await this.pool.query(
-      `INSERT INTO surprise_journal
+      `INSERT INTO surprise_battle_log
          (profile_id, entry_type, meta)
        VALUES ($1, 'hourly_prize', $2::jsonb)`,
       [

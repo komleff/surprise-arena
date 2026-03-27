@@ -92,8 +92,20 @@ router.post('/platform', async (req: Request, res: Response) => {
       })
     }
 
-    // TODO: Верификация platformToken через PlatformAdapter
-    // На данном этапе — заглушка: принимаем токен без проверки
+    // Валидация: platformToken должен быть непустой строкой
+    if (typeof platformToken !== 'string' || platformToken.trim().length === 0) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'platformToken должен быть непустой строкой',
+      })
+    }
+
+    // TODO: Платформенная верификация (Yandex — подпись, VK — HMAC launch params)
+    // будет реализована при интеграции конкретных платформ.
+    // На данном этапе — заглушка: принимаем токен без проверки.
+    console.warn(
+      '[auth/platform] Платформенная верификация не реализована — принимаем токен без проверки',
+    )
 
     // Извлекаем platformId из токена (заглушка — используем сам токен как ID)
     const platformId = platformToken

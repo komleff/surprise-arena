@@ -2,8 +2,8 @@
   "name": "@surprise-arena/shared",
   "version": "0.1.0",
   "private": true,
-  "main": "src/surprise/index.ts",
-  "types": "src/surprise/index.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
     "test": "vitest run"

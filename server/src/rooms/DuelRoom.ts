@@ -3,8 +3,7 @@
 // Транспорт сообщений с фазовой машиной, без тиковой симуляции.
 // ============================================================================
 
-import { Room, Client, matchMaker } from 'colyseus'
-import { Delayed } from '@gamestdio/timer'
+import { Room, Client, matchMaker, Delayed } from 'colyseus'
 import {
   Action,
   DuelPhase,
@@ -57,10 +56,6 @@ interface DuelRoomState {
 // Константы таймеров
 // ---------------------------------------------------------------------------
 
-/** Таймаут выбора нападающего (мс) */
-const ATTACKER_CHOICE_TIMEOUT_MS = 15_000
-/** Таймаут выбора защищающегося (мс) */
-const DEFENDER_CHOICE_TIMEOUT_MS = 20_000
 /** Задержка перед закрытием комнаты после результата (мс) */
 const CLOSE_DELAY_MS = 2_000
 
@@ -141,7 +136,7 @@ export class DuelRoom extends Room {
       client.sessionId === this.attackerSessionId &&
       this.duelState.phase === DuelPhase.AttackerChoice
     ) {
-      this.handleAutoFlee()
+      this.handleAutoFlee('offline')
     }
     // Если защищающийся отключился до завершения — авто-defend
     if (
@@ -253,10 +248,12 @@ export class DuelRoom extends Room {
   // -------------------------------------------------------------------------
 
   private startAttackerChoice(): void {
+    // Таймаут из конфига (секунды → миллисекунды)
+    const timeoutMs = this.opts.config.attackerChoiceTimeout * 1000
     this.activeTimer = this.clock.setTimeout(() => {
       // Таймаут — автоматический побег
-      this.handleAutoFlee()
-    }, ATTACKER_CHOICE_TIMEOUT_MS)
+      this.handleAutoFlee('timeout')
+    }, timeoutMs)
   }
 
   /** Обработка выбора нападающего */
@@ -287,7 +284,7 @@ export class DuelRoom extends Room {
   }
 
   /** Авто-flee по таймауту или отключению нападающего */
-  private handleAutoFlee(): void {
+  private handleAutoFlee(reason: 'timeout' | 'offline' = 'timeout'): void {
     this.duelState.attackerAction = Action.Flee
     this.clearActiveTimer()
 
@@ -295,7 +292,7 @@ export class DuelRoom extends Room {
     const autoMsg: DuelMsg_AutoAction = {
       side: 'attacker',
       action: Action.Flee,
-      reason: 'timeout',
+      reason,
     }
     this.broadcast(DUEL_MSG.AUTO_ACTION, autoMsg)
 
@@ -337,10 +334,12 @@ export class DuelRoom extends Room {
   // -------------------------------------------------------------------------
 
   private startDefenderChoice(): void {
+    // Таймаут из конфига (секунды → миллисекунды)
+    const timeoutMs = this.opts.config.responseTimeout * 1000
     this.activeTimer = this.clock.setTimeout(() => {
       // Таймаут — автоматическая защита
       this.handleAutoDefend('timeout')
-    }, DEFENDER_CHOICE_TIMEOUT_MS)
+    }, timeoutMs)
   }
 
   /** Обработка выбора защищающегося */
@@ -407,46 +406,51 @@ export class DuelRoom extends Room {
           battleLogMaxEntries: 50,
         },
       })
+
+      // Освобождаем блокировку activeDuel для нападающего
+      try {
+        const { DuelCoordinator } = await import('../meta/services/DuelCoordinator')
+        DuelCoordinator.clearActiveDuel(this.opts.attackerId)
+      } catch {
+        // Не критично — TTL 120s сработает как fallback
+      }
+
+      // Формируем снимок результата для клиентов
+      const result = {
+        duelId: this.opts.duelId,
+        mode: this.opts.mode,
+        outcomeType: outcome.outcomeType,
+        attacker: {
+          id: this.opts.attackerId,
+          displayName: this.opts.attackerId,
+          weight: this.opts.attackerWeight,
+          weightDelta: outcome.attackerWeightDelta,
+          action: this.duelState.attackerAction!,
+        },
+        defender: {
+          id: this.opts.defenderId ?? 'bot',
+          displayName: this.opts.isBotDefender ? 'Бот' : (this.opts.defenderId ?? 'Защитник'),
+          weight: this.opts.defenderWeight,
+          weightDelta: outcome.defenderWeightDelta,
+          action: this.duelState.defenderAction!,
+        },
+        isBreak: outcome.isBreak,
+        figurine: null, // Определяется CollectionService при интеграции
+        createdAt: new Date().toISOString(),
+      }
+
+      this.broadcast(DUEL_MSG.RESULT, result)
+      this.setPhase(DuelPhase.Resolved)
     } catch (err) {
       console.error('[DuelRoom] Ошибка settlement:', err)
-      // Продолжаем рассылку результата — клиент увидит исход,
-      // а при reconnect settlement повторится (идемпотентно)
+      // Settlement не прошёл — не отправляем RESULT, уведомляем об ошибке
+      const errorMsg: DuelMsg_Error = {
+        code: 'SETTLEMENT_FAILED',
+        message: 'Ошибка применения результата боя',
+      }
+      this.broadcast(DUEL_MSG.ERROR, errorMsg)
+      this.disconnect()
     }
-
-    // Освобождаем блокировку activeDuel для нападающего
-    try {
-      const { DuelCoordinator } = await import('../meta/services/DuelCoordinator')
-      DuelCoordinator.clearActiveDuel(this.opts.attackerId)
-    } catch {
-      // Не критично — TTL 120s сработает как fallback
-    }
-
-    // Формируем снимок результата для клиентов
-    const result = {
-      duelId: this.opts.duelId,
-      mode: this.opts.mode,
-      outcomeType: outcome.outcomeType,
-      attacker: {
-        id: this.opts.attackerId,
-        displayName: this.opts.attackerId,
-        weight: this.opts.attackerWeight,
-        weightDelta: outcome.attackerWeightDelta,
-        action: this.duelState.attackerAction!,
-      },
-      defender: {
-        id: this.opts.defenderId ?? 'bot',
-        displayName: this.opts.isBotDefender ? 'Бот' : (this.opts.defenderId ?? 'Защитник'),
-        weight: this.opts.defenderWeight,
-        weightDelta: outcome.defenderWeightDelta,
-        action: this.duelState.defenderAction!,
-      },
-      isBreak: outcome.isBreak,
-      figurine: null, // Определяется CollectionService при интеграции
-      createdAt: new Date().toISOString(),
-    }
-
-    this.broadcast(DUEL_MSG.RESULT, result)
-    this.setPhase(DuelPhase.Resolved)
   }
 
   // -------------------------------------------------------------------------

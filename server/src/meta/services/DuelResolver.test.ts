@@ -22,6 +22,8 @@ const DEFAULT_CONFIG: DuelConfig = {
   fleeWeightFactor: 0.30,
   minWeight: 100,
   surpriseExitThreshold: 300,
+  attackerChoiceTimeout: 15,
+  responseTimeout: 20,
 }
 
 // ---------------------------------------------------------------------------

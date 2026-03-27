@@ -69,6 +69,8 @@ export interface DuelConfig {
   fleeWeightFactor: number        // 0.30
   minWeight: number               // 100
   surpriseExitThreshold: number   // 300
+  attackerChoiceTimeout: number   // 15 (секунды)
+  responseTimeout: number         // 20 (секунды)
 }
 
 // ---------------------------------------------------------------------------

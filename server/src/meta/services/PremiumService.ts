@@ -86,9 +86,10 @@ export class PremiumService {
       )
     } else {
       // Стекирование: если premium_until ещё в будущем — добавляем к нему, иначе от NOW()
+      // COALESCE вместо GREATEST — при NULL (первый грант) берём NOW()
       await this.pool.query(
         `UPDATE surprise_egg_profiles
-         SET premium_until = GREATEST(premium_until, NOW()) + INTERVAL '1 minute' * $2,
+         SET premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL '1 minute' * $2,
              updated_at = NOW()
          WHERE id = $1`,
         [profileId, durationMinutes],
@@ -105,9 +106,10 @@ export class PremiumService {
    * Стекирование: время добавляется к текущему vip_until (если ещё активен).
    */
   async grantVip(profileId: string, durationHours: number): Promise<void> {
+    // COALESCE вместо GREATEST — при NULL (первый грант) берём NOW()
     await this.pool.query(
       `UPDATE surprise_egg_profiles
-       SET vip_until = GREATEST(vip_until, NOW()) + INTERVAL '1 hour' * $2,
+       SET vip_until = GREATEST(COALESCE(vip_until, NOW()), NOW()) + INTERVAL '1 hour' * $2,
            updated_at = NOW()
        WHERE id = $1`,
       [profileId, durationHours],

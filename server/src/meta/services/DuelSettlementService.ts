@@ -68,6 +68,9 @@ export class DuelSettlementService {
       // Шаг 1: записать сессию боя
       await this.writeDuelSession(client, settlement)
 
+      // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
+      const oldLeader = await this.getTopPlayer(client)
+
       // Шаг 2: обновить массу нападающего
       const attackerNewWeight = input.attackerWeight + outcome.attackerWeightDelta
       const clampedAttackerWeight = Math.max(attackerNewWeight, config.minWeight)
@@ -150,25 +153,15 @@ export class DuelSettlementService {
       }
 
       // Шаг 8: щит лидера (FR-12) — щит выдаётся НОВОМУ лидеру после смены #1
-      // Проверяем для обоих участников (победитель может быть и защитником)
-      if (outcome.winnerSide !== 'none') {
-        const winnerId = outcome.winnerSide === 'attacker'
-          ? input.attackerId
-          : input.defenderId
-
-        if (winnerId && !input.isBotDefender) {
-          const topPlayer = await this.getTopPlayer(client)
-          // Щит только если победитель СТАЛ новым #1 (смена лидера)
-          if (topPlayer && topPlayer.id === winnerId) {
-            // Проверяем, что до боя лидер был другим (или не существовал)
-            const wasAlreadyLeader = topPlayer.id === winnerId &&
-              outcome.winnerSide === 'attacker'
-              ? false  // нападающий только что поднялся
-              : false  // упрощённо: выдаём щит при каждом #1 после боя
-            if (!wasAlreadyLeader) {
-              await this.setShield(client, winnerId, config.newLeaderShieldMinutes)
-            }
-          }
+      // Сравниваем лидера ДО боя (oldLeader) с лидером ПОСЛЕ изменения масс
+      {
+        const newLeader = await this.getTopPlayer(client)
+        // Щит только если лидер сменился (новый #1 != старый #1)
+        if (
+          newLeader &&
+          (!oldLeader || newLeader.id !== oldLeader.id)
+        ) {
+          await this.setShield(client, newLeader.id, config.newLeaderShieldMinutes)
         }
       }
 
@@ -178,7 +171,8 @@ export class DuelSettlementService {
         await this.touchActivity(client, input.defenderId)
       }
 
-      // Шаг 10: пометить сессию боя как обработанную
+      // Шаг 10: сессия уже помечена settled=TRUE в checkAlreadySettled (атомарный захват)
+      // Для новых сессий (созданных в writeDuelSession) — помечаем отдельно
       await this.markSettled(client, settlement.duelId)
 
       await client.query('COMMIT')
@@ -194,14 +188,32 @@ export class DuelSettlementService {
   // Приватные методы — работа с транзакционным клиентом
   // -------------------------------------------------------------------------
 
-  /** Проверить, был ли бой уже обработан (идемпотентность) */
+  /**
+   * Проверить, был ли бой уже обработан (идемпотентность).
+   * Атомарный захват: UPDATE ... SET settled = TRUE WHERE settled = FALSE RETURNING id.
+   * Если строка не вернулась — бой уже обработан или ещё не записан.
+   */
   private async checkAlreadySettled(client: PoolClient, duelId: string): Promise<boolean> {
+    // Пробуем атомарно захватить сессию (settled = FALSE → TRUE)
     const { rows } = await client.query(
-      'SELECT settled FROM surprise_duel_sessions WHERE id = $1',
+      `UPDATE surprise_duel_sessions
+       SET settled = TRUE
+       WHERE id = $1 AND settled = FALSE
+       RETURNING id`,
       [duelId],
     )
-    if (rows.length === 0) return false
-    return rows[0].settled === true
+    // Если строка не вернулась — либо уже settled=TRUE, либо строки нет (первый вызов)
+    if (rows.length > 0) {
+      // Успешный захват — бой ещё НЕ был обработан
+      return false
+    }
+    // Проверяем, существует ли строка вообще (если нет — первый вызов, writeDuelSession создаст)
+    const { rows: existing } = await client.query(
+      'SELECT settled FROM surprise_duel_sessions WHERE id = $1 FOR UPDATE',
+      [duelId],
+    )
+    if (existing.length === 0) return false // Строки нет — будет создана в writeDuelSession
+    return true // Строка есть и settled=TRUE — дубликат
   }
 
   /** Записать сессию боя в БД */

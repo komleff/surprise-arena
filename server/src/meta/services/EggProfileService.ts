@@ -131,7 +131,7 @@ export class EggProfileService {
   // Масса и лига
   // ---------------------------------------------------------------------------
 
-  /** Обновить массу игрока. Автоматически пересчитывает лигу. */
+  /** Обновить массу игрока. Автоматически пересчитывает лигу с учётом гистерезиса. */
   async updateWeight(
     id: string,
     newWeight: number,
@@ -139,7 +139,17 @@ export class EggProfileService {
   ): Promise<EggProfile> {
     // Масса не может быть ниже минимальной
     const clampedWeight = Math.max(newWeight, thresholds.minWeight)
-    const newLeague = this.calcLeague(clampedWeight, thresholds)
+
+    // Читаем текущую лигу из БД для корректного гистерезиса
+    const { rows: currentRows } = await this.pool.query(
+      'SELECT league FROM surprise_egg_profiles WHERE id = $1',
+      [id],
+    )
+    const currentLeague = currentRows.length > 0
+      ? (currentRows[0].league as League)
+      : undefined
+
+    const newLeague = this.calcLeague(clampedWeight, thresholds, currentLeague)
 
     const { rows } = await this.pool.query(
       `UPDATE surprise_egg_profiles
@@ -323,36 +333,47 @@ export class EggProfileService {
   // Рекламное видео
   // ---------------------------------------------------------------------------
 
-  /** Проверить и обновить счётчик рекламных видео за день */
+  /**
+   * Проверить и обновить счётчик рекламных видео за день.
+   * Возвращает true, если инкремент произошёл (лимит не достигнут).
+   * CTE возвращает старое значение, UPDATE атомарно инкрементирует,
+   * сравнение old_claims vs new_claims показывает, был ли инкремент.
+   */
   async checkAndIncrementRewardedClaims(
     id: string,
     maxPerDay: number,
   ): Promise<boolean> {
     const today = new Date().toISOString().split('T')[0]
 
-    // Сброс счётчика если новый день
+    // CTE: читаем старое значение, UPDATE инкрементирует, RETURNING показывает оба
     const { rows } = await this.pool.query(
-      `UPDATE surprise_egg_profiles
+      `WITH old AS (
+         SELECT rewarded_claims_today AS old_claims,
+                rewarded_reset_date AS old_date
+         FROM surprise_egg_profiles
+         WHERE id = $1
+       )
+       UPDATE surprise_egg_profiles p
        SET rewarded_claims_today = CASE
-             WHEN rewarded_reset_date < $2::date THEN 1
-             WHEN rewarded_claims_today < $3 THEN rewarded_claims_today + 1
-             ELSE rewarded_claims_today
+             WHEN (SELECT old_date FROM old) < $2::date THEN 1
+             WHEN (SELECT old_claims FROM old) < $3 THEN (SELECT old_claims FROM old) + 1
+             ELSE (SELECT old_claims FROM old)
            END,
            rewarded_reset_date = $2::date,
            updated_at = NOW()
-       WHERE id = $1
-       RETURNING rewarded_claims_today, rewarded_reset_date`,
+       WHERE p.id = $1
+       RETURNING rewarded_claims_today,
+                 (SELECT old_claims FROM old) AS old_claims,
+                 (SELECT old_date FROM old) AS old_date`,
       [id, today, maxPerDay],
     )
 
     if (rows.length === 0) return false
 
-    // Если счётчик не увеличился — лимит достигнут
-    const prevDate = rows[0].rewarded_reset_date
-    const claims = rows[0].rewarded_claims_today
-    if (prevDate === today && claims > maxPerDay) return false
-
-    return true
+    // Инкремент произошёл, если новое значение отличается от старого
+    const oldClaims = rows[0].old_claims as number
+    const newClaims = rows[0].rewarded_claims_today as number
+    return newClaims !== oldClaims
   }
 
   // ---------------------------------------------------------------------------
