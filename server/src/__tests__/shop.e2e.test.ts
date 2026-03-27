@@ -161,12 +161,12 @@ describeE2E('ShopService — E2E', () => {
     )
     expect(wallet[0].balance).toBe(92)
 
-    // Assert: билеты увеличились (начальное значение 0 + 1 = 1)
+    // Assert: билеты увеличились (начальное значение 5 + 1 = 6, DEFAULT в миграции)
     const { rows: tickets } = await pool.query(
       'SELECT count FROM surprise_ticket_wallets WHERE profile_id = $1',
       [profileId],
     )
-    expect(tickets[0].count).toBe(1)
+    expect(tickets[0].count).toBe(6)
 
     // Assert: одна транзакция в surprise_shop_transactions
     const { rows: transactions } = await pool.query(
