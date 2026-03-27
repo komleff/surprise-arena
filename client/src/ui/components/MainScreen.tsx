@@ -289,16 +289,6 @@ function formatWeight(grams: number): string {
   return `${grams} г`
 }
 
-/** Рассчитать оставшееся время до регенерации билета */
-function getRegenTimeLeft(nextRegenAt: string | null): string {
-  if (!nextRegenAt) return ''
-  const diff = new Date(nextRegenAt).getTime() - Date.now()
-  if (diff <= 0) return ''
-  const minutes = Math.floor(diff / 60_000)
-  const seconds = Math.floor((diff % 60_000) / 1000)
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-}
-
 // ---------------------------------------------------------------------------
 // Компонент
 // ---------------------------------------------------------------------------
@@ -348,7 +338,7 @@ export function MainScreen() {
     errorMessage.value = null
     try {
       const response = await metaClient.startHunt()
-      await connect(response.roomId, response.joinToken)
+      await connect(response.duelId)
       pushScreen('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска охоты'
@@ -560,6 +550,13 @@ export function MainScreen() {
               })
               profileData.value = await metaClient.bootstrap()
             }}>Масса → 500г</button>
+            <button style={devBtnStyle} onClick={async () => {
+              await fetch('/api/v1/dev/clear-lock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken.value}` },
+              })
+              alert('Lock сброшен')
+            }}>Сбросить lock</button>
           </div>
         </div>
       )}

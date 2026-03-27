@@ -4,6 +4,7 @@
 
 import { League } from '@surprise-arena/shared'
 import { randomUUID } from 'crypto'
+import { getPostgresPool } from '../../db/pool'
 
 /** Конфигурация подбора (из balance.json → hunt) */
 const MATCH_CONFIG = {
@@ -139,6 +140,16 @@ export class HuntMatchmaker {
       }
     }
 
+    // Проход 3: поиск оффлайн-игроков в БД (GDD 9.1 — можно атаковать оффлайн)
+    try {
+      const dbTarget = await this.findTargetFromDb(id, weight, league)
+      if (dbTarget) {
+        return { target: dbTarget, isBot: false }
+      }
+    } catch (err) {
+      console.error('[HuntMatchmaker] Ошибка поиска в БД:', err)
+    }
+
     // Фолбек: генерация бота (только в Лиге роста)
     if (league === League.Growth) {
       const bot = this.generateBot(weight)
@@ -152,6 +163,45 @@ export class HuntMatchmaker {
   // ---------------------------------------------------------------------------
   // Приватные методы
   // ---------------------------------------------------------------------------
+
+  /**
+   * Поиск оффлайн-соперника в БД (GDD: можно атаковать оффлайн).
+   * Ищет случайного игрока в диапазоне ±60% массы, не укрытого и не в активном бою.
+   */
+  private async findTargetFromDb(
+    attackerId: string,
+    weight: number,
+    league: League,
+  ): Promise<MatchTarget | null> {
+    const pool = getPostgresPool()
+    // Минимальная масса цели > minWeight, чтобы победа давала массу
+    // При mass=100 (minWeight): loss = min(mass*0.35, mass-100) = 0 → бесполезный бой
+    const minTargetWeight = 101 // Хотя бы 1г выше minWeight
+    const wideMin = Math.max(minTargetWeight, Math.round(weight * (1 - MATCH_CONFIG.wideRange)))
+    const wideMax = Math.round(weight * (1 + MATCH_CONFIG.wideRange))
+
+    const { rows } = await pool.query(
+      `SELECT id, display_name, weight, league
+       FROM surprise_egg_profiles
+       WHERE id != $1
+         AND weight BETWEEN $2 AND $3
+         AND (hide_until IS NULL OR hide_until < NOW())
+         AND (shield_until IS NULL OR shield_until < NOW())
+       ORDER BY RANDOM()
+       LIMIT 1`,
+      [attackerId, wideMin, wideMax],
+    )
+
+    if (rows.length === 0) return null
+
+    return {
+      id: rows[0].id as string,
+      displayName: rows[0].display_name as string,
+      weight: rows[0].weight as number,
+      league: rows[0].league as League,
+      isBot: false,
+    }
+  }
 
   /** Сгенерировать бота с массой ±30% от массы нападающего (минимум 150г) */
   private generateBot(attackerWeight: number): MatchTarget {

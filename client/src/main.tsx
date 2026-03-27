@@ -99,7 +99,7 @@ function registerScreens(): void {
 
   registerScreen({
     id: 'profile-other',
-    component: () => <ProfileScreen profileId="other" />,
+    component: () => <ProfileScreen />,
     title: 'Профиль игрока',
   })
 

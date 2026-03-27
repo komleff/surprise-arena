@@ -228,9 +228,6 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
 
     return res.json({
       duelId: duelResult.duelId,
-      roomId: duelResult.roomId,
-      sessionId: duelResult.sessionId,
-      processId: duelResult.processId,
       target: {
         id: defender.id,
         displayName: defender.displayName,

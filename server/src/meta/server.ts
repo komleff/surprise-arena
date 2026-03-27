@@ -102,6 +102,13 @@ if (process.env.NODE_ENV !== 'production') {
     res.json({ shards: result })
   })
 
+  app.post('/api/v1/dev/clear-lock', authMiddleware, async (req: any, res: any) => {
+    const profileId = (req as any).profileId
+    const { DuelCoordinator } = require('./services/DuelCoordinator')
+    DuelCoordinator.clearActiveDuel(profileId)
+    res.json({ cleared: true })
+  })
+
   app.post('/api/v1/dev/set-weight', authMiddleware, async (req: any, res: any) => {
     const profileId = (req as any).profileId
     const weight = req.body.weight || 500

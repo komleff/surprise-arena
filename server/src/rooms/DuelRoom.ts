@@ -125,7 +125,7 @@ export class DuelRoom extends Room {
       // Отправляем нападающему информацию о цели (защищающемся)
       const targetInfo: DuelMsg_TargetInfo = {
         id: this.opts.defenderId ?? undefined,
-        displayName: this.opts.isBotDefender ? 'Бот' : (this.opts.defenderId ?? 'Защитник'),
+        displayName: this.opts.isBotDefender ? 'Бот' : ((this.opts as any).defenderDisplayName ?? 'Защитник'),
         weight: this.opts.defenderWeight,
         league: this.opts.defenderLeague,
         isBot: this.opts.isBotDefender,
@@ -143,7 +143,7 @@ export class DuelRoom extends Room {
       // Отправляем защищающемуся информацию о нападающем
       const targetInfo: DuelMsg_TargetInfo = {
         id: this.opts.attackerId,
-        displayName: this.opts.attackerId,
+        displayName: (this.opts as any).attackerDisplayName ?? 'Нападающий',
         weight: this.opts.attackerWeight,
         league: this.opts.attackerLeague,
         isBot: false,
@@ -484,14 +484,14 @@ export class DuelRoom extends Room {
         outcomeType: outcome.outcomeType,
         attacker: {
           id: this.opts.attackerId,
-          displayName: this.opts.attackerId,
+          displayName: (this.opts as any).attackerDisplayName ?? 'Нападающий',
           weight: this.opts.attackerWeight,
           weightDelta: outcome.attackerWeightDelta,
           action: this.duelState.attackerAction!,
         },
         defender: {
           id: this.opts.defenderId ?? 'bot',
-          displayName: this.opts.isBotDefender ? 'Бот' : (this.opts.defenderId ?? 'Защитник'),
+          displayName: this.opts.isBotDefender ? 'Бот' : ((this.opts as any).defenderDisplayName ?? 'Защитник'),
           weight: this.opts.defenderWeight,
           weightDelta: outcome.defenderWeightDelta,
           action: this.duelState.defenderAction!,
@@ -504,8 +504,9 @@ export class DuelRoom extends Room {
       console.log(`[DuelRoom] Broadcasting RESULT: ${outcome.outcomeType}, clients: ${this.clients.length}`)
       this.broadcast(DUEL_MSG.RESULT, result)
       this.setPhase(DuelPhase.Resolved)
-    } catch (err) {
-      console.error('[DuelRoom] Ошибка resolving/settlement:', err)
+    } catch (err: any) {
+      console.error('[DuelRoom] Ошибка resolving/settlement:', err?.message, err?.code, err?.detail)
+      console.error('[DuelRoom] Stack:', err?.stack?.split('\n').slice(0,5).join('\n'))
       this.handleResolveFatalError()
     }
   }

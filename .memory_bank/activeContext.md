@@ -5,35 +5,43 @@
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.1.0
-- Активная ветка: sprint-2/integration (PR #4)
-- Фаза: **Sprint 2 — bugfix боевого цикла, ожидает merge PR #4**
+- Активная ветка: sprint-2/integration (PR #4, готов к merge)
+- Фаза: **Sprint 2 завершён — прототип играбелен, PR готов к merge**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
-## Что сейчас в работе
+## Что сделано в Sprint 2
 
-- [x] Sprint 1: Phase 0–6 — полная реализация MVP (PR #3, merged)
-- [x] Sprint 2: Phase 0–4+6 — интеграция, верификация, CI/CD, E2E
-- [x] Sprint 2: 7 раундов ревью — 42 исправления + 7 internal review
-- [x] Sprint 2: bugfix — бой зависал на «ОЖИДАНИЕ ОТВЕТА» (3 бага)
+- [x] Phase 0: wiring 4 stub endpoints + RewardedAdService
+- [x] Phase 1: ConfigLoader (balance.json → RuntimeConfig)
+- [x] Phase 2: Yandex/VK HMAC верификация (fail-closed)
+- [x] Phase 3: CI/CD + E2E тесты (8 scenarios)
+- [x] Phase 4: платформенные сборки (build:yandex/vk)
+- [x] Phase 6: polish (комментарии, configs, cross-env)
+- [x] 7+ раундов ревью, 80+ исправлений
+- [x] Playtesting: полный боевой цикл работает end-to-end
+- [x] Dev tools: seed-players, dev-panel, dev-all.ts
 - [ ] Merge PR #4 → master
-- [ ] Phase 5 — анимации (аниматор → 03.04)
+- [ ] Phase 5: анимации (аниматор → 03.04)
 
-## Последние изменения
+## Playtesting результат
 
-- 2026-03-28: Fix: бой зависал — doResolve() fire-and-forget, BattleWaitScreen не поллил ошибки, onJoin без автоперехода
-- 2026-03-27: Sprint 2 — 7 раундов ревью, 42+ исправления
-- 2026-03-27: GPT-5.4 APPROVED, GPT-5.3-Codex APPROVED, Claude Reviewer APPROVED
+Прототип играбелен в Standalone:
+- Guest auth → Main screen → Hunt → Battle → Result → продолжение
+- Массообмен работает (при массе цели > minWeight)
+- Рейтинг отображается с фейковыми игроками
+- Dev-панель: билеты, осколки, масса, сброс lock
 
-## Известные проблемы
+## Известные проблемы (beads для Sprint 3)
 
-- Rewarded/claim: 501 в production (platformAdSignature SDK не реализован)
-- Defender не блокируется при параллельных дуэлях
-- Timezone: JS UTC vs DB CURRENT_DATE для rewarded daily limit
+- Масса/дельты дробные — нужно округление (P0)
+- Defender live flow не реализован (P1)
+- DuelRoom dynamic require в ESM (P1)
+- Нижняя навигация только на MainScreen (P1)
+- Боты всегда defend (P2)
+- Rate limiting, timezone, structured logger (P2-P3)
 
 ## Технический долг
 
 - Анимации от аниматора (блокер: 03.04) — P1
 - Defender lock при параллельных дуэлях — P1
-- Timezone rewarded limit — P2
-- Rate limiting на endpoints — P2
-- Structured logger (console.log → pino) — P3
+- 15 открытых beads для Sprint 3
