@@ -23,6 +23,7 @@ import type {
 } from '@surprise-arena/shared'
 import { resolve as resolveOutcome } from '../meta/services/DuelResolver'
 import type { DuelConfig, DuelInput, DuelOutcome } from '../meta/services/DuelResolver'
+import { runtimeConfig } from '../config/ConfigLoader'
 
 // ---------------------------------------------------------------------------
 // Параметры создания комнаты (передаются из DuelCoordinator)
@@ -396,14 +397,14 @@ export class DuelRoom extends Room {
         input,
         outcome,
         config: {
-          minWeight: this.opts.config.minWeight,
-          surpriseEnterThreshold: this.opts.config.surpriseExitThreshold + 200, // 500
-          surpriseExitThreshold: this.opts.config.surpriseExitThreshold,        // 300
-          comebackFights: 5,
-          comebackTimeoutMinutes: 30,
-          comebackGainBonus: 2.0,
-          newLeaderShieldMinutes: 60,
-          battleLogMaxEntries: 50,
+          minWeight: runtimeConfig.leagues.minWeight,
+          surpriseEnterThreshold: runtimeConfig.leagues.surpriseEnterThreshold,
+          surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
+          comebackFights: runtimeConfig.comeback.comebackFights,
+          comebackTimeoutMinutes: runtimeConfig.comeback.comebackTimeout,
+          comebackGainBonus: runtimeConfig.comeback.comebackGainBonus,
+          newLeaderShieldMinutes: runtimeConfig.shelter.newLeaderShieldHours * 60,
+          battleLogMaxEntries: 50, // Не в RuntimeConfig — оставляем константой
         },
       })
 
