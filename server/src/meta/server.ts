@@ -9,6 +9,8 @@ import express from 'express'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import { initializePostgres, closePostgres } from '../db/pool'
+import surpriseRoutes from './routes/surprise'
+import authRoutes from './routes/auth'
 
 const app = express()
 const port = Number(process.env.META_PORT || 3000)
@@ -74,8 +76,8 @@ app.get('/health', async (_req, res) => {
 })
 
 // API маршруты Surprise Arena (Architecture 5.1)
-// TODO: подключить маршруты по мере реализации сервисов
-// app.use('/api/v1/surprise', surpriseRoutes)
+app.use('/api/v1/surprise', surpriseRoutes)
+app.use('/api/v1/auth', authRoutes)
 
 // 404
 app.use((_req, res) => {
