@@ -34,6 +34,30 @@
     ],
     "defaultMode": "acceptEdits"
   },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash(git commit*)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npm run test --if-present"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Файл изменён. Убедись, что тесты проходят перед коммитом.'"
+          }
+        ]
+      }
+    ]
+  },
   "language": "russian",
   "enableAllProjectMcpServers": true,
   "plansDirectory": "./docs/plans"
