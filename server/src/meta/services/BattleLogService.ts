@@ -129,16 +129,25 @@ export class BattleLogService {
   // Реванш
   // ---------------------------------------------------------------------------
 
-  /** Проверить, доступен ли ответный рейд по записи журнала */
+  /**
+   * Проверить, доступен ли ответный рейд по записи журнала.
+   * profileId обязателен для проверки ownership — запись должна принадлежать запрашивающему.
+   */
   async canRevenge(
     logEntryId: string,
+    profileId?: string,
   ): Promise<{ canRevenge: boolean; opponentId: string | null }> {
     const { rows } = await this.pool.query(
-      `SELECT can_revenge, opponent_id
+      `SELECT can_revenge, opponent_id, profile_id
        FROM surprise_battle_log
        WHERE id = $1`,
       [logEntryId],
     )
+
+    // Проверка ownership: запись должна принадлежать запрашивающему
+    if (rows.length > 0 && profileId && rows[0].profile_id !== profileId) {
+      return { canRevenge: false, opponentId: null }
+    }
 
     if (rows.length === 0) {
       return { canRevenge: false, opponentId: null }

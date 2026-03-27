@@ -443,6 +443,13 @@ export class DuelRoom extends Room {
       this.setPhase(DuelPhase.Resolved)
     } catch (err) {
       console.error('[DuelRoom] Ошибка settlement:', err)
+
+      // Освобождаем блокировку и при ошибке — иначе игрок заблокирован до TTL
+      try {
+        const { DuelCoordinator } = await import('../meta/services/DuelCoordinator')
+        DuelCoordinator.clearActiveDuel(this.opts.attackerId)
+      } catch { /* TTL 120s как fallback */ }
+
       // Settlement не прошёл — не отправляем RESULT, уведомляем об ошибке
       const errorMsg: DuelMsg_Error = {
         code: 'SETTLEMENT_FAILED',

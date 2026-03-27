@@ -56,17 +56,16 @@ export class DuelSettlementService {
     try {
       await client.query('BEGIN')
 
-      // Шаг 0: идемпотентность — проверяем, не был ли бой уже обработан
-      const alreadySettled = await this.checkAlreadySettled(client, settlement.duelId)
-      if (alreadySettled) {
+      const { input, outcome, config } = settlement
+
+      // Шаг 0+1: атомарный INSERT сессии с захватом (settled=FALSE).
+      // ON CONFLICT → проверяем settled. Если TRUE — дубликат, пропускаем.
+      // Это решает race condition: только один из конкурентных вызовов успешно вставит строку.
+      const claimed = await this.claimDuelSession(client, settlement)
+      if (!claimed) {
         await client.query('ROLLBACK')
         return
       }
-
-      const { input, outcome, config } = settlement
-
-      // Шаг 1: записать сессию боя
-      await this.writeDuelSession(client, settlement)
 
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
       const oldLeader = await this.getTopPlayer(client)
@@ -171,9 +170,7 @@ export class DuelSettlementService {
         await this.touchActivity(client, input.defenderId)
       }
 
-      // Шаг 10: сессия уже помечена settled=TRUE в checkAlreadySettled (атомарный захват)
-      // Для новых сессий (созданных в writeDuelSession) — помечаем отдельно
-      await this.markSettled(client, settlement.duelId)
+      // Шаг 10: сессия уже помечена settled=TRUE при INSERT в claimDuelSession
 
       await client.query('COMMIT')
     } catch (err) {
@@ -189,45 +186,22 @@ export class DuelSettlementService {
   // -------------------------------------------------------------------------
 
   /**
-   * Проверить, был ли бой уже обработан (идемпотентность).
-   * Атомарный захват: UPDATE ... SET settled = TRUE WHERE settled = FALSE RETURNING id.
-   * Если строка не вернулась — бой уже обработан или ещё не записан.
+   * Атомарный INSERT + захват сессии боя.
+   * INSERT ... ON CONFLICT DO NOTHING: если строка уже есть — конкурент опередил.
+   * Возвращает true если вставка прошла (мы первые), false если дубликат.
    */
-  private async checkAlreadySettled(client: PoolClient, duelId: string): Promise<boolean> {
-    // Пробуем атомарно захватить сессию (settled = FALSE → TRUE)
-    const { rows } = await client.query(
-      `UPDATE surprise_duel_sessions
-       SET settled = TRUE
-       WHERE id = $1 AND settled = FALSE
-       RETURNING id`,
-      [duelId],
-    )
-    // Если строка не вернулась — либо уже settled=TRUE, либо строки нет (первый вызов)
-    if (rows.length > 0) {
-      // Успешный захват — бой ещё НЕ был обработан
-      return false
-    }
-    // Проверяем, существует ли строка вообще (если нет — первый вызов, writeDuelSession создаст)
-    const { rows: existing } = await client.query(
-      'SELECT settled FROM surprise_duel_sessions WHERE id = $1 FOR UPDATE',
-      [duelId],
-    )
-    if (existing.length === 0) return false // Строки нет — будет создана в writeDuelSession
-    return true // Строка есть и settled=TRUE — дубликат
-  }
-
-  /** Записать сессию боя в БД */
-  private async writeDuelSession(client: PoolClient, settlement: SettlementInput): Promise<void> {
+  private async claimDuelSession(client: PoolClient, settlement: SettlementInput): Promise<boolean> {
     const { duelId, input, outcome } = settlement
-    await client.query(
+    const { rows } = await client.query(
       `INSERT INTO surprise_duel_sessions
          (id, attacker_id, defender_id, mode,
           attacker_snapshot_weight, defender_snapshot_weight,
           attacker_action, defender_action,
           outcome_type, weight_delta_attacker, weight_delta_defender,
           is_break, is_bot_defender, settled)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, FALSE)
-       ON CONFLICT (id) DO NOTHING`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, TRUE)
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id`,
       [
         duelId,
         input.attackerId,
@@ -244,6 +218,9 @@ export class DuelSettlementService {
         input.isBotDefender,
       ],
     )
+    // INSERT RETURNING вернёт строку только если вставка прошла (мы первые)
+    // ON CONFLICT DO NOTHING → RETURNING пуст если строка уже существовала
+    return rows.length > 0
   }
 
   /** Обновить массу и лигу игрока */
@@ -402,16 +379,6 @@ export class DuelSettlementService {
        SET last_active_at = NOW(), updated_at = NOW()
        WHERE id = $1`,
       [profileId],
-    )
-  }
-
-  /** Пометить сессию боя как обработанную */
-  private async markSettled(client: PoolClient, duelId: string): Promise<void> {
-    await client.query(
-      `UPDATE surprise_duel_sessions
-       SET settled = TRUE
-       WHERE id = $1`,
-      [duelId],
     )
   }
 }

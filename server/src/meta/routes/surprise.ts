@@ -227,7 +227,7 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
     }
 
     // Проверяем доступность реванша по записи журнала
-    const revengeInfo = await battleLogService.canRevenge(logEntryId)
+    const revengeInfo = await battleLogService.canRevenge(logEntryId, profileId)
     if (!revengeInfo.canRevenge || !revengeInfo.opponentId) {
       return res.status(400).json({
         error: 'revenge_unavailable',
