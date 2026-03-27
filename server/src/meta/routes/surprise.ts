@@ -1,5 +1,6 @@
 // ============================================================================
 // Маршруты Surprise Arena — основные игровые эндпоинты (Architecture 5.1)
+// Все маршруты защищены JWT через authMiddleware.
 // ============================================================================
 
 import { Router, Request, Response } from 'express'
@@ -10,8 +11,12 @@ import { shardWalletService } from '../services/ShardWalletService'
 import { shopService } from '../services/ShopService'
 import { leaderboardService } from '../services/LeaderboardService'
 import { hideService } from '../services/HideService'
+import { authMiddleware, AuthRequest } from '../middleware/authMiddleware'
 
 const router = Router()
+
+// Все маршруты требуют JWT-аутентификацию
+router.use(authMiddleware)
 
 // ---------------------------------------------------------------------------
 // GET /bootstrap — агрегат главного экрана
@@ -19,13 +24,7 @@ const router = Router()
 
 router.get('/bootstrap', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const profile = await eggProfileService.getById(profileId)
     if (!profile) {
@@ -95,13 +94,7 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
 
 router.post('/hunt/start', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const profile = await eggProfileService.getById(profileId)
     if (!profile) {
@@ -145,13 +138,7 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
 
 router.post('/raid/start', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const { targetPlayerId } = req.body as { targetPlayerId?: string }
     if (!targetPlayerId) {
@@ -221,13 +208,7 @@ router.post('/raid/start', async (req: Request, res: Response) => {
 
 router.post('/revenge/start', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const { logEntryId } = req.body as { logEntryId?: string }
     if (!logEntryId) {
@@ -329,7 +310,7 @@ router.get('/profile/:id', async (req: Request, res: Response) => {
       })
     }
 
-    const requesterId = req.headers['x-profile-id'] as string | undefined
+    const requesterId = (req as AuthRequest).profileId
 
     // TODO: CollectionService — количество фигурок
     // TODO: LeaderboardService — позиция в рейтинге, стоимость рейда
@@ -366,13 +347,7 @@ router.get('/profile/:id', async (req: Request, res: Response) => {
 
 router.get('/journal', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const profile = await eggProfileService.getById(profileId)
     if (!profile) {
@@ -399,13 +374,7 @@ router.get('/journal', async (req: Request, res: Response) => {
 
 router.post('/journal/read', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const { entryIds } = req.body as { entryIds?: string[] }
     if (!entryIds || !Array.isArray(entryIds) || entryIds.length === 0) {
@@ -440,13 +409,7 @@ router.post('/journal/read', async (req: Request, res: Response) => {
 
 router.post('/hide/buy', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const { hours } = req.body as { hours?: number }
     if (!hours || typeof hours !== 'number' || hours <= 0) {
@@ -484,13 +447,7 @@ router.post('/hide/buy', async (req: Request, res: Response) => {
 
 router.post('/hide/stop', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const profile = await eggProfileService.getById(profileId)
     if (!profile) {
@@ -517,13 +474,7 @@ router.post('/hide/stop', async (req: Request, res: Response) => {
 
 router.post('/shop/buy-shards', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const { skuId, platformTxId } = req.body as {
       skuId?: string
@@ -553,13 +504,7 @@ router.post('/shop/buy-shards', async (req: Request, res: Response) => {
 
 router.post('/shop/buy-item', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const { itemId, idempotencyKey } = req.body as {
       itemId?: string
@@ -589,13 +534,7 @@ router.post('/shop/buy-item', async (req: Request, res: Response) => {
 
 router.post('/shop/buy-vip', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
+    const profileId = (req as AuthRequest).profileId
 
     const { skuId, platformTxId, durationHours } = req.body as {
       skuId?: string
@@ -633,15 +572,7 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
 
 router.post('/rewarded/claim', async (req: Request, res: Response) => {
   try {
-    const profileId = req.headers['x-profile-id'] as string | undefined
-    if (!profileId) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Заголовок x-profile-id обязателен',
-      })
-    }
-
-    const { rewardType, platformAdSignature, idempotencyKey } = req.body as {
+    const { rewardType } = req.body as {
       rewardType?: string
       platformAdSignature?: string
       idempotencyKey?: string

@@ -1,13 +1,11 @@
 // ShopService — магазин покупок (Architecture 3.7-3.8)
 // Покупка осколков за платформенную валюту, товаров за осколки, VIP-подписки.
-// Идемпотентность через platformTxId / idempotencyKey в surprise_shop_transactions.
+// Идемпотентность через platform_tx_id в surprise_shop_transactions.
+// Все операции покупки атомарны — BEGIN/COMMIT/ROLLBACK.
 
-import { Pool } from 'pg'
+import { Pool, PoolClient } from 'pg'
 import { getPostgresPool } from '../../db/pool'
-import { shardWalletService } from './ShardWalletService'
-import { ticketWalletService } from './TicketWalletService'
 import { premiumService } from './PremiumService'
-import { hideService } from './HideService'
 
 // ---------------------------------------------------------------------------
 // Каталог из balance.json → shop
@@ -70,7 +68,8 @@ export class ShopService {
 
   /**
    * Купить осколки за платформенную валюту (Yandex Яны, VK Голоса и т.д.).
-   * Идемпотентность: platformTxId уникален — повторный вызов не дублирует начисление.
+   * Атомарная операция: запись транзакции + начисление осколков в одной PG-транзакции.
+   * Идемпотентность: platform_tx_id уникален — повторный вызов не дублирует начисление.
    *
    * @param profileId — ID профиля покупателя
    * @param skuId — SKU пакета осколков из каталога
@@ -88,42 +87,49 @@ export class ShopService {
       throw new Error(`Неизвестный SKU пакета осколков: ${skuId}`)
     }
 
-    // Записываем транзакцию с идемпотентностью через platformTxId
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
 
-      const { rowCount } = await client.query(
-        `INSERT INTO surprise_shop_transactions
-           (profile_id, tx_type, sku_id, platform_tx_id, amount, currency)
-         VALUES ($1, 'buy_shards', $2, $3, $4, 'platform')
-         ON CONFLICT (platform_tx_id) WHERE platform_tx_id IS NOT NULL DO NOTHING`,
-        [profileId, skuId, platformTxId, pkg.shards],
+      // 1. Проверяем идемпотентность по platform_tx_id
+      const existing = await client.query(
+        `SELECT id, shards_granted FROM surprise_shop_transactions
+         WHERE platform_tx_id = $1
+         LIMIT 1`,
+        [platformTxId],
       )
 
-      // Дублирующая транзакция — возвращаем результат без повторного начисления
-      if (rowCount === 0) {
+      // Дублирующая транзакция — возвращаем кэшированный результат
+      if (existing.rows.length > 0) {
         await client.query('ROLLBACK')
-        return { shardsGranted: pkg.shards }
+        return { shardsGranted: existing.rows[0].shards_granted as number }
       }
 
+      // 2. Записываем транзакцию магазина
+      await client.query(
+        `INSERT INTO surprise_shop_transactions
+           (profile_id, platform_tx_id, sku_id, shards_granted, tickets_granted)
+         VALUES ($1, $2, $3, $4, 0)`,
+        [profileId, platformTxId, skuId, pkg.shards],
+      )
+
+      // 3. Начисляем осколки атомарно в той же транзакции
+      await this.addShardsWithClient(
+        client,
+        profileId,
+        pkg.shards,
+        `shop:buy_shards:${skuId}`,
+        `shop_shards_${platformTxId}`,
+      )
+
       await client.query('COMMIT')
+      return { shardsGranted: pkg.shards }
     } catch (err) {
       await client.query('ROLLBACK')
       throw err
     } finally {
       client.release()
     }
-
-    // Начисляем осколки через ShardWalletService
-    await shardWalletService.addShards(
-      profileId,
-      pkg.shards,
-      `shop:buy_shards:${skuId}`,
-      `shop_shards_${platformTxId}`,
-    )
-
-    return { shardsGranted: pkg.shards }
   }
 
   // ---------------------------------------------------------------------------
@@ -132,7 +138,8 @@ export class ShopService {
 
   /**
    * Купить товар за осколки (билеты, сброс перезарядки укрытия).
-   * Идемпотентность через idempotencyKey.
+   * Атомарная операция: списание осколков + выдача товара в одной PG-транзакции.
+   * Идемпотентность через platform_tx_id (генерируется из idempotencyKey).
    *
    * @param profileId — ID профиля покупателя
    * @param itemId — ID товара (skuId билетов или 'hide_reset')
@@ -160,93 +167,152 @@ export class ShopService {
 
   /**
    * Купить пакет билетов за осколки.
+   * Атомарная операция в одной PG-транзакции:
+   * 1. Проверяем идемпотентность
+   * 2. Записываем транзакцию магазина
+   * 3. Списываем осколки
+   * 4. Начисляем билеты
    */
   private async buyTicketPackage(
     profileId: string,
     pkg: TicketPackage,
     idempotencyKey?: string,
   ): Promise<{ success: boolean }> {
-    // Проверяем идемпотентность, если ключ передан
-    if (idempotencyKey) {
-      const duplicate = await this.checkIdempotency(idempotencyKey)
-      if (duplicate) return { success: true }
+    // Формируем platform_tx_id из idempotencyKey
+    const platformTxId = idempotencyKey ? `item_${idempotencyKey}` : null
+
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+
+      // 1. Проверяем идемпотентность, если ключ передан
+      if (platformTxId) {
+        const existing = await client.query(
+          `SELECT id FROM surprise_shop_transactions
+           WHERE platform_tx_id = $1
+           LIMIT 1`,
+          [platformTxId],
+        )
+        if (existing.rows.length > 0) {
+          await client.query('ROLLBACK')
+          return { success: true }
+        }
+      }
+
+      // 2. Атомарное списание осколков (WHERE balance >= cost)
+      const { rows: walletRows } = await client.query(
+        `UPDATE surprise_shard_wallets
+         SET balance = balance - $2,
+             total_spent = total_spent + $2
+         WHERE profile_id = $1 AND balance >= $2
+         RETURNING balance`,
+        [profileId, pkg.priceShards],
+      )
+
+      if (walletRows.length === 0) {
+        await client.query('ROLLBACK')
+        throw new Error('Недостаточно осколков')
+      }
+
+      // 3. Записываем транзакцию магазина
+      await client.query(
+        `INSERT INTO surprise_shop_transactions
+           (profile_id, platform_tx_id, sku_id, shards_granted, tickets_granted)
+         VALUES ($1, $2, $3, 0, $4)`,
+        [profileId, platformTxId, pkg.skuId, pkg.tickets],
+      )
+
+      // 4. Начисляем билеты
+      await client.query(
+        `UPDATE surprise_ticket_wallets
+         SET count = count + $2
+         WHERE profile_id = $1`,
+        [profileId, pkg.tickets],
+      )
+
+      await client.query('COMMIT')
+      return { success: true }
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
     }
-
-    // Списываем осколки
-    const referenceId = idempotencyKey
-      ? `shop_item_${idempotencyKey}`
-      : undefined
-    const spent = await shardWalletService.spendShards(
-      profileId,
-      pkg.priceShards,
-      `shop:buy_tickets:${pkg.skuId}`,
-      referenceId,
-    )
-
-    if (!spent) {
-      throw new Error('Недостаточно осколков')
-    }
-
-    // Записываем транзакцию магазина
-    await this.recordTransaction(
-      profileId,
-      'buy_item',
-      pkg.skuId,
-      pkg.priceShards,
-      'shards',
-      idempotencyKey,
-    )
-
-    // Начисляем билеты
-    await ticketWalletService.addTickets(profileId, pkg.tickets)
-
-    return { success: true }
   }
 
   /**
    * Купить сброс перезарядки укрытия за осколки.
+   * Атомарная операция в одной PG-транзакции:
+   * 1. Проверяем идемпотентность
+   * 2. Записываем транзакцию магазина
+   * 3. Списываем осколки
+   * 4. Сбрасываем cooldown
    */
   private async buyHideReset(
     profileId: string,
     idempotencyKey?: string,
   ): Promise<{ success: boolean }> {
-    // Проверяем идемпотентность, если ключ передан
-    if (idempotencyKey) {
-      const duplicate = await this.checkIdempotency(idempotencyKey)
-      if (duplicate) return { success: true }
-    }
-
     const price = SHOP_CATALOG.hideResetPriceShards
+    // Формируем platform_tx_id из idempotencyKey
+    const platformTxId = idempotencyKey ? `item_${idempotencyKey}` : null
 
-    // Списываем осколки
-    const referenceId = idempotencyKey
-      ? `shop_item_${idempotencyKey}`
-      : undefined
-    const spent = await shardWalletService.spendShards(
-      profileId,
-      price,
-      'shop:buy_hide_reset',
-      referenceId,
-    )
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
 
-    if (!spent) {
-      throw new Error('Недостаточно осколков')
+      // 1. Проверяем идемпотентность, если ключ передан
+      if (platformTxId) {
+        const existing = await client.query(
+          `SELECT id FROM surprise_shop_transactions
+           WHERE platform_tx_id = $1
+           LIMIT 1`,
+          [platformTxId],
+        )
+        if (existing.rows.length > 0) {
+          await client.query('ROLLBACK')
+          return { success: true }
+        }
+      }
+
+      // 2. Атомарное списание осколков (WHERE balance >= cost)
+      const { rows: walletRows } = await client.query(
+        `UPDATE surprise_shard_wallets
+         SET balance = balance - $2,
+             total_spent = total_spent + $2
+         WHERE profile_id = $1 AND balance >= $2
+         RETURNING balance`,
+        [profileId, price],
+      )
+
+      if (walletRows.length === 0) {
+        await client.query('ROLLBACK')
+        throw new Error('Недостаточно осколков')
+      }
+
+      // 3. Записываем транзакцию магазина
+      await client.query(
+        `INSERT INTO surprise_shop_transactions
+           (profile_id, platform_tx_id, sku_id, shards_granted, tickets_granted)
+         VALUES ($1, $2, 'hide_reset', 0, 0)`,
+        [profileId, platformTxId],
+      )
+
+      // 4. Сбрасываем перезарядку укрытия
+      await client.query(
+        `UPDATE surprise_egg_profiles
+         SET hide_cooldown_until = NULL, updated_at = NOW()
+         WHERE id = $1`,
+        [profileId],
+      )
+
+      await client.query('COMMIT')
+      return { success: true }
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
     }
-
-    // Записываем транзакцию магазина
-    await this.recordTransaction(
-      profileId,
-      'buy_item',
-      'hide_reset',
-      price,
-      'shards',
-      idempotencyKey,
-    )
-
-    // Сбрасываем перезарядку укрытия
-    await hideService.resetCooldown(profileId)
-
-    return { success: true }
   }
 
   // ---------------------------------------------------------------------------
@@ -255,7 +321,8 @@ export class ShopService {
 
   /**
    * Купить VIP-подписку за платформенную валюту.
-   * Идемпотентность через platformTxId.
+   * Атомарная операция: запись транзакции + выдача VIP в одной PG-транзакции.
+   * Идемпотентность через platform_tx_id.
    *
    * @param profileId — ID профиля покупателя
    * @param skuId — SKU VIP-пакета
@@ -268,24 +335,40 @@ export class ShopService {
     platformTxId: string,
     durationHours: number,
   ): Promise<void> {
-    // Записываем транзакцию с идемпотентностью
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
 
-      const { rowCount } = await client.query(
-        `INSERT INTO surprise_shop_transactions
-           (profile_id, tx_type, sku_id, platform_tx_id, amount, currency)
-         VALUES ($1, 'buy_vip', $2, $3, $4, 'platform')
-         ON CONFLICT (platform_tx_id) WHERE platform_tx_id IS NOT NULL DO NOTHING`,
-        [profileId, skuId, platformTxId, durationHours],
+      // 1. Проверяем идемпотентность по platform_tx_id
+      const existing = await client.query(
+        `SELECT id FROM surprise_shop_transactions
+         WHERE platform_tx_id = $1
+         LIMIT 1`,
+        [platformTxId],
       )
 
       // Дублирующая транзакция — пропускаем
-      if (rowCount === 0) {
+      if (existing.rows.length > 0) {
         await client.query('ROLLBACK')
         return
       }
+
+      // 2. Записываем транзакцию магазина
+      await client.query(
+        `INSERT INTO surprise_shop_transactions
+           (profile_id, platform_tx_id, sku_id, shards_granted, tickets_granted)
+         VALUES ($1, $2, $3, 0, 0)`,
+        [profileId, platformTxId, skuId],
+      )
+
+      // 3. Выдаём VIP атомарно в той же транзакции
+      await client.query(
+        `UPDATE surprise_egg_profiles
+         SET vip_until = GREATEST(vip_until, NOW()) + INTERVAL '1 hour' * $2,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [profileId, durationHours],
+      )
 
       await client.query('COMMIT')
     } catch (err) {
@@ -294,9 +377,6 @@ export class ShopService {
     } finally {
       client.release()
     }
-
-    // Выдаём VIP через PremiumService
-    await premiumService.grantVip(profileId, durationHours)
   }
 
   // ---------------------------------------------------------------------------
@@ -304,46 +384,36 @@ export class ShopService {
   // ---------------------------------------------------------------------------
 
   /**
-   * Проверить идемпотентность по idempotencyKey.
-   * @returns true если операция уже была выполнена
+   * Начислить осколки через переданный клиент транзакции.
+   * Используется внутри атомарных операций покупки.
    */
-  private async checkIdempotency(idempotencyKey: string): Promise<boolean> {
-    const { rows } = await this.pool.query(
-      `SELECT id FROM surprise_shop_transactions
-       WHERE idempotency_key = $1
-       LIMIT 1`,
-      [idempotencyKey],
-    )
-    return rows.length > 0
-  }
-
-  /**
-   * Записать транзакцию магазина.
-   */
-  private async recordTransaction(
+  private async addShardsWithClient(
+    client: PoolClient,
     profileId: string,
-    txType: string,
-    skuId: string,
     amount: number,
-    currency: string,
-    idempotencyKey?: string,
+    reason: string,
+    referenceId: string,
   ): Promise<void> {
-    if (idempotencyKey) {
-      await this.pool.query(
-        `INSERT INTO surprise_shop_transactions
-           (profile_id, tx_type, sku_id, amount, currency, idempotency_key)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING`,
-        [profileId, txType, skuId, amount, currency, idempotencyKey],
-      )
-    } else {
-      await this.pool.query(
-        `INSERT INTO surprise_shop_transactions
-           (profile_id, tx_type, sku_id, amount, currency)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [profileId, txType, skuId, amount, currency],
-      )
-    }
+    // Записываем транзакцию осколков (идемпотентность через reference_id)
+    const { rowCount } = await client.query(
+      `INSERT INTO surprise_shard_transactions
+         (profile_id, amount, reason, reference_id)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (reference_id) WHERE reference_id IS NOT NULL DO NOTHING`,
+      [profileId, amount, reason, referenceId],
+    )
+
+    // Дублирующая операция — пропускаем обновление баланса
+    if (rowCount === 0) return
+
+    // Обновляем баланс и total_earned
+    await client.query(
+      `UPDATE surprise_shard_wallets
+       SET balance = balance + $2,
+           total_earned = total_earned + $2
+       WHERE profile_id = $1`,
+      [profileId, amount],
+    )
   }
 }
 

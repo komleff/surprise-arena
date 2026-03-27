@@ -42,7 +42,7 @@ export class StandaloneAdapter implements IAuthAdapter {
   }
 
   getPlatformType(): PlatformType {
-    return 'dev'; // DevAuthProvider на сервере ожидает 'dev'
+    return 'standalone';
   }
 
   isAvailable(): boolean {
@@ -57,7 +57,7 @@ export class StandaloneAdapter implements IAuthAdapter {
     const platformData = `${this.userId}:${nickname}`;
 
     return {
-      platformType: 'dev',
+      platformType: 'standalone',
       platformData,
       nickname,
     };

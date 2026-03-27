@@ -11,7 +11,7 @@ export class MockAdsProvider implements IAdsProvider {
   private simulateDelay = 1500; // мс
 
   getPlatformType(): PlatformType {
-    return 'dev';
+    return 'standalone';
   }
 
   isAvailable(): boolean {

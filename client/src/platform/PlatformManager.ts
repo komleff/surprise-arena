@@ -43,8 +43,8 @@ class PlatformManager {
 
     // 3. Standalone (dev mode)
     this.adapter = new StandaloneAdapter()
-    this.detectedPlatform = 'dev'
-    console.log('[PlatformManager] Платформа: Standalone (dev)')
+    this.detectedPlatform = 'standalone'
+    console.log('[PlatformManager] Платформа: Standalone')
     this.initializeAdsProvider()
     return this.adapter
   }
@@ -67,9 +67,9 @@ class PlatformManager {
         }
         return
       }
-      case 'dev': {
+      case 'standalone': {
         this.adsProvider = new MockAdsProvider()
-        console.log('[PlatformManager] Реклама: Mock (dev)')
+        console.log('[PlatformManager] Реклама: Mock (standalone)')
         return
       }
       default:
@@ -99,7 +99,7 @@ class PlatformManager {
     if (!this.detectedPlatform) {
       this.initialize()
     }
-    return this.detectedPlatform ?? 'dev'
+    return this.detectedPlatform ?? 'standalone'
   }
 
   isYandex(): boolean {
@@ -107,7 +107,7 @@ class PlatformManager {
   }
 
   isStandalone(): boolean {
-    return this.getPlatformType() === 'dev'
+    return this.getPlatformType() === 'standalone'
   }
 
   getYandexAdapter(): YandexAdapter | null {

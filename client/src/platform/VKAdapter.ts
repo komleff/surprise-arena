@@ -134,24 +134,33 @@ export class VKAdapter implements IAuthAdapter {
   }
 
   /**
-   * Запросить авторизацию через VK Bridge.
+   * Запросить авторизацию через VK Bridge или launch params.
+   * Если VK Bridge недоступен, используем launch params как fallback.
    * @returns true если авторизация успешна
    */
   async requestAuth(): Promise<boolean> {
-    if (!this.bridge) return false;
-
-    try {
-      await this.bridge.send('VKWebAppGetAuthToken', {
-        app_id: this.getAppId(),
-        scope: '',
-      });
-      // Обновляем данные пользователя после авторизации
-      await this.initializeUser();
-      return true;
-    } catch (error) {
-      console.error('[VKAdapter] Ошибка авторизации:', error);
-      return false;
+    // Если VK Bridge доступен — запрашиваем токен через него
+    if (this.bridge) {
+      try {
+        await this.bridge.send('VKWebAppGetAuthToken', {
+          app_id: this.getAppId(),
+          scope: '',
+        });
+        // Обновляем данные пользователя после авторизации
+        await this.initializeUser();
+        return true;
+      } catch (error) {
+        console.error('[VKAdapter] Ошибка авторизации через VK Bridge:', error);
+        return false;
+      }
     }
+
+    // VK Bridge недоступен — проверяем launch params
+    if (hasVKLaunchParams()) {
+      return true;
+    }
+
+    return false;
   }
 
   /**
