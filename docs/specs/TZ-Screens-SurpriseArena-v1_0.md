@@ -2,8 +2,8 @@
 
 **Версия:** 1.0.1
 **Дата:** 26.03.2026  
-**Документ дизайна:** GDD-SurpriseArena-v1.0.md  
-**Архитектура:** Architecture-SurpriseArena-v1.0.md  
+**Документ дизайна:** docs/gdd/GDD-SurpriseArena-v1_0.md
+**Архитектура:** docs/architecture/Architecture-SurpriseArena-v1_0.md
 **Платформы:** Яндекс Игры + ВКонтакте (релиз 12.04), Автономная сборка (тестирование, без магазина). Одноклассники — пострелиз  
 **Стек:** HTML / TypeScript / Preact (React-совместимый API)  
 **Релиз:** 12.04.2026 (фиксация билда — 05.04)  

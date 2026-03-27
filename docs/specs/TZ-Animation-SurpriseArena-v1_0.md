@@ -2,9 +2,9 @@
 
 **Версия:** 1.0.1
 **Дата:** 26.03.2026  
-**Документ дизайна:** GDD-SurpriseArena-v1.0.md  
-**Архитектура:** Architecture-SurpriseArena-v1.0.md  
-**ТЗ экранов:** TZ-Screens-SurpriseArena-v1.0.md  
+**Документ дизайна:** docs/gdd/GDD-SurpriseArena-v1_0.md
+**Архитектура:** docs/architecture/Architecture-SurpriseArena-v1_0.md
+**ТЗ экранов:** docs/specs/TZ-Screens-SurpriseArena-v1_0.md
 **Назначение:** входные данные для аниматора и программиста; описание всех боевых анимаций, визуальных требований, формата экспорта и интеграции с клиентом
 
 ---

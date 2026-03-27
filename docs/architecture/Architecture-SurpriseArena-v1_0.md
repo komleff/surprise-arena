@@ -525,7 +525,7 @@ PK: `(attacker_id, defender_id)`.
 | `duel.snapshot` | Данные цели: масса, ранг, защита, стоимость | `attacker_choice` |
 | `duel.defenderIncoming` | Экран защиты: данные нападающего | `defender_choice` |
 | `duel.phaseChanged` | Новая фаза комнаты | Любой переход |
-| `duel.result` | Исход: `outcomeType` (идентификатор анимации), `winnerId`, `attackerWeightBefore`, `attackerWeightAfter`, `defenderWeightBefore`, `defenderWeightAfter`, `attackerSkin`, `defenderSkin`, `figurine` (объект / null при разбивании). Полная спецификация полей — TZ-Animation раздел 8.1 | `resolved` |
+| `duel.result` | Исход: `outcomeType` (идентификатор анимации), `winnerId`, `attackerWeightBefore`, `attackerWeightAfter`, `defenderWeightBefore`, `defenderWeightAfter`, `attackerSkin`, `defenderSkin`, `figurine` (объект при разбивании / null при отсутствии разбивания). Полная спецификация полей — TZ-Animation раздел 8.1 | `resolved` |
 | `duel.error` | Ошибка (недостаток билетов, цель недоступна) | Любая |
 | `duel.closed` | Комната закрывается | `closing` |
 

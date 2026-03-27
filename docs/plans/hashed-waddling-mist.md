@@ -90,7 +90,7 @@ docs/
 
 ## Шаги выполнения
 
-1. **Создать подпапки** `docs/design/`, `docs/architecture/`, `docs/specs/`
+1. **Создать подпапки** `docs/gdd/`, `docs/architecture/`, `docs/specs/`
 2. **Переместить файлы** по новой структуре
 3. **Заполнить Memory Bank** на основе документов (особенно Architecture и GDD)
 4. **Проверить** `.memory_bank/activeContext.md` — зафиксировать текущий статус
