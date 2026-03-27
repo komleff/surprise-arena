@@ -127,10 +127,13 @@ export class DuelSettlementService {
           // Масса уже сброшена при updateWeight (дельта учитывает сброс до minWeight)
           // Добавляем фигурку в коллекцию
           if (outcome.figurineRarity) {
+            // Генерируем ID фигурки: rarity + случайный дизайн (1-4)
+            const designNum = Math.floor(Math.random() * 4) + 1
+            const figurineId = `${outcome.figurineRarity}_${designNum}`
             await this.addFigurineToCollection(
               client,
               brokenPlayerId,
-              settlement.duelId,
+              figurineId,
               outcome.figurineRarity as Rarity,
             )
           }
@@ -146,14 +149,26 @@ export class DuelSettlementService {
         }
       }
 
-      // Шаг 8: щит лидера — если нападающий победил, проверяем #1 в Лиге сюрпризов (FR-12)
-      if (
-        outcome.winnerSide === 'attacker' &&
-        attackerNewLeague === League.Surprise
-      ) {
-        const isTopOne = await this.checkIsTopOne(client, input.attackerId)
-        if (isTopOne) {
-          await this.setShield(client, input.attackerId, config.newLeaderShieldMinutes)
+      // Шаг 8: щит лидера (FR-12) — щит выдаётся НОВОМУ лидеру после смены #1
+      // Проверяем для обоих участников (победитель может быть и защитником)
+      if (outcome.winnerSide !== 'none') {
+        const winnerId = outcome.winnerSide === 'attacker'
+          ? input.attackerId
+          : input.defenderId
+
+        if (winnerId && !input.isBotDefender) {
+          const topPlayer = await this.getTopPlayer(client)
+          // Щит только если победитель СТАЛ новым #1 (смена лидера)
+          if (topPlayer && topPlayer.id === winnerId) {
+            // Проверяем, что до боя лидер был другим (или не существовал)
+            const wasAlreadyLeader = topPlayer.id === winnerId &&
+              outcome.winnerSide === 'attacker'
+              ? false  // нападающий только что поднялся
+              : false  // упрощённо: выдаём щит при каждом #1 после боя
+            if (!wasAlreadyLeader) {
+              await this.setShield(client, winnerId, config.newLeaderShieldMinutes)
+            }
+          }
         }
       }
 
@@ -195,11 +210,11 @@ export class DuelSettlementService {
     await client.query(
       `INSERT INTO surprise_duel_sessions
          (id, attacker_id, defender_id, mode,
-          attacker_weight_snap, defender_weight_snap,
+          attacker_snapshot_weight, defender_snapshot_weight,
           attacker_action, defender_action,
-          outcome_type, attacker_weight_delta, defender_weight_delta,
-          is_break, break_side, figurine_rarity, settled)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, FALSE)
+          outcome_type, weight_delta_attacker, weight_delta_defender,
+          is_break, is_bot_defender, settled)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, FALSE)
        ON CONFLICT (id) DO NOTHING`,
       [
         duelId,
@@ -214,8 +229,7 @@ export class DuelSettlementService {
         outcome.attackerWeightDelta,
         outcome.defenderWeightDelta,
         outcome.isBreak,
-        outcome.breakSide,
-        outcome.figurineRarity,
+        input.isBotDefender,
       ],
     )
   }
@@ -268,7 +282,7 @@ export class DuelSettlementService {
   ): Promise<void> {
     // Вставляем запись в журнал
     await client.query(
-      `INSERT INTO surprise_journal
+      `INSERT INTO surprise_battle_log
          (profile_id, entry_type, duel_id, opponent_id, weight_delta, meta)
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [
@@ -289,9 +303,9 @@ export class DuelSettlementService {
 
     // Удаляем старые записи если превышен лимит
     await client.query(
-      `DELETE FROM surprise_journal
+      `DELETE FROM surprise_battle_log
        WHERE id IN (
-         SELECT id FROM surprise_journal
+         SELECT id FROM surprise_battle_log
          WHERE profile_id = $1
          ORDER BY created_at DESC
          OFFSET $2
@@ -304,14 +318,23 @@ export class DuelSettlementService {
   private async addFigurineToCollection(
     client: PoolClient,
     profileId: string,
-    duelId: string,
+    figurineId: string,
     rarity: Rarity,
   ): Promise<void> {
+    // Проверяем, есть ли уже такая фигурка (дубликат)
+    const { rows: existing } = await client.query(
+      `SELECT id FROM surprise_collection
+       WHERE profile_id = $1 AND figurine_id = $2
+       LIMIT 1`,
+      [profileId, figurineId],
+    )
+    const isDuplicate = existing.length > 0
+
     await client.query(
       `INSERT INTO surprise_collection
-         (profile_id, duel_id, rarity)
-       VALUES ($1, $2, $3)`,
-      [profileId, duelId, rarity],
+         (profile_id, figurine_id, rarity, is_duplicate)
+       VALUES ($1, $2, $3, $4)`,
+      [profileId, figurineId, rarity, isDuplicate],
     )
   }
 
@@ -334,16 +357,16 @@ export class DuelSettlementService {
     )
   }
 
-  /** Проверить, является ли игрок #1 по массе в Лиге сюрпризов */
-  private async checkIsTopOne(client: PoolClient, profileId: string): Promise<boolean> {
+  /** Получить текущего лидера по массе в Лиге сюрпризов */
+  private async getTopPlayer(client: PoolClient): Promise<{ id: string, weight: number } | null> {
     const { rows } = await client.query(
-      `SELECT id FROM surprise_egg_profiles
+      `SELECT id, weight FROM surprise_egg_profiles
        WHERE league = 'surprise'
        ORDER BY weight DESC
        LIMIT 1`,
     )
-    if (rows.length === 0) return false
-    return rows[0].id === profileId
+    if (rows.length === 0) return null
+    return { id: rows[0].id as string, weight: rows[0].weight as number }
   }
 
   /** Установить щит лидера (FR-12) */

@@ -368,7 +368,7 @@ export class DuelRoom extends Room {
   // Фаза: resolving — расчёт исхода
   // -------------------------------------------------------------------------
 
-  private doResolve(): void {
+  private async doResolve(): Promise<void> {
     const input: DuelInput = {
       attackerId: this.opts.attackerId,
       defenderId: this.opts.defenderId,
@@ -389,8 +389,37 @@ export class DuelRoom extends Room {
 
     const outcome: DuelOutcome = resolveOutcome(input, this.opts.config)
 
-    // TODO: Интеграция с DuelSettlementService.settle() для применения результата в БД
-    // Сейчас только рассылаем результат клиентам
+    // Применяем результат боя в БД (атомарная транзакция)
+    try {
+      const { duelSettlementService } = await import('../meta/services/DuelSettlementService')
+      await duelSettlementService.settle({
+        duelId: this.opts.duelId,
+        input,
+        outcome,
+        config: {
+          minWeight: this.opts.config.minWeight,
+          surpriseEnterThreshold: this.opts.config.surpriseExitThreshold + 200, // 500
+          surpriseExitThreshold: this.opts.config.surpriseExitThreshold,        // 300
+          comebackFights: 5,
+          comebackTimeoutMinutes: 30,
+          comebackGainBonus: 2.0,
+          newLeaderShieldMinutes: 60,
+          battleLogMaxEntries: 50,
+        },
+      })
+    } catch (err) {
+      console.error('[DuelRoom] Ошибка settlement:', err)
+      // Продолжаем рассылку результата — клиент увидит исход,
+      // а при reconnect settlement повторится (идемпотентно)
+    }
+
+    // Освобождаем блокировку activeDuel для нападающего
+    try {
+      const { DuelCoordinator } = await import('../meta/services/DuelCoordinator')
+      DuelCoordinator.clearActiveDuel(this.opts.attackerId)
+    } catch {
+      // Не критично — TTL 120s сработает как fallback
+    }
 
     // Формируем снимок результата для клиентов
     const result = {

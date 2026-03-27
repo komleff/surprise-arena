@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { Rarity } from './enums';
-import type { HourlyShardTier, RarityPositionTier } from './config';
+import type { RarityPositionTier } from './config';
 
 // ---------------------------------------------------------------------------
 // Типы

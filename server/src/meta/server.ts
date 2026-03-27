@@ -33,7 +33,8 @@ app.use(
       } catch {
         // Невалидный URL
       }
-      callback(null, true)
+      // Запрещаем кросс-сайтовые credentialed запросы с неизвестных доменов
+      callback(new Error('CORS: origin not allowed'), false)
     },
     credentials: true,
   }),

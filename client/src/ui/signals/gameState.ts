@@ -1,7 +1,8 @@
-// Минимальный набор сигналов для ScreenManager — Surprise Arena
-// Полная реализация — Phase 4 (P4-1)
+// Сигналы игрового состояния — Surprise Arena
+// Навигация, данные профиля, статус загрузки, авторизация
 
 import { signal } from '@preact/signals'
+import type { BootstrapResponse } from '@surprise-arena/shared'
 
 // Типы экранов Surprise Arena
 export type ScreenType =
@@ -56,3 +57,22 @@ export function navigateTo(screen: ScreenType): void {
   screenStack.value = []
   currentScreen.value = screen
 }
+
+// ---------------------------------------------------------------------------
+// Данные игрового состояния
+// ---------------------------------------------------------------------------
+
+/** Данные профиля из bootstrap */
+export const profileData = signal<BootstrapResponse | null>(null)
+
+/** Состояние загрузки (сетевые запросы) */
+export const isLoading = signal(false)
+
+/** Текст ошибки (null — ошибки нет) */
+export const errorMessage = signal<string | null>(null)
+
+/** Токен авторизации */
+export const authToken = signal<string | null>(null)
+
+/** Флаг авторизации */
+export const isAuthenticated = signal(false)
