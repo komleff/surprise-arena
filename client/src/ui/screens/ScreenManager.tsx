@@ -16,7 +16,6 @@ import {
   popScreen,
   openModal,
   closeModal,
-  navigateTo as navTo,
   type ScreenType,
   type ModalType,
 } from '../signals/gameState';
@@ -344,7 +343,7 @@ const BATTLE_SCREENS: ReadonlySet<ScreenType> = new Set([
 function BottomNav({ screen }: { screen: ScreenType }) {
   return (
     <div class="bottom-nav-global">
-      <button class={`nav-btn ${screen === 'shop' ? 'active' : ''}`} onClick={() => navTo('shop')}>
+      <button class={`nav-btn ${screen === 'shop' ? 'active' : ''}`} onClick={() => pushScreen('shop')}>
         <span class="nav-icon">🛒</span>
         <span>Магазин</span>
       </button>
@@ -354,21 +353,21 @@ function BottomNav({ screen }: { screen: ScreenType }) {
       </button>
       <button
         class={`nav-btn ${screen === 'main' ? 'active' : ''}`}
-        onClick={() => navTo('main')}
+        onClick={() => pushScreen('main')}
       >
         <span class="nav-icon">🎮</span>
         <span>Играть</span>
       </button>
       <button
         class={`nav-btn ${screen === 'journal' ? 'active' : ''}`}
-        onClick={() => navTo('journal')}
+        onClick={() => pushScreen('journal')}
       >
         <span class="nav-icon">📖</span>
         <span>Журнал</span>
       </button>
       <button
         class={`nav-btn ${screen === 'collection' ? 'active' : ''}`}
-        onClick={() => navTo('collection')}
+        onClick={() => pushScreen('collection')}
       >
         <span class="nav-icon">🏆</span>
         <span>Коллекция</span>

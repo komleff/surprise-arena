@@ -255,13 +255,16 @@ export function ShopScreen() {
 
   // Обработчик покупки за осколки
   const handlePurchase = useCallback(async (itemId: string) => {
+    if (isLoading.value) return
+    isLoading.value = true
     try {
       await metaClient.buyItem(itemId)
-      // Обновляем данные после покупки
       const bootstrap = await metaClient.bootstrap()
       profileData.value = bootstrap
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка покупки'
+    } finally {
+      isLoading.value = false
     }
   }, [])
 

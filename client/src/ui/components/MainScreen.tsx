@@ -342,10 +342,10 @@ export function MainScreen() {
           const cbSecs = Math.floor((cbDiff % 60_000) / 1000)
           setComebackTimeLeft(`${cbMins}:${String(cbSecs).padStart(2, '0')}`)
         } else {
-          setComebackTimeLeft('')
+          setComebackTimeLeft(prev => prev ? '' : prev)
         }
       } else {
-        setComebackTimeLeft('')
+        setComebackTimeLeft(prev => prev ? '' : prev)
       }
     }, 1000)
     return () => window.clearInterval(timerRef.current)

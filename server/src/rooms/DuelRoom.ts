@@ -494,7 +494,7 @@ export class DuelRoom extends Room {
         },
       })
 
-      // Освобождаем блокировку activeDuel для нападающего
+      // Освобождаем блокировку activeDuel для обоих участников
       try {
         DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId)
       } catch {
