@@ -112,6 +112,11 @@ export function ShieldConfirmModal() {
     return () => window.clearInterval(id)
   }, [shieldUntil])
 
+  // Очистка колбэка при размонтировании (закрытие через backdrop)
+  useEffect(() => {
+    return () => { shieldConfirmCallback.value = null }
+  }, [])
+
   // Обработчик «Снять» — вызываем колбэк и закрываем модалку
   const handleRemove = () => {
     const cb = shieldConfirmCallback.value
