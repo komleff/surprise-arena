@@ -245,6 +245,13 @@ function resolveCombat(
     outcome.isRigged = true
     // При фейковой победе защитник не теряет массу
     outcome.defenderWeightDelta = 0
+    // Подавляем разбивание — фейковая победа не должна разбивать реального игрока
+    outcome.isBreak = false
+    outcome.breakSide = null
+    outcome.figurineRarity = null
+    // Награда нападающему: обычный gain (не от break), рассчитанный от честной потери цели
+    const riggedLoss = calcLoss(input.defenderWeight, config.lossPct, config.minWeight)
+    outcome.attackerWeightDelta = calcGain(riggedLoss, config.gainRatio)
   }
 
   return outcome

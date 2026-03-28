@@ -64,7 +64,6 @@ export class DuelSettlementService {
       // Шаг 0+1: атомарный INSERT сессии с захватом (settled=FALSE).
       // ON CONFLICT → проверяем settled. Если TRUE — дубликат, пропускаем.
       // Это решает race condition: только один из конкурентных вызовов успешно вставит строку.
-      console.log('[Settlement] Шаг 0: claim session...')
       const claimed = await this.claimDuelSession(client, settlement)
       if (!claimed) {
         await client.query('ROLLBACK')
@@ -72,11 +71,9 @@ export class DuelSettlementService {
       }
 
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
-      console.log('[Settlement] Шаг 1.5: getTopPlayer...')
       const oldLeader = await this.getTopPlayer(client)
 
       // Шаг 1.6: определяем редкость фигурки ДО обновления массы (пока игрок ещё в Surprise)
-      console.log('[Settlement] Шаг 1.6: figurine rarity... isBreak=', outcome.isBreak)
       if (outcome.isBreak && outcome.breakSide) {
         const brokenId = outcome.breakSide === 'attacker' ? input.attackerId : input.defenderId
         if (brokenId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
@@ -85,7 +82,6 @@ export class DuelSettlementService {
         }
       }
 
-      console.log('[Settlement] Шаг 2: updateWeight attacker...')
       const attackerNewWeight = Math.round(input.attackerWeight + outcome.attackerWeightDelta)
       const clampedAttackerWeight = Math.max(attackerNewWeight, config.minWeight)
       const attackerNewLeague = this.calcLeague(
@@ -95,7 +91,6 @@ export class DuelSettlementService {
       )
       await this.updateWeight(client, input.attackerId, clampedAttackerWeight, attackerNewLeague)
 
-      console.log('[Settlement] Шаг 3: updateWeight defender...')
       let defenderNewLeague = input.defenderLeague
       if (!input.isBotDefender && input.defenderId && !outcome.isRigged) {
         const defenderNewWeight = Math.round(input.defenderWeight + outcome.defenderWeightDelta)
@@ -110,7 +105,6 @@ export class DuelSettlementService {
 
       // Шаг 4: лиговые переходы уже рассчитаны при updateWeight (шаги 2–3)
 
-      console.log('[Settlement] Шаг 5: writeBattleLog...')
       await this.writeBattleLog(
         client,
         input.attackerId,
@@ -133,7 +127,6 @@ export class DuelSettlementService {
         )
       }
 
-      console.log('[Settlement] Шаг 6: break handling...')
       if (outcome.isBreak && outcome.breakSide) {
         const brokenPlayerId = outcome.breakSide === 'attacker'
           ? input.attackerId
@@ -163,7 +156,6 @@ export class DuelSettlementService {
         }
       }
 
-      console.log('[Settlement] Шаг 8: shield leader...')
       // Щит лидера (FR-12) — выдаётся НОВОМУ лидеру после смены #1
       {
         const newLeader = await this.getTopPlayer(client)
@@ -183,9 +175,7 @@ export class DuelSettlementService {
       }
 
       // Шаг 10: COMMIT транзакции
-      console.log('[Settlement] Шаг 10: COMMIT...')
       await client.query('COMMIT')
-      console.log('[Settlement] COMMIT done')
 
       // Шаг 11: декремент comeback-счётчика ПОСЛЕ коммита (отдельный connection)
       // Не в транзакции — избегаем deadlock (applyWin использует pool.query)
