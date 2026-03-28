@@ -41,6 +41,8 @@ function baseInput(overrides: Partial<DuelInput> = {}): DuelInput {
     defenderLeague: League.Surprise,
     isBotDefender: false,
     mode: DuelMode.Hunt,
+    attackerDisplayName: 'Атакующий',
+    defenderDisplayName: 'Защитник',
     attackerComebackActive: false,
     defenderComebackActive: false,
     attackerComebackMultiplier: 2.0,
