@@ -20,12 +20,13 @@ warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 if [[ "${1:-}" != "--skip-build" ]]; then
   step "Сборка проекта..."
   npm run build
-
-  step "Копирование SQL миграций в dist..."
-  cp -r server/src/db/migrations server/dist/db/
 else
   warn "Сборка пропущена (--skip-build)"
 fi
+
+step "Копирование SQL миграций в dist..."
+mkdir -p server/dist/db
+cp -r server/src/db/migrations server/dist/db/
 
 # --- Бэкап на сервере ---
 step "Бэкап текущей версии на сервере..."

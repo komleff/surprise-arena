@@ -74,7 +74,7 @@ export async function connect(duelId: string, joinToken: string): Promise<void> 
   const wsUrl = import.meta.env.VITE_COLYSEUS_URL
     || (import.meta.env.DEV
       ? `${protocol}://${window.location.hostname}:${import.meta.env.VITE_COLYSEUS_PORT || '2567'}`
-      : `${protocol}://${window.location.host}/ws`)
+      : `${protocol}://${window.location.host}/ws/`)
 
   client = new Client(wsUrl)
   // Создаём комнату с joinToken для верификации (FR-ebc)
