@@ -244,12 +244,46 @@ export function ShopScreen() {
     activeTab.value = tab
   }, [])
 
-  // Обработчик покупки за осколки
+  // Обработчик покупки товара за осколки (билеты, сброс укрытия)
   const handlePurchase = useCallback(async (itemId: string) => {
     if (isLoading.value) return
     isLoading.value = true
     try {
       await metaClient.buyItem(itemId)
+      const bootstrap = await metaClient.bootstrap()
+      profileData.value = bootstrap
+    } catch (err) {
+      errorMessage.value = err instanceof Error ? err.message : 'Ошибка покупки'
+    } finally {
+      isLoading.value = false
+    }
+  }, [])
+
+  // Обработчик покупки осколков за платформенную валюту
+  const handleBuyShards = useCallback(async (skuId: string) => {
+    if (isLoading.value) return
+    isLoading.value = true
+    try {
+      // TODO: platformTxId должен приходить от платформенного SDK (Yandex/VK)
+      const platformTxId = crypto.randomUUID()
+      await metaClient.buyShards(skuId, platformTxId)
+      const bootstrap = await metaClient.bootstrap()
+      profileData.value = bootstrap
+    } catch (err) {
+      errorMessage.value = err instanceof Error ? err.message : 'Ошибка покупки'
+    } finally {
+      isLoading.value = false
+    }
+  }, [])
+
+  // Обработчик покупки VIP за платформенную валюту
+  const handleBuyVip = useCallback(async (skuId: string, durationHours: number) => {
+    if (isLoading.value) return
+    isLoading.value = true
+    try {
+      // TODO: platformTxId должен приходить от платформенного SDK (Yandex/VK)
+      const platformTxId = crypto.randomUUID()
+      await metaClient.buyVip(skuId, platformTxId, durationHours)
       const bootstrap = await metaClient.bootstrap()
       profileData.value = bootstrap
     } catch (err) {
@@ -314,7 +348,7 @@ export function ShopScreen() {
               <button
                 class="shop-item-buy-btn platform"
                 disabled={loading}
-                onClick={() => handlePurchase(pkg.skuId)}
+                onClick={() => handleBuyShards(pkg.skuId)}
               >
                 {pkg.price} {pkg.currency}
               </button>
@@ -333,7 +367,7 @@ export function ShopScreen() {
               <button
                 class="shop-item-buy-btn platform"
                 disabled={loading}
-                onClick={() => handlePurchase(pkg.skuId)}
+                onClick={() => handleBuyVip(pkg.skuId, pkg.durationHours)}
               >
                 {pkg.price} {pkg.currency}
               </button>

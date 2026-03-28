@@ -121,6 +121,14 @@ export const metaClient = {
   buyItem: (itemId: string) =>
     request<{ success: boolean }>('POST', '/surprise/shop/buy-item', { itemId, idempotencyKey: crypto.randomUUID() }),
 
+  /** Покупка осколков за платформенную валюту */
+  buyShards: (skuId: string, platformTxId: string) =>
+    request<{ shardsGranted: number }>('POST', '/surprise/shop/buy-shards', { skuId, platformTxId }),
+
+  /** Покупка VIP за платформенную валюту */
+  buyVip: (skuId: string, platformTxId: string, durationHours: number) =>
+    request<void>('POST', '/surprise/shop/buy-vip', { skuId, platformTxId, durationHours }),
+
   /** Купить время в укрытии */
   buyHide: (hours: number) =>
     request<void>('POST', '/surprise/hide/buy', { hours }),
