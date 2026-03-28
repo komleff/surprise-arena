@@ -225,7 +225,9 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       // Если не удалось создать бой — возвращаем билеты и восстанавливаем в пуле
       await ticketWalletService.refund(profileId, huntCost)
       huntMatchmaker.registerOnline(profile)
-      if (!matchResult.isBot && matchResult.target.id) {
+      // Не восстанавливаем защитника если он уже в бою (DEFENDER_IN_DUEL)
+      const errMsg = duelErr instanceof Error ? duelErr.message : ''
+      if (errMsg !== 'DEFENDER_IN_DUEL' && !matchResult.isBot && matchResult.target.id) {
         huntMatchmaker.registerOnline(matchResult.target as Parameters<typeof huntMatchmaker.registerOnline>[0])
       }
 
@@ -241,7 +243,7 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
 
     return res.json({
       duelId: duelResult.duelId,
-      joinToken: duelResult.joinToken,
+      joinToken: duelResult.attackerJoinToken,
       target: {
         id: defender.id,
         displayName: defender.displayName,
@@ -381,10 +383,10 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       await ticketWalletService.refund(profileId, raidCost)
 
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
-      if (message === 'ALREADY_IN_DUEL') {
+      if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
           error: 'already_in_duel',
-          message: 'Вы уже находитесь в активном бою',
+          message: 'Один из участников уже в активном бою',
         })
       }
       throw duelErr
@@ -403,7 +405,7 @@ router.post('/raid/start', async (req: Request, res: Response) => {
 
     return res.json({
       duelId: duelResult.duelId,
-      joinToken: duelResult.joinToken,
+      joinToken: duelResult.attackerJoinToken,
       target: {
         id: target.id,
         displayName: target.displayName,
@@ -516,10 +518,10 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       )
     } catch (duelErr) {
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
-      if (message === 'ALREADY_IN_DUEL') {
+      if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
           error: 'already_in_duel',
-          message: 'Вы уже находитесь в активном бою',
+          message: 'Один из участников уже в активном бою',
         })
       }
       throw duelErr
@@ -527,7 +529,7 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
 
     return res.json({
       duelId: duelResult.duelId,
-      joinToken: duelResult.joinToken,
+      joinToken: duelResult.attackerJoinToken,
       target: {
         id: target.id,
         displayName: target.displayName,

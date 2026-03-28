@@ -309,32 +309,31 @@ export function MainScreen() {
   // Таймер: обновляет обратный отсчёт и перезапрашивает bootstrap при достижении regen
   useEffect(() => {
     timerRef.current = window.setInterval(async () => {
+      // Обратный отсчёт восстановления билетов
       const tickets = profileData.value?.tickets
       if (!tickets?.nextRegenAt) {
         regenCountdown.value = ''
-        return
-      }
-
-      const diff = new Date(tickets.nextRegenAt).getTime() - Date.now()
-      if (diff <= 0) {
-        // Время восстановления прошло — перезапрашиваем данные с сервера
-        if (refreshing) return
-        refreshing = true
-        regenCountdown.value = 'Обновление...'
-        try {
-          const bootstrap = await metaClient.bootstrap()
-          profileData.value = bootstrap
-        } catch { /* retry на следующем тике */ } finally {
-          refreshing = false
+      } else {
+        const diff = new Date(tickets.nextRegenAt).getTime() - Date.now()
+        if (diff <= 0) {
+          if (!refreshing) {
+            refreshing = true
+            regenCountdown.value = 'Обновление...'
+            try {
+              const bootstrap = await metaClient.bootstrap()
+              profileData.value = bootstrap
+            } catch { /* retry на следующем тике */ } finally {
+              refreshing = false
+            }
+          }
+        } else {
+          const mins = Math.floor(diff / 60_000)
+          const secs = Math.floor((diff % 60_000) / 1000)
+          regenCountdown.value = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
         }
-        return
       }
 
-      const mins = Math.floor(diff / 60_000)
-      const secs = Math.floor((diff % 60_000) / 1000)
-      regenCountdown.value = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-
-      // Обратный отсчёт comeback-баффа
+      // Обратный отсчёт comeback-баффа (вне ветки ticket regen)
       const cb = profileData.value?.comeback
       if (cb?.active && cb.expiresAt) {
         const cbDiff = new Date(cb.expiresAt).getTime() - Date.now()

@@ -90,7 +90,7 @@ export const metaClient = {
 
   /** Начать ответный рейд из журнала */
   startRevenge: (logEntryId: string) =>
-    request<void>('POST', '/surprise/revenge/start', { logEntryId }),
+    request<{ duelId: string; joinToken: string }>('POST', '/surprise/revenge/start', { logEntryId }),
 
   /** Получить таблицу рейтинга */
   getLeaderboard: async (limit?: number): Promise<LeaderboardEntry[]> => {

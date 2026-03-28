@@ -46,8 +46,9 @@ export interface DuelRoomOptions {
   isBotDefender: boolean
   mode: DuelMode
   config: DuelConfig
-  /** Одноразовый токен для верификации подключения (FR-ebc) */
-  joinToken?: string
+  /** Токены верификации подключения — по одному на участника (FR-ebc) */
+  attackerJoinToken?: string
+  defenderJoinToken?: string
   // Comeback-баффы участников
   attackerComebackActive?: boolean
   attackerComebackMultiplier?: number
@@ -129,18 +130,21 @@ export class DuelRoom extends Room {
 
   onJoin(client: Client, options?: Record<string, unknown>): void {
     const joinToken = options?.joinToken as string | undefined
-    console.log(`[DuelRoom] onJoin: sessionId=${client.sessionId}, hasToken=${!!joinToken}, hasAttacker=${!!this.attackerSessionId}`)
+    console.log(`[DuelRoom] onJoin: sessionId=${client.sessionId}, hasToken=${!!joinToken}`)
 
-    // Верификация участника: joinToken должен совпадать с серверным (FR-ebc)
-    if (!joinToken || joinToken !== this.opts.joinToken) {
+    // Верификация и назначение роли по токену (FR-ebc)
+    // Каждый участник получает свой уникальный токен — нельзя занять чужую роль
+    const isAttacker = joinToken === this.opts.attackerJoinToken
+    const isDefender = joinToken === this.opts.defenderJoinToken
+
+    if (!joinToken || (!isAttacker && !isDefender)) {
       const err: DuelMsg_Error = { code: 'UNAUTHORIZED', message: 'Неверный токен подключения' }
       this.send(client, DUEL_MSG.ERROR, err)
       client.leave(4001)
       return
     }
 
-    // Назначаем роль по порядку подключения (токен валиден — клиент авторизован)
-    if (!this.attackerSessionId) {
+    if (isAttacker && !this.attackerSessionId) {
       this.attackerSessionId = client.sessionId
 
       // Отправляем нападающему информацию о цели (защищающемся)
@@ -158,7 +162,7 @@ export class DuelRoom extends Room {
         DuelPhase.AttackerChoice,
         runtimeConfig.battle.attackerChoiceTimeout * 1000,
       )
-    } else if (!this.defenderSessionId) {
+    } else if (isDefender && !this.defenderSessionId) {
       this.defenderSessionId = client.sessionId
 
       // Отправляем защищающемуся информацию о нападающем
@@ -387,9 +391,9 @@ export class DuelRoom extends Room {
       return
     }
 
-    // v1: auto-defend-only — live defender не реализован (нет push-уведомлений).
-    // Таймер стартует с 10с для клиента, но через 2-3с "противник отвечает досрочно".
-    // Рандомизируем задержку 2000-3000мс для естественности.
+    // v1: только авто-защита — живой защитник не реализован (нет push-уведомлений).
+    // Таймер стартует с 10с для клиента, но через 2-3с «противник отвечает досрочно».
+    // Рандомизация задержки 2000-3000мс для естественности.
     const fakeResponseDelay = 2000 + Math.floor(Math.random() * 1000)
     this.activeTimer = setTimeout(() => {
       this.handleAutoDefend('offline')

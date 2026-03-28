@@ -344,7 +344,7 @@ const BATTLE_SCREENS: ReadonlySet<ScreenType> = new Set([
 function BottomNav({ screen }: { screen: ScreenType }) {
   return (
     <div class="bottom-nav-global">
-      <button class="nav-btn" onClick={() => navTo('shop')}>
+      <button class={`nav-btn ${screen === 'shop' ? 'active' : ''}`} onClick={() => navTo('shop')}>
         <span class="nav-icon">🛒</span>
         <span>Магазин</span>
       </button>

@@ -97,8 +97,8 @@ export class HuntMatchmaker {
     candidates.sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))
 
     // Проход 1: узкий диапазон (±30%), та же лига
-    // Минимальная масса цели — 150г (как для ботов), чтобы победа давала осмысленную награду
-    const minTargetWeight = Math.max(runtimeConfig.leagues.minWeight + 1, 150)
+    // Минимальная масса цели — чтобы победа давала осмысленную награду (balance.json hunt.minTargetWeight)
+    const minTargetWeight = runtimeConfig.matchmaking?.minTargetWeight ?? 150
     const narrowMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.narrowRange))
     const narrowMax = weight * (1 + MATCH_CONFIG.narrowRange)
 

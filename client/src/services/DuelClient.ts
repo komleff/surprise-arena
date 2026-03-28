@@ -62,7 +62,7 @@ let room: Room | null = null
  * Подключиться к боевой комнате по roomId и токену.
  * Устанавливает обработчики всех серверных сообщений.
  */
-export async function connect(duelId: string, joinToken?: string): Promise<void> {
+export async function connect(duelId: string, joinToken: string): Promise<void> {
   // Сброс предыдущего состояния
   resetSignals()
 
