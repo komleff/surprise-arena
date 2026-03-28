@@ -510,12 +510,12 @@ export function MainScreen() {
             🏆 Рейтинг
           </button>
 
-          {/* Кнопка укрытия */}
+          {/* Кнопка укрытия — если уже в укрытии, показываем статус */}
           <button
             class="btn btn-hide"
             onClick={handleHide}
           >
-            💤 Укрытие
+            💤 {profile.isHidden ? 'В укрытии' : 'Укрытие'}
           </button>
 
           <button
