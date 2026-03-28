@@ -188,6 +188,11 @@ const styles = `
     color: #fff;
   }
 
+  .btn-hide {
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: #fff;
+  }
+
   .btn-cost {
     font-size: 12px;
     font-weight: 400;
@@ -372,6 +377,11 @@ export function MainScreen() {
     pushScreen('leaderboard')
   }, [])
 
+  // Обработчик перехода к укрытию
+  const handleHide = useCallback(() => {
+    pushScreen('hide')
+  }, [])
+
   const handleProfileClick = useCallback(() => pushScreen('profile'), [])
 
   const data = profileData.value
@@ -498,6 +508,14 @@ export function MainScreen() {
             onClick={handleRaid}
           >
             🏆 Рейтинг
+          </button>
+
+          {/* Кнопка укрытия */}
+          <button
+            class="btn btn-hide"
+            onClick={handleHide}
+          >
+            💤 Укрытие
           </button>
 
           <button
