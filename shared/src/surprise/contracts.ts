@@ -118,6 +118,8 @@ export interface LeaderboardEntry {
   isShielded?: boolean;
   /** Это сам запрашивающий игрок */
   isSelf?: boolean;
+  /** Рейд на перезарядке (per-pair cooldown) */
+  hasCooldown?: boolean;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // Экран рейтинга — Арена Сюрпризов (TZ-Screens 3.10)
 // Таблица лучших игроков с кнопками рейда
 
-import { useEffect, useCallback } from 'preact/hooks'
+import { useEffect, useCallback, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import type { LeaderboardEntry } from '@surprise-arena/shared'
 import { League } from '@surprise-arena/shared'
@@ -176,6 +176,74 @@ const styles = `
     color: #6b7280;
     font-size: 14px;
   }
+
+  .leaderboard-cooldown-badge {
+    font-size: 11px;
+    color: #fbbf24;
+    white-space: nowrap;
+    padding: 4px 8px;
+    background: rgba(251, 191, 36, 0.1);
+    border-radius: 6px;
+  }
+
+  .leaderboard-floating-badge {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(10, 14, 23, 0.92);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    border-radius: 10px;
+    z-index: 100;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+
+  .leaderboard-floating-badge--top {
+    top: 12px;
+  }
+
+  .leaderboard-floating-badge--bottom {
+    bottom: 72px;
+  }
+
+  .leaderboard-floating-badge--hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0);
+  }
+
+  .leaderboard-floating-badge .fb-position {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fbbf24;
+    min-width: 32px;
+    text-align: center;
+  }
+
+  .leaderboard-floating-badge .fb-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: #e6f3ff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .leaderboard-floating-badge .fb-weight {
+    font-size: 14px;
+    color: #94a3b8;
+  }
+
+  .leaderboard-floating-badge .fb-arrow {
+    font-size: 14px;
+    color: #60a5fa;
+  }
 `
 
 // ---------------------------------------------------------------------------
@@ -258,6 +326,13 @@ export function LeaderboardScreen() {
     pushScreen('profile-other')
   }, [])
 
+  // Refs для scroll-контейнера и строки игрока (ng3/cvx)
+  const listRef = useRef<HTMLDivElement>(null)
+  const myRowRef = useRef<HTMLDivElement>(null)
+
+  // Позиция floating badge: 'top' | 'bottom' | 'hidden'
+  const [badgePos, setBadgePos] = useState<'top' | 'bottom' | 'hidden'>('hidden')
+
   const entries = leaderboardData.value
   const loading = isLoading.value
   const error = errorMessage.value
@@ -265,6 +340,59 @@ export function LeaderboardScreen() {
   const myId = myProfile?.id
   const myWeight = myProfile?.weight ?? 0
   const canRaid = myWeight >= 300 && !myProfile?.isHidden
+
+  // Данные игрока для floating badge
+  const myEntry = entries.find((e) => e.isSelf ?? e.profileId === myId)
+
+  // Слушатель scroll — определяем видимость строки игрока (ng3/cvx)
+  // window scroll (capture) ловит скролл всех контейнеров, listRef — guard для mount
+  useEffect(() => {
+    const container = listRef.current
+    if (!container) return
+
+    function checkVisibility() {
+      const row = myRowRef.current
+      if (!row) {
+        setBadgePos('hidden')
+        return
+      }
+      const rect = row.getBoundingClientRect()
+      const viewTop = 0
+      const viewBottom = window.innerHeight
+
+      if (rect.bottom < viewTop + 60) {
+        // Строка игрока выше видимой области
+        setBadgePos('top')
+      } else if (rect.top > viewBottom - 80) {
+        // Строка игрока ниже видимой области
+        setBadgePos('bottom')
+      } else {
+        setBadgePos('hidden')
+      }
+    }
+
+    // Throttle — не чаще раза в 100мс при интенсивном скролле
+    let ticking = false
+    function onScroll() {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(() => {
+          checkVisibility()
+          ticking = false
+        })
+      }
+    }
+
+    // Проверяем при первом рендере и при скролле
+    checkVisibility()
+    window.addEventListener('scroll', onScroll, true)
+    return () => window.removeEventListener('scroll', onScroll, true)
+  }, [entries.length])
+
+  // Клик по badge — скролл к строке игрока
+  const scrollToMyRow = useCallback(() => {
+    myRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [])
 
   return (
     <div class="leaderboard-screen">
@@ -291,13 +419,27 @@ export function LeaderboardScreen() {
         <div class="leaderboard-loading">Загрузка рейтинга...</div>
       )}
 
+      {/* Плавающая плашка позиции игрока (ng3/cvx) */}
+      {myEntry && (
+        <div
+          class={`leaderboard-floating-badge leaderboard-floating-badge--${badgePos} ${badgePos === 'hidden' ? 'leaderboard-floating-badge--hidden' : ''}`}
+          onClick={scrollToMyRow}
+        >
+          <span class="fb-position">#{myEntry.position}</span>
+          <span class="fb-name">{myEntry.displayName}</span>
+          <span class="fb-weight">{formatWeight(myEntry.weight)}</span>
+          <span class="fb-arrow">{badgePos === 'top' ? '↑' : '↓'}</span>
+        </div>
+      )}
+
       {/* Таблица рейтинга */}
-      <div class="leaderboard-list">
+      <div class="leaderboard-list" ref={listRef}>
         {entries.map((entry) => {
           const isMe = entry.isSelf ?? entry.profileId === myId
           return (
             <div
               key={entry.profileId}
+              ref={isMe ? myRowRef : undefined}
               class={`leaderboard-row ${isMe ? 'is-me' : ''}`}
               onClick={() => handleProfileClick(entry.profileId)}
             >
@@ -311,7 +453,10 @@ export function LeaderboardScreen() {
               {!isMe && !entry.isHidden && entry.isShielded && (
                 <span class="leaderboard-shield-badge">Под щитом</span>
               )}
-              {!isMe && !entry.isHidden && !entry.isShielded && (
+              {!isMe && !entry.isHidden && !entry.isShielded && entry.hasCooldown && (
+                <span class="leaderboard-cooldown-badge">⏳ Перезарядка</span>
+              )}
+              {!isMe && !entry.isHidden && !entry.isShielded && !entry.hasCooldown && (
                 <button
                   class="leaderboard-raid-btn"
                   disabled={!canRaid || loading}

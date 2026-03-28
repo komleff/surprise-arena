@@ -417,6 +417,7 @@ export function MainScreen() {
           </button>
           <div class="resource-bar">
             <div class="resource-item">
+              <span>🎫</span>
               <span class="resource-value">{tickets.count}</span>
               <span>/{tickets.maxTickets}</span>
             </div>
@@ -424,6 +425,7 @@ export function MainScreen() {
               <span class="ticket-timer">{regenTime}</span>
             )}
             <div class="resource-item">
+              <span>💎</span>
               <span class="resource-value">{shards.balance}</span>
             </div>
           </div>

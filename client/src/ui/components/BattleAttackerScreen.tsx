@@ -2,9 +2,10 @@
 // Выбор между атакой и побегом с таймером обратного отсчёта
 
 import { useEffect, useState, useCallback } from 'preact/hooks'
-import { Action, League, calcLoss, calcGain, calcFleeTax, calcDefendHold } from '@surprise-arena/shared'
+import { Action, League, Rarity, calcLoss, calcGain, calcFleeTax, calcDefendHold } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
 import { pushScreen, profileData } from '../signals/gameState'
+import { RARITY_EMOJI } from '../utils/figurines'
 import {
   targetInfo,
   timeoutMs,
@@ -153,6 +154,27 @@ const styles = `
 // Вспомогательные функции
 // ---------------------------------------------------------------------------
 
+/** Редкость фигурки по позиции в рейтинге (breakRarity из balance.json)
+ * TODO: пороги захардкожены, вынести в bootstrap balanceHints при ребалансе */
+function getRarityByPosition(position: number | null | undefined): Rarity | null {
+  if (position == null || position <= 0) return null
+  if (position === 1) return Rarity.Legendary
+  if (position <= 10) return Rarity.Epic
+  if (position <= 50) return Rarity.Rare
+  if (position <= 200) return Rarity.Uncommon
+  return Rarity.Common
+}
+
+/** Русское название редкости */
+const RARITY_LABEL: Record<Rarity, string> = {
+  [Rarity.Common]: 'обычная',
+  [Rarity.Uncommon]: 'необычная',
+  [Rarity.Rare]: 'редкая',
+  [Rarity.Epic]: 'эпическая',
+  [Rarity.Legendary]: 'легендарная',
+  [Rarity.Mythic]: 'мифическая',
+}
+
 /** Форматирование массы */
 function formatWeight(grams: number): string {
   const g = Math.round(grams)
@@ -255,6 +277,11 @@ export function BattleAttackerScreen() {
   const gainIsZero = target != null && target.league === League.Surprise && estimatedGain === 0
   const fleeTax = calcFleeTax(myWeight, 0.05, minW)
 
+  // Подсказка о фигурке при поражении (только в Лиге сюрпризов)
+  const isSurprise = profileData.value?.profile?.league === League.Surprise
+  const myPosition = profileData.value?.hourlyPrize?.myPosition
+  const breakRarity = isSurprise ? getRarityByPosition(myPosition) : null
+
   return (
     <div class="battle-attacker">
       <div class="battle-title">ВЫ НАПАДАЕТЕ</div>
@@ -300,6 +327,13 @@ export function BattleAttackerScreen() {
             {gainIsZero && ' (Цель на пороге лиги)'}
           </span>
         </button>
+
+        {/* Подсказка о фигурке при поражении */}
+        {breakRarity && (
+          <div class="battle-btn-hint" style={{ textAlign: 'center', marginTop: '4px', fontSize: '13px', color: '#fb923c' }}>
+            При проигрыше: {RARITY_EMOJI[breakRarity]} {RARITY_LABEL[breakRarity]} фигурка
+          </div>
+        )}
 
         <button
           class="battle-btn battle-btn-flee"
