@@ -28,10 +28,11 @@ export class HourlyPrizeService {
     if (this.timeoutHandle || this.intervalHandle) return
 
     const now = new Date()
+    // Используем UTC для согласованности с getHourBucket() и getNextPrizeTime()
     const msToNextHour =
-      (60 - now.getMinutes()) * 60_000 -
-      now.getSeconds() * 1_000 -
-      now.getMilliseconds()
+      (60 - now.getUTCMinutes()) * 60_000 -
+      now.getUTCSeconds() * 1_000 -
+      now.getUTCMilliseconds()
 
     const intervalMs = 3_600_000 // 1 час
 

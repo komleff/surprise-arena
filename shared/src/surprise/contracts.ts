@@ -360,6 +360,8 @@ export interface RevengeStartResponse {
   joinToken: string;
   /** Данные цели */
   target: RaidTargetInfo;
+  /** Стоимость рейда (билеты) */
+  raidCost: number;
 }
 
 // ---------------------------------------------------------------------------

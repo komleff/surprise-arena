@@ -2,6 +2,14 @@
 // Единый запрос, возвращающий всё необходимое для bootstrap-экрана
 
 import type { BootstrapResponse } from '@surprise-arena/shared'
+
+/** Типизированная ошибка для случаев «не найден» */
+export class NotFoundError extends Error {
+  constructor(msg: string) {
+    super(msg)
+    this.name = 'NotFoundError'
+  }
+}
 import { eggProfileService } from './EggProfileService'
 import { ticketWalletService } from './TicketWalletService'
 import { shardWalletService } from './ShardWalletService'
@@ -30,7 +38,7 @@ export class HomeAggregateService {
       ])
 
     if (!profile) {
-      throw new Error(`Профиль ${profileId} не найден`)
+      throw new NotFoundError(`Профиль ${profileId} не найден`)
     }
 
     // Количество непрочитанных записей в журнале
