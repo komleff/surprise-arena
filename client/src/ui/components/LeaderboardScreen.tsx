@@ -305,13 +305,13 @@ export function LeaderboardScreen() {
               <div class="leaderboard-league-badge">{leagueBadge(entry.league)}</div>
               <div class="leaderboard-name">{entry.displayName}</div>
               <div class="leaderboard-weight">{formatWeight(entry.weight)}</div>
-              {!entry.isSelf && entry.isHidden && (
+              {!isMe && entry.isHidden && (
                 <span class="leaderboard-shield-badge">В укрытии</span>
               )}
-              {!entry.isSelf && !entry.isHidden && entry.isShielded && (
+              {!isMe && !entry.isHidden && entry.isShielded && (
                 <span class="leaderboard-shield-badge">Под щитом</span>
               )}
-              {!entry.isSelf && !entry.isHidden && !entry.isShielded && (
+              {!isMe && !entry.isHidden && !entry.isShielded && (
                 <button
                   class="leaderboard-raid-btn"
                   disabled={!canRaid || loading}
