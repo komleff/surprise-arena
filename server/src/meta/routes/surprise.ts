@@ -85,11 +85,13 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
       : null
 
     // Ежечасный приз — заглушка (HourlyPrizeService ещё не реализован)
+    // Позицию берём из LeaderboardService (фикс n0d)
+    const myPosition = await leaderboardService.getPosition(profileId)
     const hourlyPrize = {
       nextAt: new Date(
         Date.now() + 60 * 60 * 1000,
       ).toISOString(),
-      myPosition: null,
+      myPosition,
       expectedPrize: null,
     }
 
