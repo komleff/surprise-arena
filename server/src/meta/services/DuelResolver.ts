@@ -54,6 +54,23 @@ export interface DuelOutcome {
   figurineRarity: string | null
   // Результат побега
   fleeSucceeded: boolean | null
+  // Фейковая победа — защитник не теряет массу (rigged matchmaking)
+  isRigged?: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Rigged matchmaking — фейковые победы для новичков (GDD удержание)
+// ---------------------------------------------------------------------------
+
+/**
+ * Шанс фейковой победы нападающего по его массе.
+ * 100-199г: 80%, 200-299г: 70%, 300-399г: 60%, 400+: 0% (честный бой).
+ */
+function getRiggedWinChance(attackerWeight: number): number {
+  if (attackerWeight < 200) return 0.80
+  if (attackerWeight < 300) return 0.70
+  if (attackerWeight < 400) return 0.60
+  return 0
 }
 
 /** Конфигурация боевых параметров (из balance.json) */
@@ -202,13 +219,33 @@ function resolveCombat(
     config.k,
   )
 
-  const attackerWins = roll < winChance
+  let attackerWins = roll < winChance
 
-  if (isDefenderDefend) {
-    return resolveCombatVsDefend(input, config, attackerWins)
+  // Rigged matchmaking: фейковые победы для новичков (Лига роста)
+  // Фейковая победа не затрагивает реального защитника — settlement пропустит списание
+  let isRigged = false
+  if (!attackerWins) {
+    const riggedChance = getRiggedWinChance(input.attackerWeight)
+    if (riggedChance > 0 && Math.random() < riggedChance) {
+      attackerWins = true
+      isRigged = true
+    }
   }
 
-  return resolveCombatVsAttack(input, config, attackerWins)
+  let outcome: DuelOutcome
+  if (isDefenderDefend) {
+    outcome = resolveCombatVsDefend(input, config, attackerWins)
+  } else {
+    outcome = resolveCombatVsAttack(input, config, attackerWins)
+  }
+
+  if (isRigged) {
+    outcome.isRigged = true
+    // При фейковой победе защитник не теряет массу
+    outcome.defenderWeightDelta = 0
+  }
+
+  return outcome
 }
 
 // ---------------------------------------------------------------------------

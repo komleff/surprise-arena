@@ -83,9 +83,9 @@ export class DuelSettlementService {
       )
       await this.updateWeight(client, input.attackerId, clampedAttackerWeight, attackerNewLeague)
 
-      // Шаг 3: обновить массу защитника (пропускаем для ботов)
+      // Шаг 3: обновить массу защитника (пропускаем для ботов и rigged-побед)
       let defenderNewLeague = input.defenderLeague
-      if (!input.isBotDefender && input.defenderId) {
+      if (!input.isBotDefender && input.defenderId && !outcome.isRigged) {
         const defenderNewWeight = Math.round(input.defenderWeight + outcome.defenderWeightDelta)
         const clampedDefenderWeight = Math.max(defenderNewWeight, config.minWeight)
         defenderNewLeague = this.calcLeague(
@@ -109,7 +109,7 @@ export class DuelSettlementService {
         config.battleLogMaxEntries,
       )
 
-      if (!input.isBotDefender && input.defenderId) {
+      if (!input.isBotDefender && input.defenderId && !outcome.isRigged) {
         await this.writeBattleLog(
           client,
           input.defenderId,
