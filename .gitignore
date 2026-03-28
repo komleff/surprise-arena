@@ -20,3 +20,4 @@ client/public/assets/
 .dolt/
 *.db
 .beads-credential-key
+.review-playtesting
