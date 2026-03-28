@@ -64,6 +64,7 @@ export class DuelSettlementService {
       // Шаг 0+1: атомарный INSERT сессии с захватом (settled=FALSE).
       // ON CONFLICT → проверяем settled. Если TRUE — дубликат, пропускаем.
       // Это решает race condition: только один из конкурентных вызовов успешно вставит строку.
+      console.log('[Settlement] Шаг 0: claim session...')
       const claimed = await this.claimDuelSession(client, settlement)
       if (!claimed) {
         await client.query('ROLLBACK')
@@ -71,9 +72,11 @@ export class DuelSettlementService {
       }
 
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
+      console.log('[Settlement] Шаг 1.5: getTopPlayer...')
       const oldLeader = await this.getTopPlayer(client)
 
       // Шаг 1.6: определяем редкость фигурки ДО обновления массы (пока игрок ещё в Surprise)
+      console.log('[Settlement] Шаг 1.6: figurine rarity... isBreak=', outcome.isBreak)
       if (outcome.isBreak && outcome.breakSide) {
         const brokenId = outcome.breakSide === 'attacker' ? input.attackerId : input.defenderId
         if (brokenId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
@@ -82,7 +85,7 @@ export class DuelSettlementService {
         }
       }
 
-      // Шаг 2: обновить массу нападающего (округление — weight INTEGER в БД)
+      console.log('[Settlement] Шаг 2: updateWeight attacker...')
       const attackerNewWeight = Math.round(input.attackerWeight + outcome.attackerWeightDelta)
       const clampedAttackerWeight = Math.max(attackerNewWeight, config.minWeight)
       const attackerNewLeague = this.calcLeague(
@@ -92,7 +95,7 @@ export class DuelSettlementService {
       )
       await this.updateWeight(client, input.attackerId, clampedAttackerWeight, attackerNewLeague)
 
-      // Шаг 3: обновить массу защитника (пропускаем для ботов и rigged-побед)
+      console.log('[Settlement] Шаг 3: updateWeight defender...')
       let defenderNewLeague = input.defenderLeague
       if (!input.isBotDefender && input.defenderId && !outcome.isRigged) {
         const defenderNewWeight = Math.round(input.defenderWeight + outcome.defenderWeightDelta)
@@ -107,7 +110,7 @@ export class DuelSettlementService {
 
       // Шаг 4: лиговые переходы уже рассчитаны при updateWeight (шаги 2–3)
 
-      // Шаг 5: записать журнал для обеих сторон
+      console.log('[Settlement] Шаг 5: writeBattleLog...')
       await this.writeBattleLog(
         client,
         input.attackerId,
@@ -130,7 +133,7 @@ export class DuelSettlementService {
         )
       }
 
-      // Шаг 6: разбивание — сброс массы, добавление фигурки в коллекцию
+      console.log('[Settlement] Шаг 6: break handling...')
       if (outcome.isBreak && outcome.breakSide) {
         const brokenPlayerId = outcome.breakSide === 'attacker'
           ? input.attackerId
@@ -160,8 +163,8 @@ export class DuelSettlementService {
         }
       }
 
-      // Шаг 8: щит лидера (FR-12) — щит выдаётся НОВОМУ лидеру после смены #1
-      // Сравниваем лидера ДО боя (oldLeader) с лидером ПОСЛЕ изменения масс
+      console.log('[Settlement] Шаг 8: shield leader...')
+      // Щит лидера (FR-12) — выдаётся НОВОМУ лидеру после смены #1
       {
         const newLeader = await this.getTopPlayer(client)
         // Щит только если лидер сменился (новый #1 != старый #1)
@@ -179,20 +182,26 @@ export class DuelSettlementService {
         await this.touchActivity(client, input.defenderId)
       }
 
-      // Шаг 10: декремент comeback-счётчика победителя (GDD 7.6)
-      // Внутри транзакции — атомарно с применением результата
+      // Шаг 10: COMMIT транзакции
+      console.log('[Settlement] Шаг 10: COMMIT...')
+      await client.query('COMMIT')
+      console.log('[Settlement] COMMIT done')
+
+      // Шаг 11: декремент comeback-счётчика ПОСЛЕ коммита (отдельный connection)
+      // Не в транзакции — избегаем deadlock (applyWin использует pool.query)
       if (outcome.winnerSide !== 'none') {
         const winnerId = outcome.winnerSide === 'attacker'
           ? input.attackerId
           : input.defenderId
         if (winnerId) {
-          await comebackBuffService.applyWin(winnerId)
+          try {
+            await comebackBuffService.applyWin(winnerId)
+          } catch {
+            // Не критично — бафф истечёт по таймауту 30мин
+          }
         }
       }
 
-      // Шаг 11: сессия уже помечена settled=TRUE при INSERT в claimDuelSession
-
-      await client.query('COMMIT')
       return { figurineRarity }
     } catch (err) {
       await client.query('ROLLBACK')
