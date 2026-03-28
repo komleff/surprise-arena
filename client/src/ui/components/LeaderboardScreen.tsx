@@ -371,10 +371,22 @@ export function LeaderboardScreen() {
       }
     }
 
+    // Throttle — не чаще раза в 100мс при интенсивном скролле
+    let ticking = false
+    function onScroll() {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(() => {
+          checkVisibility()
+          ticking = false
+        })
+      }
+    }
+
     // Проверяем при первом рендере и при скролле
     checkVisibility()
-    window.addEventListener('scroll', checkVisibility, true)
-    return () => window.removeEventListener('scroll', checkVisibility, true)
+    window.addEventListener('scroll', onScroll, true)
+    return () => window.removeEventListener('scroll', onScroll, true)
   }, [entries.length])
 
   // Клик по badge — скролл к строке игрока
