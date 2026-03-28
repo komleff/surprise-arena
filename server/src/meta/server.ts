@@ -100,11 +100,13 @@ if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_API) {
   const { eggProfileService } = require('./services/EggProfileService')
   const { runtimeConfig: devRuntimeConfig } = require('../config/ConfigLoader')
 
-  // В production — проверяем секретный ключ в заголовке
+  // В production — если ENABLE_DEV_API содержит секрет (не 'open'), проверяем заголовок X-Dev-Key
+  // Значение 'open' = доступ без ограничений (для внутреннего тестирования)
   const devKeyGuard = (req: any, res: any, next: any) => {
-    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEV_API) {
+    const devApiValue = process.env.ENABLE_DEV_API
+    if (process.env.NODE_ENV === 'production' && devApiValue && devApiValue !== 'open') {
       const key = req.headers['x-dev-key']
-      if (key !== process.env.ENABLE_DEV_API) {
+      if (key !== devApiValue) {
         return res.status(403).json({ error: 'forbidden', message: 'Invalid dev key' })
       }
     }
