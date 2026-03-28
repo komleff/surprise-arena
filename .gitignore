@@ -22,3 +22,5 @@ client/public/assets/
 .beads-credential-key
 .review-playtesting
 .claude/settings.local.json
+.review-pr7
+.review-playtesting
