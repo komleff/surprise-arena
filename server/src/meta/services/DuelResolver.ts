@@ -115,7 +115,7 @@ export function resolve(
   }
 
   // Бой: attack vs defend или attack vs attack
-  return resolveCombat(input, config, roll)
+  return resolveCombat(input, config, roll, random)
 }
 
 // ---------------------------------------------------------------------------
@@ -206,6 +206,7 @@ function resolveCombat(
   input: DuelInput,
   config: DuelConfig,
   roll: number,
+  random?: number,
 ): DuelOutcome {
   const isDefenderDefend = input.defenderAction === Action.Defend
   const actionShift = isDefenderDefend ? config.actionShiftAD : config.actionShiftAA
@@ -223,8 +224,9 @@ function resolveCombat(
 
   // Rigged matchmaking: фейковые победы для новичков (Лига роста)
   // Фейковая победа не затрагивает реального защитника — settlement пропустит списание
+  // При тестировании (random передан явно) — rigged отключён для детерминизма
   let isRigged = false
-  if (!attackerWins) {
+  if (!attackerWins && random === undefined) {
     const riggedChance = getRiggedWinChance(input.attackerWeight)
     if (riggedChance > 0 && Math.random() < riggedChance) {
       attackerWins = true
