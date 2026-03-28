@@ -6,6 +6,7 @@ import { signal } from '@preact/signals'
 import type { JournalEntry } from '@surprise-arena/shared'
 import { JournalEntryType } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
+import { connect } from '../../services/DuelClient'
 import {
   popScreen,
   navigateTo,
@@ -294,7 +295,8 @@ export function JournalScreen() {
     isLoading.value = true
     errorMessage.value = null
     try {
-      await metaClient.startRevenge(logEntryId)
+      const response = await metaClient.startRevenge(logEntryId)
+      await connect(response.duelId, response.joinToken)
       navigateTo('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка ответного рейда'
