@@ -23,6 +23,7 @@ export class LeaderboardService {
   async getLeaderboard(
     limit: number = 50,
     offset: number = 0,
+    requesterId?: string,
   ): Promise<LeaderboardEntry[]> {
     const { leaderboardInactivityHours } = runtimeConfig.leaderboard
 
@@ -33,7 +34,9 @@ export class LeaderboardService {
          display_name,
          avatar_url,
          weight,
-         league
+         league,
+         hide_until,
+         shield_until
        FROM surprise_egg_profiles
        WHERE last_active_at > NOW() - INTERVAL '1 hour' * $1
        ORDER BY weight DESC, created_at ASC
@@ -41,7 +44,7 @@ export class LeaderboardService {
       [leaderboardInactivityHours, limit, offset],
     )
 
-    return rows.map((row) => this.mapEntry(row))
+    return rows.map((row) => this.mapEntry(row, requesterId))
   }
 
   /**
@@ -101,15 +104,21 @@ export class LeaderboardService {
   // ---------------------------------------------------------------------------
 
   /** Маппинг строки БД -> LeaderboardEntry */
-  private mapEntry(row: Record<string, unknown>): LeaderboardEntry {
+  private mapEntry(row: Record<string, unknown>, requesterId?: string): LeaderboardEntry {
+    const now = new Date()
+    const profileId = row.profile_id as string
+
     return {
       position: Number(row.position),
-      profileId: row.profile_id as string,
+      profileId,
       displayName: row.display_name as string,
       avatarUrl: (row.avatar_url as string | null) ?? undefined,
       weight: row.weight as number,
       league: row.league as LeaderboardEntry['league'],
       raidCost: this.calcRaidCost(Number(row.position)),
+      isHidden: row.hide_until ? new Date(row.hide_until as string) > now : false,
+      isShielded: row.shield_until ? new Date(row.shield_until as string) > now : false,
+      isSelf: requesterId ? profileId === requesterId : undefined,
     }
   }
 

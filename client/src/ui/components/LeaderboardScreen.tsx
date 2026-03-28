@@ -151,6 +151,15 @@ const styles = `
     transform: none;
   }
 
+  .leaderboard-shield-badge {
+    font-size: 11px;
+    color: #94a3b8;
+    white-space: nowrap;
+    padding: 4px 8px;
+    background: rgba(148, 163, 184, 0.1);
+    border-radius: 6px;
+  }
+
   .leaderboard-error {
     background: rgba(220, 38, 38, 0.2);
     border: 1px solid rgba(220, 38, 38, 0.5);
@@ -285,7 +294,7 @@ export function LeaderboardScreen() {
       {/* Таблица рейтинга */}
       <div class="leaderboard-list">
         {entries.map((entry) => {
-          const isMe = entry.profileId === myId
+          const isMe = entry.isSelf ?? entry.profileId === myId
           return (
             <div
               key={entry.profileId}
@@ -296,7 +305,13 @@ export function LeaderboardScreen() {
               <div class="leaderboard-league-badge">{leagueBadge(entry.league)}</div>
               <div class="leaderboard-name">{entry.displayName}</div>
               <div class="leaderboard-weight">{formatWeight(entry.weight)}</div>
-              {!isMe && (
+              {!isMe && entry.isHidden && (
+                <span class="leaderboard-shield-badge">В укрытии</span>
+              )}
+              {!isMe && !entry.isHidden && entry.isShielded && (
+                <span class="leaderboard-shield-badge">Под щитом</span>
+              )}
+              {!isMe && !entry.isHidden && !entry.isShielded && (
                 <button
                   class="leaderboard-raid-btn"
                   disabled={!canRaid || loading}

@@ -553,13 +553,14 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
 
 router.get('/leaderboard', async (req: Request, res: Response) => {
   try {
+    const profileId = (req as AuthRequest).profileId
     const limit = Math.min(
       Math.max(parseInt(req.query.limit as string, 10) || 50, 1),
       100,
     )
     const offset = Math.max(parseInt(req.query.offset as string, 10) || 0, 0)
 
-    const entries = await leaderboardService.getLeaderboard(limit, offset)
+    const entries = await leaderboardService.getLeaderboard(limit, offset, profileId)
     return res.json({ entries })
   } catch (err) {
     console.error('[surprise/leaderboard] Ошибка:', err)
