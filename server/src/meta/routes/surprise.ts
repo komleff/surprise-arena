@@ -66,11 +66,12 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
       })
     }
 
-    // Получаем билеты и осколки параллельно
-    const [tickets, shardBalance, unreadJournalCount] = await Promise.all([
+    // Получаем билеты, осколки и позицию параллельно
+    const [tickets, shardBalance, unreadJournalCount, myPosition] = await Promise.all([
       ticketWalletService.getTickets(profileId),
       shardWalletService.getBalance(profileId),
       battleLogService.getUnreadCount(profileId),
+      leaderboardService.getPosition(profileId),
     ])
 
     // Формируем comeback-бафф (lazy evaluation)
@@ -85,8 +86,6 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
       : null
 
     // Ежечасный приз — заглушка (HourlyPrizeService ещё не реализован)
-    // Позицию берём из LeaderboardService (фикс n0d)
-    const myPosition = await leaderboardService.getPosition(profileId)
     const hourlyPrize = {
       nextAt: new Date(
         Date.now() + 60 * 60 * 1000,
