@@ -11,9 +11,11 @@ import {
   errorMessage,
   authToken,
   pushScreen,
+  openModal,
 } from '../signals/gameState'
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
+import { shieldConfirmCallback } from './ShieldConfirmModal'
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -356,8 +358,8 @@ export function MainScreen() {
     return () => window.clearInterval(timerRef.current)
   }, [])
 
-  // Обработчик охоты
-  const handleHunt = useCallback(async () => {
+  // Непосредственный запуск охоты (без проверки щита)
+  const startHunt = useCallback(async () => {
     if (isLoading.value) return
     isLoading.value = true
     errorMessage.value = null
@@ -371,6 +373,18 @@ export function MainScreen() {
       isLoading.value = false
     }
   }, [])
+
+  // Обработчик охоты — проверяем щит перед началом
+  const handleHunt = useCallback(() => {
+    const shield = profileData.value?.profile.shieldUntil
+    if (shield && new Date(shield).getTime() > Date.now()) {
+      // Щит активен — показываем модалку подтверждения
+      shieldConfirmCallback.value = () => startHunt()
+      openModal('shield-remove')
+      return
+    }
+    startHunt()
+  }, [startHunt])
 
   // Обработчик перехода к рейтингу (рейд)
   const handleRaid = useCallback(() => {

@@ -53,6 +53,9 @@ export class HomeAggregateService {
         league: profile.league,
         isHidden: eggProfileService.isHidden(profile),
         isShielded: eggProfileService.isShielded(profile),
+        shieldUntil: profile.shieldUntil && new Date() < profile.shieldUntil
+          ? profile.shieldUntil.toISOString()
+          : undefined,
         isPremium: premiumStatus.isPremium,
         isVip: premiumStatus.isVip,
       },

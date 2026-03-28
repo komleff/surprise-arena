@@ -118,6 +118,8 @@ export class DuelSettlementService {
       )
 
       if (!input.isBotDefender && input.defenderId && !outcome.isRigged) {
+        // Реванш доступен защитнику только если он проиграл (атакующий победил)
+        const defenderCanRevenge = outcome.winnerSide === 'attacker'
         await this.writeBattleLog(
           client,
           input.defenderId,
@@ -127,6 +129,7 @@ export class DuelSettlementService {
           outcome.defenderWeightDelta,
           outcome,
           config.battleLogMaxEntries,
+          defenderCanRevenge,
         )
       }
 
@@ -163,10 +166,14 @@ export class DuelSettlementService {
       // Щит лидера (FR-12) — выдаётся НОВОМУ лидеру после смены #1
       {
         const newLeader = await this.getTopPlayer(client)
-        // Щит только если лидер сменился (новый #1 != старый #1)
+        // Щит только если лидер сменился И новый лидер участвовал в этом бою
+        // (F-08: без участия в бою щит не положен)
+        const isParticipant = newLeader &&
+          (newLeader.id === input.attackerId || newLeader.id === input.defenderId)
         if (
           newLeader &&
-          (!oldLeader || newLeader.id !== oldLeader.id)
+          (!oldLeader || newLeader.id !== oldLeader.id) &&
+          isParticipant
         ) {
           await this.setShield(client, newLeader.id, config.newLeaderShieldMinutes)
         }
@@ -293,12 +300,13 @@ export class DuelSettlementService {
     weightDelta: number,
     outcome: DuelOutcome,
     maxEntries: number,
+    canRevenge: boolean = false,
   ): Promise<void> {
-    // Вставляем запись в журнал
+    // Вставляем запись в журнал (can_revenge — только для защитника, проигравшего бой)
     await client.query(
       `INSERT INTO surprise_battle_log
-         (profile_id, entry_type, duel_id, opponent_id, opponent_name, weight_delta, meta)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+         (profile_id, entry_type, duel_id, opponent_id, opponent_name, weight_delta, meta, can_revenge)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         profileId,
         JournalEntryType.BattleResult,
@@ -313,6 +321,7 @@ export class DuelSettlementService {
           figurineRarity: outcome.figurineRarity,
           fleeSucceeded: outcome.fleeSucceeded,
         }),
+        canRevenge,
       ],
     )
 

@@ -25,6 +25,8 @@ export interface BootstrapProfile {
   isHidden: boolean;
   /** Щит лидера активен */
   isShielded: boolean;
+  /** Время окончания щита лидера (ISO 8601), undefined если щита нет */
+  shieldUntil?: string;
   /** Обычный премиум активен */
   isPremium: boolean;
   /** VIP-статус активен */

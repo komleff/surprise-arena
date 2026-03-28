@@ -16,36 +16,57 @@ export class HourlyPrizeService {
     return getPostgresPool()
   }
 
+  private timeoutHandle: ReturnType<typeof setTimeout> | null = null
   private intervalHandle: ReturnType<typeof setInterval> | null = null
 
   // ---------------------------------------------------------------------------
   // Управление таймером
   // ---------------------------------------------------------------------------
 
-  /** Запустить периодическое распределение призов */
+  /** Запустить периодическое распределение призов, выровненное по границе часа */
   start(): void {
-    if (this.intervalHandle) return
+    if (this.timeoutHandle || this.intervalHandle) return
 
-    const intervalMs = runtimeConfig.prizes.hourlyPrizeInterval * 60 * 1000
+    const now = new Date()
+    const msToNextHour =
+      (60 - now.getMinutes()) * 60_000 -
+      now.getSeconds() * 1_000 -
+      now.getMilliseconds()
 
-    this.intervalHandle = setInterval(() => {
+    const intervalMs = 3_600_000 // 1 час
+
+    // Первый тик — точно на границе следующего часа (XX:00:00)
+    this.timeoutHandle = setTimeout(() => {
+      this.timeoutHandle = null
+
       this.distributeHourlyPrizes().catch((err) => {
         console.error('[HourlyPrize] Ошибка распределения призов:', err)
       })
-    }, intervalMs)
+
+      // Последующие тики — каждый час
+      this.intervalHandle = setInterval(() => {
+        this.distributeHourlyPrizes().catch((err) => {
+          console.error('[HourlyPrize] Ошибка распределения призов:', err)
+        })
+      }, intervalMs)
+    }, msToNextHour)
 
     console.log(
-      `[HourlyPrize] Таймер запущен: каждые ${runtimeConfig.prizes.hourlyPrizeInterval} мин`,
+      `[HourlyPrize] Таймер запущен: первый тик через ${Math.round(msToNextHour / 1000)} с, далее каждый час`,
     )
   }
 
   /** Остановить периодическое распределение */
   stop(): void {
+    if (this.timeoutHandle) {
+      clearTimeout(this.timeoutHandle)
+      this.timeoutHandle = null
+    }
     if (this.intervalHandle) {
       clearInterval(this.intervalHandle)
       this.intervalHandle = null
-      console.log('[HourlyPrize] Таймер остановлен')
     }
+    console.log('[HourlyPrize] Таймер остановлен')
   }
 
   // ---------------------------------------------------------------------------

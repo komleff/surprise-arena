@@ -11,7 +11,7 @@ import {
 } from './ui/signals/gameState'
 import { authToken, ApiRequestError } from './api/metaClient'
 import { metaClient } from './api/metaClient'
-import { registerScreen, mountScreenManager } from './ui/screens/ScreenManager'
+import { registerScreen, registerModal, mountScreenManager } from './ui/screens/ScreenManager'
 import { MainScreen } from './ui/components/MainScreen'
 import { AuthScreen } from './ui/components/AuthScreen'
 import { BattleAttackerScreen } from './ui/components/BattleAttackerScreen'
@@ -25,6 +25,7 @@ import { HideScreen } from './ui/components/HideScreen'
 import { ProfileScreen } from './ui/components/ProfileScreen'
 import { ShopScreen } from './ui/components/ShopScreen'
 import { MatchSearchScreen } from './ui/components/MatchSearchScreen'
+import { ShieldConfirmModal } from './ui/components/ShieldConfirmModal'
 
 // ---------------------------------------------------------------------------
 // Регистрация экранов
@@ -208,6 +209,15 @@ function start(): void {
 
   // Регистрируем экраны
   registerScreens()
+
+  // Регистрируем модальные окна
+  registerModal({
+    id: 'shield-remove',
+    component: () => <ShieldConfirmModal />,
+    title: 'Щит лидера',
+    closable: true,
+    size: 'small',
+  })
 
   // Монтируем UI (начальный экран — auth, переключится после boot)
   const container = document.getElementById('app')

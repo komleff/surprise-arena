@@ -24,6 +24,9 @@ import { connect } from '../../services/DuelClient'
 
 const otherProfile = signal<ProfilePublic | null>(null)
 
+/** Статистика коллекции для собственного профиля */
+const ownCollectionStats = signal<{ total: number; unique: number } | null>(null)
+
 // ---------------------------------------------------------------------------
 // Стили
 // ---------------------------------------------------------------------------
@@ -276,6 +279,24 @@ export function ProfileScreen() {
     return () => { cancelled = true }
   }, [profileId])
 
+  // Загружаем статистику коллекции для собственного профиля
+  useEffect(() => {
+    if (profileId) return
+    let cancelled = false
+    async function loadStats() {
+      try {
+        const data = await metaClient.getCollection()
+        if (!cancelled) {
+          ownCollectionStats.value = data.stats
+        }
+      } catch {
+        // Не блокируем отображение профиля при ошибке загрузки коллекции
+      }
+    }
+    loadStats()
+    return () => { cancelled = true }
+  }, [profileId])
+
   // Сбрасываем selectedProfileId при показе собственного профиля
   useEffect(() => {
     if (!profileId) {
@@ -331,9 +352,9 @@ export function ProfileScreen() {
     weight = myProfile.weight
     league = myProfile.league
     position = profileData.value?.hourlyPrize.myPosition ?? 0
-    // Счётчики фигурок — из bootstrap (пока нет отдельного поля)
-    figurineCount = 0
-    uniqueFigurineCount = 0
+    // Счётчики фигурок — из статистики коллекции
+    figurineCount = ownCollectionStats.value?.total ?? 0
+    uniqueFigurineCount = ownCollectionStats.value?.unique ?? 0
   } else if (!isOwnProfile && otherProfile.value) {
     const other = otherProfile.value
     displayName = other.displayName

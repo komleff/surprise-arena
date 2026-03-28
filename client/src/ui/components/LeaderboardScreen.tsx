@@ -14,9 +14,11 @@ import {
   isLoading,
   errorMessage,
   selectedProfileId,
+  openModal,
 } from '../signals/gameState'
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
+import { shieldConfirmCallback } from './ShieldConfirmModal'
 
 // ---------------------------------------------------------------------------
 // Локальные сигналы
@@ -304,8 +306,8 @@ export function LeaderboardScreen() {
     popScreen()
   }, [])
 
-  // Обработчик рейда
-  const handleRaid = useCallback(async (targetId: string) => {
+  // Непосредственный запуск рейда (без проверки щита)
+  const startRaid = useCallback(async (targetId: string) => {
     if (isLoading.value) return
     isLoading.value = true
     errorMessage.value = null
@@ -319,6 +321,18 @@ export function LeaderboardScreen() {
       isLoading.value = false
     }
   }, [])
+
+  // Обработчик рейда — проверяем щит перед началом
+  const handleRaid = useCallback((targetId: string) => {
+    const shield = profileData.value?.profile.shieldUntil
+    if (shield && new Date(shield).getTime() > Date.now()) {
+      // Щит активен — показываем модалку подтверждения
+      shieldConfirmCallback.value = () => startRaid(targetId)
+      openModal('shield-remove')
+      return
+    }
+    startRaid(targetId)
+  }, [startRaid])
 
   // Обработчик перехода к профилю
   const handleProfileClick = useCallback((id: string) => {
