@@ -843,15 +843,15 @@ router.post('/shop/buy-item', async (req: Request, res: Response) => {
     const result = await shopService.buyItem(profileId, itemId, idempotencyKey)
     return res.json(result)
   } catch (err) {
-    // Бизнес-ошибки (неизвестный товар, нехватка осколков) → 400
-    if (err instanceof Error && (
-      err.message.includes('Неизвестный товар') ||
-      err.message.includes('Недостаточно осколков')
-    )) {
-      return res.status(400).json({
-        error: 'bad_request',
-        message: err.message,
-      })
+    // Бизнес-ошибки → 400 с типизированным кодом
+    if (err instanceof Error) {
+      const msg = err.message
+      if (msg.startsWith('Неизвестный товар:')) {
+        return res.status(400).json({ error: 'unknown_item', message: msg })
+      }
+      if (msg === 'Недостаточно осколков') {
+        return res.status(400).json({ error: 'insufficient_shards', message: msg })
+      }
     }
     console.error('[surprise/shop/buy-item] Ошибка:', err)
     return res.status(500).json({
