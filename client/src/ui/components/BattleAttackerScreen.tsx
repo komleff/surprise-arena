@@ -2,7 +2,7 @@
 // Выбор между атакой и побегом с таймером обратного отсчёта
 
 import { useEffect, useState, useCallback } from 'preact/hooks'
-import { Action, calcLoss, calcGain, calcFleeTax } from '@surprise-arena/shared'
+import { Action, League, calcLoss, calcGain, calcFleeTax, calcDefendHold } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
 import { pushScreen, profileData } from '../signals/gameState'
 import {
@@ -239,10 +239,21 @@ export function BattleAttackerScreen() {
 
   // Предварительный расчёт (подсказки из shared-формул, не авторитетные)
   const myWeight = profileData.value?.profile?.weight ?? 0
-  const estimatedGain = target
-    ? calcGain(calcLoss(target.weight, 0.35, 100), 0.90)
+  const hints = profileData.value?.balanceHints
+  const lossPct = hints?.lossPct ?? 0.35
+  const gainRatio = hints?.gainRatio ?? 0.90
+  const minW = hints?.minWeight ?? 100
+  const exitThr = hints?.surpriseExitThreshold ?? 300
+  // Для целей в Лиге сюрпризов используем calcDefendHold (учитывает порог выхода из лиги)
+  const estimatedLoss = target
+    ? target.league === League.Surprise
+      ? calcDefendHold(target.weight, exitThr, lossPct, minW)
+      : calcLoss(target.weight, lossPct, minW)
     : 0
-  const fleeTax = calcFleeTax(myWeight, 0.05, 100)
+  const estimatedGain = calcGain(estimatedLoss, gainRatio)
+  // Подсказка "на пороге лиги" — только для Лиги сюрпризов (calcDefendHold)
+  const gainIsZero = target != null && target.league === League.Surprise && estimatedGain === 0
+  const fleeTax = calcFleeTax(myWeight, 0.05, minW)
 
   return (
     <div class="battle-attacker">
@@ -284,7 +295,10 @@ export function BattleAttackerScreen() {
           onClick={handleAttack}
         >
           ⚔ АТАКОВАТЬ
-          <span class="battle-btn-hint">Награда за победу: +{formatWeight(estimatedGain)}</span>
+          <span class="battle-btn-hint">
+            Награда за победу: +{formatWeight(estimatedGain)}
+            {gainIsZero && ' (Цель на пороге лиги)'}
+          </span>
         </button>
 
         <button

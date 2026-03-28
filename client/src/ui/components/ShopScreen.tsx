@@ -220,9 +220,13 @@ export function ShopScreen() {
   useEffect(() => {
     if (catalog.value) return
     catalogLoading.value = true
+    errorMessage.value = null
     metaClient.getShopCatalog()
-      .then((data) => { catalog.value = data })
-      .catch((err) => { console.error('[ShopScreen] Ошибка загрузки каталога:', err) })
+      .then((data) => { catalog.value = data; errorMessage.value = null })
+      .catch((err) => {
+        console.error('[ShopScreen] Ошибка загрузки каталога:', err)
+        errorMessage.value = 'Ошибка загрузки магазина. Попробуйте позже.'
+      })
       .finally(() => { catalogLoading.value = false })
   }, [])
 
