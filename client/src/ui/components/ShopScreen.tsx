@@ -5,6 +5,7 @@ import { useEffect, useCallback } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { injectStyles } from '../utils/injectStyles'
 import { metaClient } from '../../api/metaClient'
+import { generateUUID } from '../../utils/uuid'
 import type { ShopCatalog } from '@surprise-arena/shared'
 import {
   popScreen,
@@ -265,7 +266,7 @@ export function ShopScreen() {
     isLoading.value = true
     try {
       // TODO: platformTxId должен приходить от платформенного SDK (Yandex/VK)
-      const platformTxId = crypto.randomUUID()
+      const platformTxId = generateUUID()
       await metaClient.buyShards(skuId, platformTxId)
       const bootstrap = await metaClient.bootstrap()
       profileData.value = bootstrap
@@ -282,7 +283,7 @@ export function ShopScreen() {
     isLoading.value = true
     try {
       // TODO: platformTxId должен приходить от платформенного SDK (Yandex/VK)
-      const platformTxId = crypto.randomUUID()
+      const platformTxId = generateUUID()
       await metaClient.buyVip(skuId, platformTxId, durationHours)
       const bootstrap = await metaClient.bootstrap()
       profileData.value = bootstrap

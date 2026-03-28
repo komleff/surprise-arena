@@ -13,6 +13,8 @@ import type {
   CollectionItem,
 } from '@surprise-arena/shared'
 
+import { generateUUID } from '../utils/uuid'
+
 const BASE_URL = '/api/v1'
 
 // Токен авторизации — используется в заголовках запросов
@@ -120,7 +122,7 @@ export const metaClient = {
 
   /** Покупка товара за осколки (билеты и др.) */
   buyItem: (itemId: string) =>
-    request<{ success: boolean }>('POST', '/surprise/shop/buy-item', { itemId, idempotencyKey: crypto.randomUUID() }),
+    request<{ success: boolean }>('POST', '/surprise/shop/buy-item', { itemId, idempotencyKey: generateUUID() }),
 
   /** Покупка осколков за платформенную валюту */
   buyShards: (skuId: string, platformTxId: string) =>
