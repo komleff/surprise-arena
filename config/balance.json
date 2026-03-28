@@ -41,7 +41,8 @@
   "hunt": {
     "huntCost": 1,
     "matchNarrowRange": 0.30,
-    "matchWideRange": 0.60
+    "matchWideRange": 0.60,
+    "minTargetWeight": 150
   },
 
   "raid": {

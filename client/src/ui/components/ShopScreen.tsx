@@ -4,6 +4,7 @@
 import { useEffect, useCallback } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { injectStyles } from '../utils/injectStyles'
+import { metaClient } from '../../api/metaClient'
 import {
   popScreen,
   profileData,
@@ -252,10 +253,19 @@ export function ShopScreen() {
     activeTab.value = tab
   }, [])
 
-  // Обработчик покупки (заглушка — будет через PlatformAdapter)
-  const handlePurchase = useCallback((skuId: string) => {
-    // Заглушка: интеграция с PlatformAdapter будет добавлена позже
-    console.log('[Shop] Покупка:', skuId)
+  // Обработчик покупки за осколки
+  const handlePurchase = useCallback(async (itemId: string) => {
+    if (isLoading.value) return
+    isLoading.value = true
+    try {
+      await metaClient.buyItem(itemId)
+      const bootstrap = await metaClient.bootstrap()
+      profileData.value = bootstrap
+    } catch (err) {
+      errorMessage.value = err instanceof Error ? err.message : 'Ошибка покупки'
+    } finally {
+      isLoading.value = false
+    }
   }, [])
 
   const tab = activeTab.value

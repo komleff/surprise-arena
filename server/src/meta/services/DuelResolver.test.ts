@@ -116,13 +116,13 @@ describe('flee + attack → побег перехвачен', () => {
     expect(result.winnerSide).toBe('defender')
     expect(result.fleeSucceeded).toBe(false)
 
-    // Расчёт по GDD 7.4:
-    // Налог: 1000 * 0.05 = 50. Остаток: 950.
-    // Боевая потеря: 950 * 0.35 = 332.5
-    // Награда защитнику: 332.5 * 0.90 = 299.25
-    // Суммарная потеря нападающего: 50 + 332.5 = 382.5
-    expect(result.attackerWeightDelta).toBeCloseTo(-382.5, 2)
-    expect(result.defenderWeightDelta).toBeCloseTo(299.25, 2)
+    // Расчёт по GDD 7.4 (с округлением):
+    // Налог: floor(1000 * 0.05) = 50. Остаток: 950.
+    // Боевая потеря: floor(950 * 0.35) = floor(332.5) = 332
+    // Награда защитнику: round(332 * 0.90) = round(298.8) = 299
+    // Суммарная потеря нападающего: 50 + 332 = 382
+    expect(result.attackerWeightDelta).toBe(-382)
+    expect(result.defenderWeightDelta).toBe(299)
     // Перехват не даёт фигурку (GDD 7.4)
     expect(result.isBreak).toBe(false)
   })
@@ -208,10 +208,10 @@ describe('attack + attack → нападающий победил', () => {
     expect(result.outcomeType).toBe(BattleOutcome.DefenderLose)
     expect(result.winnerSide).toBe('attacker')
 
-    // Потеря защитника: 500 * 0.35 = 175
-    // Награда: 175 * 0.90 = 157.5
-    expect(result.defenderWeightDelta).toBeCloseTo(-175, 2)
-    expect(result.attackerWeightDelta).toBeCloseTo(157.5, 2)
+    // Потеря защитника: floor(500 * 0.35) = 175
+    // Награда: round(175 * 0.90) = round(157.5) = 158
+    expect(result.defenderWeightDelta).toBe(-175)
+    expect(result.attackerWeightDelta).toBe(158)
     // Growth → нет разбивания
     expect(result.isBreak).toBe(false)
     expect(result.fleeSucceeded).toBeNull()
@@ -237,10 +237,10 @@ describe('attack + attack → нападающий проиграл в Лиге 
     expect(result.outcomeType).toBe(BattleOutcome.AttackerLose)
     expect(result.winnerSide).toBe('defender')
 
-    // Потеря нападающего: 500 * 0.35 = 175
-    // Награда защитнику: 175 * 0.90 = 157.5
-    expect(result.attackerWeightDelta).toBeCloseTo(-175, 2)
-    expect(result.defenderWeightDelta).toBeCloseTo(157.5, 2)
+    // Потеря нападающего: floor(500 * 0.35) = 175
+    // Награда защитнику: round(175 * 0.90) = 158
+    expect(result.attackerWeightDelta).toBe(-175)
+    expect(result.defenderWeightDelta).toBe(158)
     expect(result.isBreak).toBe(false)
     expect(result.breakSide).toBeNull()
   })
@@ -367,11 +367,11 @@ describe('comeback bonus', () => {
     // roll = 0.0 → нападающий побеждает
     const result = resolve(input, DEFAULT_CONFIG, 0.0)
 
-    // Потеря защитника: 500 * 0.35 = 175
-    // Базовая награда: 175 * 0.90 = 157.5
-    // С comeback ×2: 157.5 * 2 = 315
-    expect(result.attackerWeightDelta).toBeCloseTo(315, 2)
-    expect(result.defenderWeightDelta).toBeCloseTo(-175, 2)
+    // Потеря защитника: floor(500 * 0.35) = 175
+    // Базовая награда: round(175 * 0.90) = 158
+    // С comeback ×2: round(158 * 2) = 316
+    expect(result.attackerWeightDelta).toBe(316)
+    expect(result.defenderWeightDelta).toBe(-175)
   })
 
   it('удваивает награду победителю (защитник с comeback)', () => {
@@ -388,11 +388,11 @@ describe('comeback bonus', () => {
     // roll = 0.99 → нападающий проигрывает → защитник побеждает
     const result = resolve(input, DEFAULT_CONFIG, 0.99)
 
-    // Потеря нападающего: 500 * 0.35 = 175
-    // Базовая награда: 175 * 0.90 = 157.5
-    // С comeback ×2: 157.5 * 2 = 315
-    expect(result.defenderWeightDelta).toBeCloseTo(315, 2)
-    expect(result.attackerWeightDelta).toBeCloseTo(-175, 2)
+    // Потеря нападающего: floor(500 * 0.35) = 175
+    // Базовая награда: round(175 * 0.90) = 158
+    // С comeback ×2: round(158 * 2) = 316
+    expect(result.defenderWeightDelta).toBe(316)
+    expect(result.attackerWeightDelta).toBe(-175)
   })
 
   it('НЕ работает против ботов (GDD 7.6)', () => {
@@ -410,8 +410,8 @@ describe('comeback bonus', () => {
     // roll = 0.0 → нападающий побеждает
     const result = resolve(input, DEFAULT_CONFIG, 0.0)
 
-    // Без comeback: 175 * 0.90 = 157.5 (множитель не применяется)
-    expect(result.attackerWeightDelta).toBeCloseTo(157.5, 2)
+    // Без comeback: round(175 * 0.90) = 158 (множитель не применяется)
+    expect(result.attackerWeightDelta).toBe(158)
   })
 })
 
@@ -491,9 +491,9 @@ describe('граничные случаи', () => {
     const result = resolve(input, DEFAULT_CONFIG, 0.99)
 
     expect(result.outcomeType).toBe(BattleOutcome.FleeIntercept)
-    // Базовая награда: 332.5 * 0.90 = 299.25
-    // С comeback ×2: 299.25 * 2 = 598.5
-    expect(result.defenderWeightDelta).toBeCloseTo(598.5, 2)
+    // Базовая награда: round(332 * 0.90) = 299
+    // С comeback ×2: round(299 * 2) = 598
+    expect(result.defenderWeightDelta).toBe(598)
   })
 
   it('перехват побега: comeback НЕ работает против бота', () => {
@@ -510,8 +510,8 @@ describe('граничные случаи', () => {
     // roll = 0.99 → побег перехвачен
     const result = resolve(input, DEFAULT_CONFIG, 0.99)
 
-    // Без comeback: 332.5 * 0.90 = 299.25
-    expect(result.defenderWeightDelta).toBeCloseTo(299.25, 2)
+    // Без comeback: round(332 * 0.90) = 299
+    expect(result.defenderWeightDelta).toBe(299)
   })
 
   it('defend в Лиге роста: обычная потеря без порога удержания', () => {

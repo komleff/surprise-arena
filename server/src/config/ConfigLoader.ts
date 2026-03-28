@@ -79,6 +79,7 @@ export function loadConfig(): RuntimeConfig {
     ] as [number, number],
     botMassRange: json.bots.botMassRange as number,
     botAction: json.bots.botAction as string,
+    minTargetWeight: (json.hunt.minTargetWeight as number) ?? 150,
   }
 
   // --- shelter (hide + leaderboard.newLeaderShieldHours) ---

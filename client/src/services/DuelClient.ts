@@ -62,7 +62,7 @@ let room: Room | null = null
  * Подключиться к боевой комнате по roomId и токену.
  * Устанавливает обработчики всех серверных сообщений.
  */
-export async function connect(duelId: string): Promise<void> {
+export async function connect(duelId: string, joinToken: string): Promise<void> {
   // Сброс предыдущего состояния
   resetSignals()
 
@@ -73,8 +73,8 @@ export async function connect(duelId: string): Promise<void> {
   const wsUrl = `${protocol}://${window.location.hostname}:${colyseusPort}`
 
   client = new Client(wsUrl)
-  // Создаём комнату — DuelRoom прочитает полные options из серверного кэша по duelId
-  room = await client.create('duel', { duelId })
+  // Создаём комнату с joinToken для верификации (FR-ebc)
+  room = await client.create('duel', { duelId, joinToken })
 
   // --- Обработчики серверных сообщений ---
 

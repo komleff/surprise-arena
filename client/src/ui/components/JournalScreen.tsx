@@ -6,6 +6,7 @@ import { signal } from '@preact/signals'
 import type { JournalEntry } from '@surprise-arena/shared'
 import { JournalEntryType } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
+import { connect } from '../../services/DuelClient'
 import {
   popScreen,
   navigateTo,
@@ -227,10 +228,11 @@ function getEntryText(entry: JournalEntry): string {
 
 /** Форматирование массы */
 function formatWeight(grams: number): string {
-  if (Math.abs(grams) >= 1000) {
-    return `${(grams / 1000).toFixed(1)} кг`
+  const g = Math.round(grams)
+  if (Math.abs(g) >= 1000) {
+    return `${(g / 1000).toFixed(1)} кг`
   }
-  return `${grams} г`
+  return `${g} г`
 }
 
 /** Форматирование времени */
@@ -293,7 +295,8 @@ export function JournalScreen() {
     isLoading.value = true
     errorMessage.value = null
     try {
-      await metaClient.startRevenge(logEntryId)
+      const response = await metaClient.startRevenge(logEntryId)
+      await connect(response.duelId, response.joinToken)
       navigateTo('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка ответного рейда'

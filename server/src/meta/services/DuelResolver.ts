@@ -161,7 +161,7 @@ function resolveFlee(
   // Усиление comeback для защитника-победителя (GDD 7.6)
   // Не работает против ботов; при перехвате защитник — победитель
   if (input.defenderComebackActive && !input.isBotDefender) {
-    gain = gain * input.defenderComebackMultiplier
+    gain = Math.round(gain * input.defenderComebackMultiplier)
   }
 
   return {
@@ -242,7 +242,7 @@ function resolveCombatVsDefend(
 
     // Усиление comeback для нападающего-победителя (GDD 7.6)
     if (input.attackerComebackActive && !input.isBotDefender) {
-      gain = gain * input.attackerComebackMultiplier
+      gain = Math.round(gain * input.attackerComebackMultiplier)
     }
 
     return {
@@ -315,7 +315,7 @@ function resolveCombatVsAttack(
 
       // Усиление comeback (GDD 7.6)
       if (input.attackerComebackActive && !input.isBotDefender) {
-        gain = gain * input.attackerComebackMultiplier
+        gain = Math.round(gain * input.attackerComebackMultiplier)
       }
 
       return {
@@ -336,7 +336,7 @@ function resolveCombatVsAttack(
 
     // Усиление comeback (GDD 7.6)
     if (input.attackerComebackActive && !input.isBotDefender) {
-      gain = gain * input.attackerComebackMultiplier
+      gain = Math.round(gain * input.attackerComebackMultiplier)
     }
 
     return {
@@ -361,7 +361,7 @@ function resolveCombatVsAttack(
 
     // Усиление comeback для защитника-победителя (GDD 7.6)
     if (input.defenderComebackActive && !input.isBotDefender) {
-      gain = gain * input.defenderComebackMultiplier
+      gain = Math.round(gain * input.defenderComebackMultiplier)
     }
 
     return {
@@ -382,7 +382,7 @@ function resolveCombatVsAttack(
 
   // Усиление comeback для защитника-победителя (GDD 7.6)
   if (input.defenderComebackActive && !input.isBotDefender) {
-    gain = gain * input.defenderComebackMultiplier
+    gain = Math.round(gain * input.defenderComebackMultiplier)
   }
 
   return {

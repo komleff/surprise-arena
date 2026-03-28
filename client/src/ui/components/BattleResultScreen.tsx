@@ -173,10 +173,11 @@ const styles = `
 
 /** Форматирование массы */
 function formatWeight(grams: number): string {
-  if (grams >= 1000) {
-    return `${(grams / 1000).toFixed(1)} кг`
+  const g = Math.round(grams)
+  if (g >= 1000) {
+    return `${(g / 1000).toFixed(1)} кг`
   }
-  return `${grams} г`
+  return `${g} г`
 }
 
 /** Текст исхода и CSS-класс с учётом стороны игрока */
@@ -227,20 +228,7 @@ function getOutcomeDisplay(outcome: BattleOutcome, isAttacker: boolean): { text:
   }
 }
 
-/** Определить, показывать ли кнопку «Ответный рейд» */
-function canRevenge(outcome: BattleOutcome, isAttacker: boolean, isBot: boolean): boolean {
-  if (isBot) return false // Нельзя мстить боту
-  // Revenge доступен только проигравшему
-  const attackerLost = outcome === BattleOutcome.DefendHold ||
-    outcome === BattleOutcome.AttackerLose ||
-    outcome === BattleOutcome.AttackerBreak ||
-    outcome === BattleOutcome.FleeIntercept
-  const defenderLost = outcome === BattleOutcome.DefenderLose ||
-    outcome === BattleOutcome.DefendLose ||
-    outcome === BattleOutcome.DefenderBreak ||
-    outcome === BattleOutcome.AttackerWin
-  return (isAttacker && attackerLost) || (!isAttacker && defenderLost)
-}
+/** Revenge убран с экрана результата боя — доступен только в журнале (0yd) */
 
 /** Определить, было ли разбивание */
 function isBreakOutcome(outcome: BattleOutcome): boolean {
@@ -274,18 +262,6 @@ export function BattleResultScreen() {
     navigateTo('main')
   }, [])
 
-  // Обработчик «Ответный рейд»
-  const handleRevenge = useCallback(async () => {
-    if (!result) return
-    disconnect()
-    try {
-      await metaClient.startRevenge(result.duelId)
-    } catch {
-      // Ошибка — просто переходим на главный
-    }
-    navigateTo('main')
-  }, [result])
-
   // Нет результата — экран ожидания
   if (!result) {
     return (
@@ -306,7 +282,11 @@ export function BattleResultScreen() {
 
   const weightBefore = myData.weight
   const weightAfter = myData.weight + myData.weightDelta
-  const deltaSign = myData.weightDelta >= 0 ? '+' : ''
+  const deltaSign = myData.weightDelta >= 0 ? '+' : '-'
+
+  // Разбивание МОЕГО яйца (ТЗ варианты 3, 10)
+  const myBreak = (result.outcomeType === BattleOutcome.AttackerBreak && isAttacker) ||
+    (result.outcomeType === BattleOutcome.DefenderBreak && !isAttacker)
 
   return (
     <div class="battle-result">
@@ -320,43 +300,65 @@ export function BattleResultScreen() {
         {outcome.text}
       </div>
 
-      {/* Изменение массы */}
-      <div class={`result-weight-change ${myData.weightDelta >= 0 ? 'positive' : 'negative'}`}>
-        {deltaSign}{formatWeight(Math.abs(myData.weightDelta))}
-      </div>
+      {myBreak ? (
+        <>
+          {/* Разбивание: сообщение по ТЗ (варианты 3, 10) */}
+          <div class="result-weight-detail">
+            Вы выбрали {isAttacker ? 'атаку' : 'встречную атаку'} и проиграли.
+            Новое яйцо: {formatWeight(weightAfter)}.
+          </div>
 
-      {/* Масса до → после */}
-      <div class="result-weight-detail">
-        {formatWeight(weightBefore)} → {formatWeight(weightAfter)}
-      </div>
+          {/* Карточка фигурки */}
+          {result.figurine && (
+            <div class="result-figurine">
+              <div class="figurine-title">Новая фигурка!</div>
+              <div class="figurine-rarity">{result.figurine.rarity}</div>
+            </div>
+          )}
+
+          {/* Камбэк-бонус */}
+          <div class="result-comeback-info">
+            🔥 ×2 к награде на 5 побед в течение 30 минут
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Изменение массы */}
+          <div class={`result-weight-change ${myData.weightDelta >= 0 ? 'positive' : 'negative'}`}>
+            {deltaSign}{formatWeight(Math.abs(myData.weightDelta))}
+          </div>
+
+          {/* Масса до → после */}
+          <div class="result-weight-detail">
+            {formatWeight(weightBefore)} → {formatWeight(weightAfter)}
+          </div>
+
+          {/* Подсказка при нулевой награде (ТЗ вариант 1: порог удержания) */}
+          {myData.weightDelta === 0 && outcome.cssClass === 'win' && (
+            <div class="result-weight-detail" style={{ color: '#fb923c' }}>
+              Цель на дне лиги: 300 г
+            </div>
+          )}
+        </>
+      )}
 
       {/* Противник */}
       <div class="result-opponent">
         Противник: {opponentData.displayName} выбрал {opponentData.action}
       </div>
 
-      {/* Карточка фигурки при разбивании */}
-      {result.isBreak && result.figurine && (
+      {/* Карточка фигурки при разбивании ПРОТИВНИКА */}
+      {result.isBreak && !myBreak && result.figurine && (
         <div class="result-figurine">
-          <div class="figurine-title">Новая фигурка!</div>
+          <div class="figurine-title">Противник потерял яйцо!</div>
           <div class="figurine-rarity">{result.figurine.rarity}</div>
         </div>
       )}
 
-      {/* Информация о камбэке при разбивании */}
-      {isBreak && (
-        <div class="result-comeback-info">
-          🔥 x2 к награде на 5 побед в течение 30 минут
-        </div>
-      )}
+      {/* Камбэк-бонус при разбивании противника — не показываем (только при своём) */}
 
-      {/* Кнопки */}
+      {/* Кнопки — revenge убран с экрана результата, доступен только в журнале (0yd) */}
       <div class="result-actions">
-        {canRevenge(result.outcomeType, isAttacker, opponentData.id?.startsWith('bot_') ?? false) && (
-          <button class="result-btn result-btn-revenge" onClick={handleRevenge}>
-            ⚔ Ответный рейд
-          </button>
-        )}
         <button class="result-btn result-btn-continue" onClick={handleContinue}>
           Продолжить
         </button>

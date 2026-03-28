@@ -228,10 +228,11 @@ const styles = `
 
 /** Форматирование массы */
 function formatWeight(grams: number): string {
-  if (grams >= 1000) {
-    return `${(grams / 1000).toFixed(1)} кг`
+  const g = Math.round(grams)
+  if (g >= 1000) {
+    return `${(g / 1000).toFixed(1)} кг`
   }
-  return `${grams} г`
+  return `${g} г`
 }
 
 // ---------------------------------------------------------------------------
@@ -300,7 +301,7 @@ export function ProfileScreen() {
     errorMessage.value = null
     try {
       const response = await metaClient.startRaid(targetId)
-      await connect(response.duelId)
+      await connect(response.duelId, response.joinToken)
       navigateTo('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска рейда'

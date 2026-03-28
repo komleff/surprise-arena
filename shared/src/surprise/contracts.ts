@@ -299,6 +299,8 @@ export interface HuntTargetInfo {
 export interface HuntStartResponse {
   /** Идентификатор боя */
   duelId: string;
+  /** Одноразовый токен для подключения к комнате */
+  joinToken: string;
   /** Данные цели */
   target: HuntTargetInfo;
 }
@@ -323,6 +325,22 @@ export interface RaidTargetInfo {
 export interface RaidStartResponse {
   /** Идентификатор боя */
   duelId: string;
+  /** Одноразовый токен для подключения к комнате */
+  joinToken: string;
+  /** Данные цели */
+  target: RaidTargetInfo;
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/surprise/revenge/start
+// ---------------------------------------------------------------------------
+
+/** Ответ POST /api/v1/surprise/revenge/start */
+export interface RevengeStartResponse {
+  /** Идентификатор боя */
+  duelId: string;
+  /** Одноразовый токен для подключения к комнате */
+  joinToken: string;
   /** Данные цели */
   target: RaidTargetInfo;
 }

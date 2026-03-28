@@ -2,9 +2,9 @@
 // Выбор между атакой и побегом с таймером обратного отсчёта
 
 import { useEffect, useState, useCallback } from 'preact/hooks'
-import { Action } from '@surprise-arena/shared'
+import { Action, calcLoss, calcGain, calcFleeTax } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
-import { pushScreen } from '../signals/gameState'
+import { pushScreen, profileData } from '../signals/gameState'
 import {
   targetInfo,
   timeoutMs,
@@ -155,10 +155,11 @@ const styles = `
 
 /** Форматирование массы */
 function formatWeight(grams: number): string {
-  if (grams >= 1000) {
-    return `${(grams / 1000).toFixed(1)} кг`
+  const g = Math.round(grams)
+  if (g >= 1000) {
+    return `${(g / 1000).toFixed(1)} кг`
   }
-  return `${grams} г`
+  return `${g} г`
 }
 
 // ---------------------------------------------------------------------------
@@ -236,6 +237,13 @@ export function BattleAttackerScreen() {
   const target = targetInfo.value
   const timerUrgent = secondsLeft <= 5
 
+  // Предварительный расчёт (подсказки из shared-формул, не авторитетные)
+  const myWeight = profileData.value?.profile?.weight ?? 0
+  const estimatedGain = target
+    ? calcGain(calcLoss(target.weight, 0.35, 100), 0.90)
+    : 0
+  const fleeTax = calcFleeTax(myWeight, 0.05, 100)
+
   return (
     <div class="battle-attacker">
       <div class="battle-title">ВЫ НАПАДАЕТЕ</div>
@@ -277,7 +285,7 @@ export function BattleAttackerScreen() {
           onClick={handleAttack}
         >
           ⚔ АТАКОВАТЬ
-          <span class="battle-btn-hint">Риск столкновения — награда за победу</span>
+          <span class="battle-btn-hint">Награда за победу: +{formatWeight(estimatedGain)}</span>
         </button>
 
         <button
@@ -286,7 +294,7 @@ export function BattleAttackerScreen() {
           onClick={handleFlee}
         >
           🏃 ОТСТУПИТЬ
-          <span class="battle-btn-hint">5% налог массы · билеты не вернутся</span>
+          <span class="battle-btn-hint">Налог: -{formatWeight(fleeTax)} · билеты не вернутся</span>
         </button>
       </div>
     </div>

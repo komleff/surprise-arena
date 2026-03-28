@@ -90,7 +90,7 @@ export const metaClient = {
 
   /** Начать ответный рейд из журнала */
   startRevenge: (logEntryId: string) =>
-    request<void>('POST', '/surprise/revenge/start', { logEntryId }),
+    request<{ duelId: string; joinToken: string }>('POST', '/surprise/revenge/start', { logEntryId }),
 
   /** Получить таблицу рейтинга */
   getLeaderboard: async (limit?: number): Promise<LeaderboardEntry[]> => {
@@ -111,6 +111,10 @@ export const metaClient = {
   /** Отметить записи журнала как прочитанные */
   markRead: (entryIds: string[]) =>
     request<void>('POST', '/surprise/journal/read', { entryIds }),
+
+  /** Покупка товара за осколки (билеты и др.) */
+  buyItem: (itemId: string) =>
+    request<{ success: boolean }>('POST', '/surprise/shop/buy-item', { itemId, idempotencyKey: crypto.randomUUID() }),
 
   /** Купить время в укрытии */
   buyHide: (hours: number) =>

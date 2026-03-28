@@ -21,6 +21,10 @@ export interface DuelParticipant {
   league: League
   /** Участник — бот (только для защищающегося) */
   isBot?: boolean
+  /** Активен ли comeback-бафф (x2 после разбивания) */
+  comebackActive?: boolean
+  /** Множитель comeback (обычно 2.0) */
+  comebackMultiplier?: number
 }
 
 /** Результат создания комнаты — данные для подключения нападающего */
@@ -29,6 +33,8 @@ export interface DuelCreationResult {
   roomId: string
   sessionId: string
   processId: string
+  /** Токен подключения нападающего (FR-ebc) */
+  attackerJoinToken: string
   roomOptions?: Record<string, unknown>
 }
 
@@ -121,6 +127,9 @@ export class DuelCoordinator {
     }
 
     const duelId = uuid()
+    // Отдельные токены для каждого участника — нападающий не может занять роль защитника (FR-ebc)
+    const attackerJoinToken = uuid()
+    const defenderJoinToken = uuid()
 
     // Фиксация снимков масс на момент создания комнаты
     const roomOptions = {
@@ -136,10 +145,25 @@ export class DuelCoordinator {
       isBotDefender: defender.isBot ?? false,
       mode,
       config,
+      // Comeback-баффы участников
+      attackerComebackActive: attacker.comebackActive ?? false,
+      attackerComebackMultiplier: attacker.comebackMultiplier ?? 1,
+      defenderComebackActive: defender.comebackActive ?? false,
+      defenderComebackMultiplier: defender.comebackMultiplier ?? 1,
+      attackerJoinToken,
+      defenderJoinToken,
     }
 
-    // Устанавливаем блокировку активного боя
+    // Проверка: один бой одновременно для non-bot защитника (FR-yh0)
+    if (!defender.isBot && cache.has(activeDuelKey(defender.id))) {
+      throw new Error('DEFENDER_IN_DUEL')
+    }
+
+    // Устанавливаем блокировку активного боя для обоих участников
     cache.set(activeDuelKey(attacker.id), duelId, ACTIVE_DUEL_TTL_MS)
+    if (!defender.isBot) {
+      cache.set(activeDuelKey(defender.id), duelId, ACTIVE_DUEL_TTL_MS)
+    }
 
     // Сохраняем roomOptions в кэш — DuelRoom прочитает по duelId
     cache.set(`duelOptions:${duelId}`, roomOptions, 60_000)
@@ -149,6 +173,7 @@ export class DuelCoordinator {
       roomId: '',
       sessionId: duelId,
       processId: '',
+      attackerJoinToken,
     }
   }
 
@@ -160,8 +185,11 @@ export class DuelCoordinator {
    * Снять блокировку активного боя (вызывается при завершении боя).
    * Используется DuelRoom или DuelSettlementService после применения результата.
    */
-  static clearActiveDuel(profileId: string): void {
+  static clearActiveDuel(profileId: string, defenderId?: string | null): void {
     cache.delete(activeDuelKey(profileId))
+    if (defenderId) {
+      cache.delete(activeDuelKey(defenderId))
+    }
   }
 
   /**

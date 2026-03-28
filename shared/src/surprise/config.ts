@@ -81,6 +81,8 @@ export interface MatchmakingConfig {
   botMassRange: number;
   /** Действие бота в бою */
   botAction: string;
+  /** Минимальная масса цели для подбора (г) */
+  minTargetWeight: number;
 }
 
 /** Укрытие и щит лидера */
