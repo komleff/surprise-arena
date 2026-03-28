@@ -757,6 +757,41 @@ router.post('/hide/stop', async (req: Request, res: Response) => {
 })
 
 // ---------------------------------------------------------------------------
+// GET /shop/catalog — каталог магазина (server-authority)
+// ---------------------------------------------------------------------------
+
+router.get('/shop/catalog', async (_req: Request, res: Response) => {
+  try {
+    const config = shopService.getCatalog()
+    // Маппим серверный конфиг → клиентский DTO ShopCatalog
+    return res.json({
+      shardPackages: config.shardPackages.map((p) => ({
+        skuId: p.skuId,
+        price: p.priceYans,
+        shards: p.shards,
+        currency: '₽',
+      })),
+      ticketPackages: config.ticketPackages.map((p) => ({
+        skuId: p.skuId,
+        tickets: p.tickets,
+        priceShards: p.priceShards,
+      })),
+      hideResetPriceShards: config.hideResetPriceShards,
+      vipPackages: [
+        { skuId: 'vip_24h', durationHours: 24, price: 49, currency: '₽' },
+        { skuId: 'vip_72h', durationHours: 72, price: 129, currency: '₽' },
+      ],
+    })
+  } catch (err) {
+    console.error('[surprise/shop/catalog] Ошибка:', err)
+    return res.status(500).json({
+      error: 'internal_error',
+      message: 'Ошибка загрузки каталога',
+    })
+  }
+})
+
+// ---------------------------------------------------------------------------
 // POST /shop/buy-shards — покупка осколков за платформенную валюту
 // ---------------------------------------------------------------------------
 
@@ -808,6 +843,16 @@ router.post('/shop/buy-item', async (req: Request, res: Response) => {
     const result = await shopService.buyItem(profileId, itemId, idempotencyKey)
     return res.json(result)
   } catch (err) {
+    // Бизнес-ошибки → 400 с типизированным кодом
+    if (err instanceof Error) {
+      const msg = err.message
+      if (msg.startsWith('Неизвестный товар:')) {
+        return res.status(400).json({ error: 'unknown_item', message: msg })
+      }
+      if (msg === 'Недостаточно осколков') {
+        return res.status(400).json({ error: 'insufficient_shards', message: msg })
+      }
+    }
     console.error('[surprise/shop/buy-item] Ошибка:', err)
     return res.status(500).json({
       error: 'internal_error',

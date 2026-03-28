@@ -9,6 +9,7 @@ import type {
   LeaderboardEntry,
   ProfilePublic,
   JournalEntry,
+  ShopCatalog,
 } from '@surprise-arena/shared'
 
 const BASE_URL = '/api/v1'
@@ -112,9 +113,21 @@ export const metaClient = {
   markRead: (entryIds: string[]) =>
     request<void>('POST', '/surprise/journal/read', { entryIds }),
 
+  /** Каталог магазина (server-authority) */
+  getShopCatalog: () =>
+    request<ShopCatalog>('GET', '/surprise/shop/catalog'),
+
   /** Покупка товара за осколки (билеты и др.) */
   buyItem: (itemId: string) =>
     request<{ success: boolean }>('POST', '/surprise/shop/buy-item', { itemId, idempotencyKey: crypto.randomUUID() }),
+
+  /** Покупка осколков за платформенную валюту */
+  buyShards: (skuId: string, platformTxId: string) =>
+    request<{ shardsGranted: number }>('POST', '/surprise/shop/buy-shards', { skuId, platformTxId }),
+
+  /** Покупка VIP за платформенную валюту */
+  buyVip: (skuId: string, platformTxId: string, durationHours: number) =>
+    request<void>('POST', '/surprise/shop/buy-vip', { skuId, platformTxId, durationHours }),
 
   /** Купить время в укрытии */
   buyHide: (hours: number) =>
