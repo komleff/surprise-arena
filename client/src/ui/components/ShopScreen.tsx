@@ -5,6 +5,7 @@ import { useEffect, useCallback } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { injectStyles } from '../utils/injectStyles'
 import { metaClient } from '../../api/metaClient'
+import type { ShopCatalog } from '@surprise-arena/shared'
 import {
   popScreen,
   profileData,
@@ -18,6 +19,8 @@ import {
 
 type ShopTab = 'shards' | 'items'
 const activeTab = signal<ShopTab>('shards')
+const catalog = signal<ShopCatalog | null>(null)
+const catalogLoading = signal(false)
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -201,29 +204,7 @@ const styles = `
   }
 `
 
-// ---------------------------------------------------------------------------
-// Статические данные магазина (заглушка, пока нет endpoint)
-// ---------------------------------------------------------------------------
-
-const SHARD_PACKAGES = [
-  { skuId: 'shards_50', shards: 50, price: 29, currency: '₽' },
-  { skuId: 'shards_150', shards: 150, price: 79, currency: '₽' },
-  { skuId: 'shards_400', shards: 400, price: 179, currency: '₽' },
-  { skuId: 'shards_1000', shards: 1000, price: 379, currency: '₽' },
-]
-
-const VIP_PACKAGES = [
-  { skuId: 'vip_24h', durationHours: 24, price: 49, currency: '₽' },
-  { skuId: 'vip_72h', durationHours: 72, price: 129, currency: '₽' },
-]
-
-const TICKET_PACKAGES = [
-  { skuId: 'tickets_1', tickets: 1, priceShards: 10 },
-  { skuId: 'tickets_5', tickets: 5, priceShards: 45 },
-  { skuId: 'tickets_10', tickets: 10, priceShards: 80 },
-]
-
-const HIDE_RESET_PRICE = 30
+// Каталог загружается с сервера (server-authority)
 
 // ---------------------------------------------------------------------------
 // Компонент
@@ -233,6 +214,16 @@ export function ShopScreen() {
   // Инжектируем стили
   useEffect(() => {
     injectStyles(STYLES_ID, styles)
+  }, [])
+
+  // Загружаем каталог с сервера
+  useEffect(() => {
+    if (catalog.value) return
+    catalogLoading.value = true
+    metaClient.getShopCatalog()
+      .then((data) => { catalog.value = data })
+      .catch((err) => { console.error('[ShopScreen] Ошибка загрузки каталога:', err) })
+      .finally(() => { catalogLoading.value = false })
   }, [])
 
   // Если баланс осколков = 0, открываем вкладку «Осколки» по умолчанию
@@ -305,11 +296,16 @@ export function ShopScreen() {
         </button>
       </div>
 
+      {/* Загрузка каталога */}
+      {catalogLoading.value && !catalog.value && (
+        <div class="shop-section-title">Загрузка каталога...</div>
+      )}
+
       {/* Содержимое вкладки «Осколки» */}
-      {tab === 'shards' && (
+      {catalog.value && tab === 'shards' && (
         <div class="shop-items-list">
           <div class="shop-section-title">Пакеты осколков</div>
-          {SHARD_PACKAGES.map((pkg) => (
+          {catalog.value.shardPackages.map((pkg) => (
             <div key={pkg.skuId} class="shop-item-card">
               <div class="shop-item-icon">💎</div>
               <div class="shop-item-info">
@@ -326,7 +322,7 @@ export function ShopScreen() {
           ))}
 
           <div class="shop-section-title">VIP-статус</div>
-          {VIP_PACKAGES.map((pkg) => (
+          {catalog.value.vipPackages.map((pkg) => (
             <div key={pkg.skuId} class="shop-vip-card">
               <div class="shop-vip-title">
                 👑 VIP на {pkg.durationHours} ч
@@ -347,10 +343,10 @@ export function ShopScreen() {
       )}
 
       {/* Содержимое вкладки «Товары» */}
-      {tab === 'items' && (
+      {catalog.value && tab === 'items' && (
         <div class="shop-items-list">
           <div class="shop-section-title">Билеты за осколки</div>
-          {TICKET_PACKAGES.map((pkg) => (
+          {catalog.value.ticketPackages.map((pkg) => (
             <div key={pkg.skuId} class="shop-item-card">
               <div class="shop-item-icon">🎫</div>
               <div class="shop-item-info">
@@ -379,17 +375,17 @@ export function ShopScreen() {
             <div class="shop-item-info">
               <div class="shop-item-name">Сброс перезарядки укрытия</div>
               <div class="shop-item-desc">
-                {shardsBalance < HIDE_RESET_PRICE
-                  ? `Не хватает ${HIDE_RESET_PRICE - shardsBalance} 💎`
+                {shardsBalance < catalog.value.hideResetPriceShards
+                  ? `Не хватает ${catalog.value.hideResetPriceShards - shardsBalance} 💎`
                   : 'Снова спрятаться без ожидания'}
               </div>
             </div>
             <button
               class="shop-item-buy-btn"
-              disabled={loading || shardsBalance < HIDE_RESET_PRICE}
+              disabled={loading || shardsBalance < catalog.value.hideResetPriceShards}
               onClick={() => handlePurchase('hide_reset')}
             >
-              {HIDE_RESET_PRICE} 💎
+              {catalog.value.hideResetPriceShards} 💎
             </button>
           </div>
         </div>

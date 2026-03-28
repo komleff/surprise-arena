@@ -9,6 +9,7 @@ import type {
   LeaderboardEntry,
   ProfilePublic,
   JournalEntry,
+  ShopCatalog,
 } from '@surprise-arena/shared'
 
 const BASE_URL = '/api/v1'
@@ -111,6 +112,10 @@ export const metaClient = {
   /** Отметить записи журнала как прочитанные */
   markRead: (entryIds: string[]) =>
     request<void>('POST', '/surprise/journal/read', { entryIds }),
+
+  /** Каталог магазина (server-authority) */
+  getShopCatalog: () =>
+    request<ShopCatalog>('GET', '/surprise/shop/catalog'),
 
   /** Покупка товара за осколки (билеты и др.) */
   buyItem: (itemId: string) =>
