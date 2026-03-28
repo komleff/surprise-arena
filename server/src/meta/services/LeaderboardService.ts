@@ -44,7 +44,20 @@ export class LeaderboardService {
       [leaderboardInactivityHours, limit, offset],
     )
 
-    return rows.map((row) => this.mapEntry(row, requesterId))
+    // Bulk-запрос per-pair cooldown для рейдов (fq0)
+    const cooldownSet = new Set<string>()
+    if (requesterId) {
+      const { rows: cdRows } = await this.pool.query(
+        `SELECT defender_id FROM surprise_raid_cooldowns
+         WHERE attacker_id = $1 AND last_raid_at > NOW() - INTERVAL '15 minutes'`,
+        [requesterId],
+      )
+      for (const r of cdRows) {
+        cooldownSet.add(r.defender_id as string)
+      }
+    }
+
+    return rows.map((row) => this.mapEntry(row, requesterId, cooldownSet))
   }
 
   /**
@@ -104,7 +117,11 @@ export class LeaderboardService {
   // ---------------------------------------------------------------------------
 
   /** Маппинг строки БД -> LeaderboardEntry */
-  private mapEntry(row: Record<string, unknown>, requesterId?: string): LeaderboardEntry {
+  private mapEntry(
+    row: Record<string, unknown>,
+    requesterId?: string,
+    cooldownSet?: Set<string>,
+  ): LeaderboardEntry {
     const now = new Date()
     const profileId = row.profile_id as string
 
@@ -119,6 +136,7 @@ export class LeaderboardService {
       isHidden: row.hide_until ? new Date(row.hide_until as string) > now : false,
       isShielded: row.shield_until ? new Date(row.shield_until as string) > now : false,
       isSelf: requesterId ? profileId === requesterId : undefined,
+      hasCooldown: cooldownSet ? cooldownSet.has(profileId) : undefined,
     }
   }
 
