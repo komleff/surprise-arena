@@ -5,6 +5,7 @@
 
 import { Router, Request, Response } from 'express'
 import { eggProfileService } from '../services/EggProfileService'
+import { homeAggregateService, NotFoundError } from '../services/HomeAggregateService'
 import { battleLogService } from '../services/BattleLogService'
 import { ticketWalletService } from '../services/TicketWalletService'
 import { shardWalletService } from '../services/ShardWalletService'
@@ -58,59 +59,12 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
   try {
     const profileId = (req as AuthRequest).profileId
 
-    const profile = await eggProfileService.getById(profileId)
-    if (!profile) {
-      return res.status(404).json({
-        error: 'not_found',
-        message: 'Профиль не найден',
-      })
-    }
+    // Делегируем сборку данных в HomeAggregateService (F-06)
+    const homeData = await homeAggregateService.getHomeData(profileId)
 
-    // Получаем билеты, осколки и позицию параллельно
-    const [tickets, shardBalance, unreadJournalCount, myPosition] = await Promise.all([
-      ticketWalletService.getTickets(profileId),
-      shardWalletService.getBalance(profileId),
-      battleLogService.getUnreadCount(profileId),
-      leaderboardService.getPosition(profileId),
-    ])
-
-    // Формируем comeback-бафф (lazy evaluation)
-    const comebackActive = eggProfileService.isComebackActive(profile)
-    const comeback = comebackActive
-      ? {
-          active: true,
-          winsLeft: profile.comebackWinsLeft ?? 0,
-          multiplier: profile.comebackMultiplier ?? 1,
-          expiresAt: profile.comebackUntil?.toISOString(),
-        }
-      : null
-
-    // Ежечасный приз — базовая информация для клиента
-    const hourlyPrize = {
-      nextAt: new Date(
-        Date.now() + 60 * 60 * 1000,
-      ).toISOString(),
-      myPosition,
-      expectedPrize: null,
-    }
-
+    // Добавляем балансные подсказки для клиента
     return res.json({
-      profile: {
-        id: profile.id,
-        displayName: profile.displayName,
-        avatarUrl: profile.avatarUrl ?? undefined,
-        weight: profile.weight,
-        league: profile.league,
-        isHidden: eggProfileService.isHidden(profile),
-        isShielded: eggProfileService.isShielded(profile),
-        isPremium: eggProfileService.isPremium(profile),
-        isVip: eggProfileService.isVip(profile),
-      },
-      tickets,
-      shards: { balance: shardBalance },
-      comeback,
-      unreadJournalCount,
-      hourlyPrize,
+      ...homeData,
       balanceHints: {
         surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
         lossPct: runtimeConfig.battle.lossPct,
@@ -119,6 +73,13 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
       },
     })
   } catch (err) {
+    // Профиль не найден — HomeAggregateService бросает NotFoundError
+    if (err instanceof NotFoundError) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Профиль не найден',
+      })
+    }
     console.error('[surprise/bootstrap] Ошибка:', err)
     return res.status(500).json({
       error: 'internal_error',
@@ -246,6 +207,16 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
         })
       }
       throw duelErr
+    }
+
+    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
+    try {
+      if (eggProfileService.isShielded(profile)) {
+        await eggProfileService.removeShield(profileId)
+      }
+    } catch (shieldErr) {
+      console.error('[surprise/hunt/start] Ошибка снятия щита (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -410,6 +381,16 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       )
     }
 
+    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
+    try {
+      if (eggProfileService.isShielded(profile)) {
+        await eggProfileService.removeShield(profileId)
+      }
+    } catch (shieldErr) {
+      console.error('[surprise/raid/start] Ошибка снятия щита (не фатально):', shieldErr)
+    }
+
     return res.json({
       duelId: duelResult.duelId,
       joinToken: duelResult.attackerJoinToken,
@@ -494,6 +475,19 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       })
     }
 
+    // Получаем позицию цели и рассчитываем стоимость рейда (GDD 13: обычная стоимость)
+    const targetPosition = await leaderboardService.getPosition(revengeInfo.opponentId)
+    const raidCost = raidService.getRaidCost(targetPosition ?? Infinity)
+
+    // Списываем билеты (атомарно)
+    const deducted = await ticketWalletService.deduct(profileId, raidCost)
+    if (!deducted) {
+      return res.status(400).json({
+        error: 'insufficient_tickets',
+        message: `Недостаточно билетов для ответного рейда (нужно ${raidCost})`,
+      })
+    }
+
     // Формируем участников боя (с comeback-баффами)
     const revengeAttackerComeback = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
@@ -524,6 +518,9 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
         getDuelConfig(),
       )
     } catch (duelErr) {
+      // Если не удалось создать бой — возвращаем билеты
+      await ticketWalletService.refund(profileId, raidCost)
+
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
       if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
@@ -534,9 +531,20 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
+    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
+    try {
+      if (eggProfileService.isShielded(profile)) {
+        await eggProfileService.removeShield(profileId)
+      }
+    } catch (shieldErr) {
+      console.error('[surprise/revenge/start] Ошибка снятия щита (не фатально):', shieldErr)
+    }
+
     return res.json({
       duelId: duelResult.duelId,
       joinToken: duelResult.attackerJoinToken,
+      raidCost,
       target: {
         id: target.id,
         displayName: target.displayName,
@@ -727,6 +735,14 @@ router.post('/hide/buy', async (req: Request, res: Response) => {
     }
 
     const result = await hideService.buyHide(profileId, blocks)
+
+    // Обновляем активность при покупке укрытия (GDD 9.7) — best-effort
+    try {
+      await eggProfileService.touchActivity(profileId)
+    } catch (activityErr) {
+      console.error('[surprise/hide/buy] Ошибка обновления активности (не фатально):', activityErr)
+    }
+
     return res.json(result)
   } catch (err) {
     console.error('[surprise/hide/buy] Ошибка:', err)
@@ -819,6 +835,14 @@ router.post('/shop/buy-shards', async (req: Request, res: Response) => {
     }
 
     const result = await shopService.buyShards(profileId, skuId, platformTxId)
+
+    // Обновляем активность при покупке осколков (GDD 9.7) — best-effort
+    try {
+      await eggProfileService.touchActivity(profileId)
+    } catch (activityErr) {
+      console.error('[surprise/shop/buy-shards] Ошибка обновления активности (не фатально):', activityErr)
+    }
+
     return res.json(result)
   } catch (err) {
     console.error('[surprise/shop/buy-shards] Ошибка:', err)
@@ -849,6 +873,14 @@ router.post('/shop/buy-item', async (req: Request, res: Response) => {
     }
 
     const result = await shopService.buyItem(profileId, itemId, idempotencyKey)
+
+    // Обновляем активность при покупке товара (GDD 9.7) — best-effort
+    try {
+      await eggProfileService.touchActivity(profileId)
+    } catch (activityErr) {
+      console.error('[surprise/shop/buy-item] Ошибка обновления активности (не фатально):', activityErr)
+    }
+
     return res.json(result)
   } catch (err) {
     // Бизнес-ошибки → 400 с типизированным кодом
@@ -897,6 +929,14 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
     }
 
     await shopService.buyVip(profileId, skuId, platformTxId, durationHours)
+
+    // Обновляем активность при покупке VIP (GDD 9.7) — best-effort
+    try {
+      await eggProfileService.touchActivity(profileId)
+    } catch (activityErr) {
+      console.error('[surprise/shop/buy-vip] Ошибка обновления активности (не фатально):', activityErr)
+    }
+
     return res.json({ success: true })
   } catch (err) {
     console.error('[surprise/shop/buy-vip] Ошибка:', err)

@@ -10,11 +10,13 @@ import {
   popScreen,
   pushScreen,
   navigateTo,
+  openModal,
   selectedProfileId,
   profileData,
   isLoading,
   errorMessage,
 } from '../signals/gameState'
+import { shieldConfirmCallback } from './ShieldConfirmModal'
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
 
@@ -23,6 +25,9 @@ import { connect } from '../../services/DuelClient'
 // ---------------------------------------------------------------------------
 
 const otherProfile = signal<ProfilePublic | null>(null)
+
+/** Статистика коллекции для собственного профиля */
+const ownCollectionStats = signal<{ total: number; unique: number } | null>(null)
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -276,6 +281,24 @@ export function ProfileScreen() {
     return () => { cancelled = true }
   }, [profileId])
 
+  // Загружаем статистику коллекции для собственного профиля
+  useEffect(() => {
+    if (profileId) return
+    let cancelled = false
+    async function loadStats() {
+      try {
+        const data = await metaClient.getCollection()
+        if (!cancelled) {
+          ownCollectionStats.value = data.stats
+        }
+      } catch {
+        // Не блокируем отображение профиля при ошибке загрузки коллекции
+      }
+    }
+    loadStats()
+    return () => { cancelled = true }
+  }, [profileId])
+
   // Сбрасываем selectedProfileId при показе собственного профиля
   useEffect(() => {
     if (!profileId) {
@@ -294,8 +317,8 @@ export function ProfileScreen() {
     pushScreen('collection')
   }, [])
 
-  // Обработчик рейда
-  const handleRaid = useCallback(async (targetId: string) => {
+  // Запуск рейда (без проверки щита — вызывается после подтверждения)
+  const startRaid = useCallback(async (targetId: string) => {
     if (isLoading.value) return
     isLoading.value = true
     errorMessage.value = null
@@ -309,6 +332,18 @@ export function ProfileScreen() {
       isLoading.value = false
     }
   }, [])
+
+  // Обработчик рейда — проверяем щит перед началом
+  const handleRaid = useCallback((targetId: string) => {
+    const shield = profileData.value?.profile.shieldUntil
+    if (shield && new Date(shield).getTime() > Date.now()) {
+      // Щит активен — показываем модалку подтверждения
+      shieldConfirmCallback.value = () => startRaid(targetId)
+      openModal('shield-remove')
+      return
+    }
+    startRaid(targetId)
+  }, [startRaid])
 
   const loading = isLoading.value
   const error = errorMessage.value
@@ -331,9 +366,9 @@ export function ProfileScreen() {
     weight = myProfile.weight
     league = myProfile.league
     position = profileData.value?.hourlyPrize.myPosition ?? 0
-    // Счётчики фигурок — из bootstrap (пока нет отдельного поля)
-    figurineCount = 0
-    uniqueFigurineCount = 0
+    // Счётчики фигурок — из статистики коллекции
+    figurineCount = ownCollectionStats.value?.total ?? 0
+    uniqueFigurineCount = ownCollectionStats.value?.unique ?? 0
   } else if (!isOwnProfile && otherProfile.value) {
     const other = otherProfile.value
     displayName = other.displayName
