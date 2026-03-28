@@ -53,8 +53,9 @@ export class DuelSettlementService {
    * Применить результат боя к БД в одной транзакции.
    * Идемпотентность: повторный вызов с тем же duelId пропускается (settled=true).
    */
-  async settle(settlement: SettlementInput): Promise<{ figurineRarity: string | null }> {
+  async settle(settlement: SettlementInput): Promise<{ figurineRarity: string | null; figurineId: string | null }> {
     let figurineRarity: string | null = null
+    let figurineId: string | null = null
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
@@ -67,7 +68,7 @@ export class DuelSettlementService {
       const claimed = await this.claimDuelSession(client, settlement)
       if (!claimed) {
         await client.query('ROLLBACK')
-        return { figurineRarity: null }
+        return { figurineRarity: null, figurineId: null }
       }
 
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
@@ -137,11 +138,12 @@ export class DuelSettlementService {
           // Редкость уже определена в шаге 1.6 (до updateWeight)
           const rarity = figurineRarity ?? 'common'
           const designNum = Math.floor(Math.random() * 4) + 1
-          const figurineId = `${rarity}_${designNum}`
+          const genFigurineId = `${rarity}_${designNum}`
+          figurineId = genFigurineId
           await this.addFigurineToCollection(
             client,
             brokenPlayerId,
-            figurineId,
+            genFigurineId,
             rarity as Rarity,
           )
 
@@ -192,7 +194,7 @@ export class DuelSettlementService {
         }
       }
 
-      return { figurineRarity }
+      return { figurineRarity, figurineId }
     } catch (err) {
       await client.query('ROLLBACK')
       throw err

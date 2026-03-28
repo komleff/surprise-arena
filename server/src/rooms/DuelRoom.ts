@@ -525,7 +525,7 @@ export class DuelRoom extends Room {
           action: this.duelState.defenderAction!,
         },
         isBreak: outcome.isBreak,
-        figurine: settlementResult?.figurineRarity ? { rarity: settlementResult.figurineRarity } : null,
+        figurine: settlementResult?.figurineRarity ? { rarity: settlementResult.figurineRarity, figurineId: settlementResult.figurineId } : null,
         createdAt: new Date().toISOString(),
       }
 
