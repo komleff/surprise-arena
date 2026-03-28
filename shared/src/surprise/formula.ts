@@ -100,7 +100,8 @@ export function calcLoss(
   const nominalLoss = weight * lossPct;
   // Не допускаем падение ниже минимальной массы
   const maxAllowedLoss = Math.max(0, weight - minWeight);
-  return Math.min(nominalLoss, maxAllowedLoss);
+  // Округление вниз — в пользу проигравшего (GDD: масса в граммах — целое число)
+  return Math.floor(Math.min(nominalLoss, maxAllowedLoss));
 }
 
 /**
@@ -114,7 +115,8 @@ export function calcLoss(
  * @returns награда победителю (г)
  */
 export function calcGain(loss: number, gainRatio: number): number {
-  return loss * gainRatio;
+  // Округление стандартное (GDD: масса в граммах — целое число)
+  return Math.round(loss * gainRatio);
 }
 
 // ---------------------------------------------------------------------------
@@ -140,7 +142,8 @@ export function calcFleeTax(
   const tax = weight * fleeTaxPct;
   // Не допускаем падение ниже минимальной массы
   const maxAllowedTax = Math.max(0, weight - minWeight);
-  return Math.min(tax, maxAllowedTax);
+  // Округление вниз — в пользу игрока (GDD: масса в граммах — целое число)
+  return Math.floor(Math.min(tax, maxAllowedTax));
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +175,8 @@ export function calcDefendHold(
   // Не опускаем ниже минимальной массы
   const maxByMinWeight = Math.max(0, weight - minWeight);
   const actualLoss = Math.min(nominalLoss, maxByThreshold, maxByMinWeight);
-  return actualLoss;
+  // Округление вниз — в пользу защищающегося (GDD: масса в граммах — целое число)
+  return Math.floor(actualLoss);
 }
 
 // ---------------------------------------------------------------------------

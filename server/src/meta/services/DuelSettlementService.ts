@@ -9,6 +9,7 @@ import { Pool, PoolClient } from 'pg'
 import { getPostgresPool } from '../../db/pool'
 import { League, BattleOutcome, JournalEntryType, Rarity } from '@surprise-arena/shared'
 import type { DuelInput, DuelOutcome } from './DuelResolver'
+import { comebackBuffService } from './ComebackBuffService'
 
 // ---------------------------------------------------------------------------
 // Входные типы
@@ -170,7 +171,18 @@ export class DuelSettlementService {
         await this.touchActivity(client, input.defenderId)
       }
 
-      // Шаг 10: сессия уже помечена settled=TRUE при INSERT в claimDuelSession
+      // Шаг 10: декремент comeback-счётчика победителя (GDD 7.6)
+      // Внутри транзакции — атомарно с применением результата
+      if (outcome.winnerSide !== 'none') {
+        const winnerId = outcome.winnerSide === 'attacker'
+          ? input.attackerId
+          : input.defenderId
+        if (winnerId) {
+          await comebackBuffService.applyWin(winnerId)
+        }
+      }
+
+      // Шаг 11: сессия уже помечена settled=TRUE при INSERT в claimDuelSession
 
       await client.query('COMMIT')
     } catch (err) {

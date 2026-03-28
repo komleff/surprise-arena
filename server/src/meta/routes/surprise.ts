@@ -173,20 +173,27 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Формируем участников боя
+    // Формируем участников боя (с comeback-баффами)
+    const attackerComebackActive = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
       displayName: profile.displayName,
       weight: profile.weight,
       league: profile.league,
+      comebackActive: attackerComebackActive,
+      comebackMultiplier: attackerComebackActive ? (profile.comebackMultiplier ?? 1) : 1,
     }
 
-    // Если цель — реальный игрок, подгружаем профиль для имени
+    // Если цель — реальный игрок, подгружаем профиль для имени и comeback
     let targetDisplayName = matchResult.target.displayName
+    let defenderComebackActive = false
+    let defenderComebackMultiplier = 1
     if (!matchResult.isBot && matchResult.target.id) {
       const targetProfile = await eggProfileService.getById(matchResult.target.id)
       if (targetProfile) {
         targetDisplayName = targetProfile.displayName
+        defenderComebackActive = eggProfileService.isComebackActive(targetProfile)
+        defenderComebackMultiplier = defenderComebackActive ? (targetProfile.comebackMultiplier ?? 1) : 1
       }
     }
 
@@ -196,6 +203,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       weight: matchResult.target.weight,
       league: matchResult.target.league,
       isBot: matchResult.isBot,
+      comebackActive: defenderComebackActive,
+      comebackMultiplier: defenderComebackMultiplier,
     }
 
     // Убираем обоих игроков из пула (они в бою)
@@ -213,14 +222,18 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
         getDuelConfig(),
       )
     } catch (duelErr) {
-      // Если не удалось создать бой — возвращаем билеты
+      // Если не удалось создать бой — возвращаем билеты и восстанавливаем в пуле
       await ticketWalletService.refund(profileId, huntCost)
+      huntMatchmaker.registerOnline(profile)
+      if (!matchResult.isBot && matchResult.target.id) {
+        huntMatchmaker.registerOnline(matchResult.target as Parameters<typeof huntMatchmaker.registerOnline>[0])
+      }
 
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
-      if (message === 'ALREADY_IN_DUEL') {
+      if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
           error: 'already_in_duel',
-          message: 'Вы уже находитесь в активном бою',
+          message: 'Один из участников уже в активном бою',
         })
       }
       throw duelErr
@@ -333,19 +346,25 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Формируем участников боя
+    // Формируем участников боя (с comeback-баффами)
+    const raidAttackerComeback = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
       displayName: profile.displayName,
       weight: profile.weight,
       league: profile.league,
+      comebackActive: raidAttackerComeback,
+      comebackMultiplier: raidAttackerComeback ? (profile.comebackMultiplier ?? 1) : 1,
     }
 
+    const raidDefenderComeback = eggProfileService.isComebackActive(target)
     const defender: DuelParticipant = {
       id: target.id,
       displayName: target.displayName,
       weight: target.weight,
       league: target.league,
+      comebackActive: raidDefenderComeback,
+      comebackMultiplier: raidDefenderComeback ? (target.comebackMultiplier ?? 1) : 1,
     }
 
     // Создаём комнату через DuelCoordinator
@@ -383,16 +402,11 @@ router.post('/raid/start', async (req: Request, res: Response) => {
 
     return res.json({
       duelId: duelResult.duelId,
-      roomId: duelResult.roomId,
-      sessionId: duelResult.sessionId,
-      processId: duelResult.processId,
-      raidCost,
       target: {
         id: target.id,
         displayName: target.displayName,
         weight: target.weight,
         league: target.league,
-        position: targetPosition,
       },
     })
   } catch (err) {
@@ -469,19 +483,25 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Формируем участников боя
+    // Формируем участников боя (с comeback-баффами)
+    const revengeAttackerComeback = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
       displayName: profile.displayName,
       weight: profile.weight,
       league: profile.league,
+      comebackActive: revengeAttackerComeback,
+      comebackMultiplier: revengeAttackerComeback ? (profile.comebackMultiplier ?? 1) : 1,
     }
 
+    const revengeDefenderComeback = eggProfileService.isComebackActive(target)
     const defender: DuelParticipant = {
       id: target.id,
       displayName: target.displayName,
       weight: target.weight,
       league: target.league,
+      comebackActive: revengeDefenderComeback,
+      comebackMultiplier: revengeDefenderComeback ? (target.comebackMultiplier ?? 1) : 1,
     }
 
     // Создаём комнату через DuelCoordinator (реванш обходит cooldown)
@@ -505,9 +525,6 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
 
     return res.json({
       duelId: duelResult.duelId,
-      roomId: duelResult.roomId,
-      sessionId: duelResult.sessionId,
-      processId: duelResult.processId,
       target: {
         id: target.id,
         displayName: target.displayName,

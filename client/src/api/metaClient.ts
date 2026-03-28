@@ -112,6 +112,10 @@ export const metaClient = {
   markRead: (entryIds: string[]) =>
     request<void>('POST', '/surprise/journal/read', { entryIds }),
 
+  /** Покупка товара за осколки (билеты и др.) */
+  buyItem: (itemId: string) =>
+    request<{ success: boolean }>('POST', '/surprise/shop/buy-item', { itemId, idempotencyKey: crypto.randomUUID() }),
+
   /** Купить время в укрытии */
   buyHide: (hours: number) =>
     request<void>('POST', '/surprise/hide/buy', { hours }),

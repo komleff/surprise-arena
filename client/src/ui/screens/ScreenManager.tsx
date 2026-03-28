@@ -16,6 +16,7 @@ import {
   popScreen,
   openModal,
   closeModal,
+  navigateTo as navTo,
   type ScreenType,
   type ModalType,
 } from '../signals/gameState';
@@ -194,6 +195,47 @@ const styles = `
     to { transform: translateY(0) scale(1); opacity: 1; }
   }
 
+  /* Нижняя навигация */
+  .bottom-nav-global {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0;
+    background: rgba(10, 14, 23, 0.95);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .bottom-nav-global .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    color: #6b7280;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 4px 12px;
+    transition: color 150ms;
+  }
+
+  .bottom-nav-global .nav-btn.active {
+    color: #3b82f6;
+  }
+
+  .bottom-nav-global .nav-btn:not(:disabled):hover {
+    color: #93c5fd;
+  }
+
+  .bottom-nav-global .nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .bottom-nav-global .nav-icon {
+    font-size: 20px;
+  }
+
   /* Safe area поддержка с корректными fallback значениями */
   .safe-area-top {
     padding-top: max(env(safe-area-inset-top, 0px), 0px);
@@ -293,6 +335,48 @@ function Modal({ config, onClose }: { config: ModalConfig; onClose: () => void }
   );
 }
 
+/** Экраны, на которых bottom nav скрыт (боевые + auth) */
+const BATTLE_SCREENS: ReadonlySet<ScreenType> = new Set([
+  'battle-attacker', 'battle-wait', 'battle-defender', 'battle-result', 'hunt-search', 'auth',
+])
+
+/** Нижняя навигация — показывается на всех экранах кроме боевых */
+function BottomNav({ screen }: { screen: ScreenType }) {
+  return (
+    <div class="bottom-nav-global">
+      <button class="nav-btn" onClick={() => navTo('shop')}>
+        <span class="nav-icon">🛒</span>
+        <span>Магазин</span>
+      </button>
+      <button class="nav-btn" disabled>
+        <span class="nav-icon">🎨</span>
+        <span>Скины</span>
+      </button>
+      <button
+        class={`nav-btn ${screen === 'main' ? 'active' : ''}`}
+        onClick={() => navTo('main')}
+      >
+        <span class="nav-icon">🎮</span>
+        <span>Играть</span>
+      </button>
+      <button
+        class={`nav-btn ${screen === 'journal' ? 'active' : ''}`}
+        onClick={() => navTo('journal')}
+      >
+        <span class="nav-icon">📖</span>
+        <span>Журнал</span>
+      </button>
+      <button
+        class={`nav-btn ${screen === 'collection' ? 'active' : ''}`}
+        onClick={() => navTo('collection')}
+      >
+        <span class="nav-icon">🏆</span>
+        <span>Коллекция</span>
+      </button>
+    </div>
+  )
+}
+
 /**
  * Главный компонент ScreenManager
  */
@@ -341,14 +425,17 @@ export function ScreenManager() {
     return null;
   }
 
+  const showNav = !BATTLE_SCREENS.has(screen)
+
   return (
     <div class="screen-manager">
       <div class="screen-container safe-area-top safe-area-bottom">
         <div class="screen-content">
           {config.component()}
         </div>
+        {showNav && <BottomNav screen={screen} />}
       </div>
-      
+
       {modalConfig && (
         <Modal config={modalConfig} onClose={closeModal} />
       )}

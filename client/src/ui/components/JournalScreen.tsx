@@ -227,10 +227,11 @@ function getEntryText(entry: JournalEntry): string {
 
 /** Форматирование массы */
 function formatWeight(grams: number): string {
-  if (Math.abs(grams) >= 1000) {
-    return `${(grams / 1000).toFixed(1)} кг`
+  const g = Math.round(grams)
+  if (Math.abs(g) >= 1000) {
+    return `${(g / 1000).toFixed(1)} кг`
   }
-  return `${grams} г`
+  return `${g} г`
 }
 
 /** Форматирование времени */

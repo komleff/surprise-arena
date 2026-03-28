@@ -97,8 +97,8 @@ export class HuntMatchmaker {
     candidates.sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))
 
     // Проход 1: узкий диапазон (±30%), та же лига
-    // Исключаем цели с минимальной массой — победа не даст награды
-    const minTargetWeight = runtimeConfig.leagues.minWeight + 1
+    // Минимальная масса цели — 150г (как для ботов), чтобы победа давала осмысленную награду
+    const minTargetWeight = Math.max(runtimeConfig.leagues.minWeight + 1, 150)
     const narrowMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.narrowRange))
     const narrowMax = weight * (1 + MATCH_CONFIG.narrowRange)
 
@@ -177,9 +177,8 @@ export class HuntMatchmaker {
     league: League,
   ): Promise<MatchTarget | null> {
     const pool = getPostgresPool()
-    // Минимальная масса цели > minWeight, чтобы победа давала массу
-    // При mass=minWeight: loss = min(mass*0.35, mass-minWeight) = 0 → бесполезный бой
-    const minTargetWeight = runtimeConfig.leagues.minWeight + 1
+    // Минимальная масса цели — 150г (как для ботов и онлайн-пула)
+    const minTargetWeight = Math.max(runtimeConfig.leagues.minWeight + 1, 150)
     const wideMin = Math.max(minTargetWeight, Math.round(weight * (1 - MATCH_CONFIG.wideRange)))
     const wideMax = Math.round(weight * (1 + MATCH_CONFIG.wideRange))
 

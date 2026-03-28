@@ -175,10 +175,11 @@ const styles = `
 
 /** Форматирование массы: граммы → "X,X кг" или "X г" */
 function formatWeight(grams: number): string {
-  if (grams >= 1000) {
-    return `${(grams / 1000).toFixed(1)} кг`
+  const g = Math.round(grams)
+  if (g >= 1000) {
+    return `${(g / 1000).toFixed(1)} кг`
   }
-  return `${grams} г`
+  return `${g} г`
 }
 
 /** Значок лиги */

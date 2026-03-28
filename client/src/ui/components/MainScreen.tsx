@@ -1,7 +1,7 @@
 // Главный экран — Арена Сюрпризов (TZ-Screens 3.2)
 // Отображает профиль, билеты, осколки, виджет лиги, кнопки действий
 
-import { useEffect, useRef, useCallback } from 'preact/hooks'
+import { useEffect, useRef, useCallback, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { League } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
@@ -11,8 +11,6 @@ import {
   errorMessage,
   authToken,
   pushScreen,
-  navigateTo,
-  currentScreen,
 } from '../signals/gameState'
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
@@ -283,10 +281,11 @@ const styles = `
 
 /** Форматирование массы: граммы → "X,X кг" или "X г" */
 function formatWeight(grams: number): string {
-  if (grams >= 1000) {
-    return `${(grams / 1000).toFixed(1)} кг`
+  const g = Math.round(grams)
+  if (g >= 1000) {
+    return `${(g / 1000).toFixed(1)} кг`
   }
-  return `${grams} г`
+  return `${g} г`
 }
 
 // ---------------------------------------------------------------------------
@@ -300,6 +299,7 @@ let refreshing = false
 
 export function MainScreen() {
   const timerRef = useRef<number>(0)
+  const [comebackTimeLeft, setComebackTimeLeft] = useState('')
 
   // Инжектируем стили
   useEffect(() => {
@@ -333,6 +333,21 @@ export function MainScreen() {
       const mins = Math.floor(diff / 60_000)
       const secs = Math.floor((diff % 60_000) / 1000)
       regenCountdown.value = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+
+      // Обратный отсчёт comeback-баффа
+      const cb = profileData.value?.comeback
+      if (cb?.active && cb.expiresAt) {
+        const cbDiff = new Date(cb.expiresAt).getTime() - Date.now()
+        if (cbDiff > 0) {
+          const cbMins = Math.floor(cbDiff / 60_000)
+          const cbSecs = Math.floor((cbDiff % 60_000) / 1000)
+          setComebackTimeLeft(`${cbMins}:${String(cbSecs).padStart(2, '0')}`)
+        } else {
+          setComebackTimeLeft('')
+        }
+      } else {
+        setComebackTimeLeft('')
+      }
     }, 1000)
     return () => window.clearInterval(timerRef.current)
   }, [])
@@ -358,17 +373,11 @@ export function MainScreen() {
     pushScreen('leaderboard')
   }, [])
 
-  // Навигация нижней панели
-  const handleNavShop = useCallback(() => pushScreen('shop'), [])
-  const handleNavPlay = useCallback(() => navigateTo('main'), [])
-  const handleNavJournal = useCallback(() => pushScreen('journal'), [])
-  const handleNavCollection = useCallback(() => pushScreen('collection'), [])
   const handleProfileClick = useCallback(() => pushScreen('profile'), [])
 
   const data = profileData.value
   const loading = isLoading.value
   const error = errorMessage.value
-  const screen = currentScreen.value
 
   // Состояние загрузки
   if (!data) {
@@ -459,10 +468,11 @@ export function MainScreen() {
           )}
         </div>
 
-        {/* Бафф усиления */}
+        {/* Бафф усиления с таймером обратного отсчёта */}
         {comeback && comeback.active && (
           <div class="comeback-banner">
-            🔥 x{comeback.multiplier ?? 2} ещё {comeback.winsLeft ?? 0} побед
+            🔥 ×{comeback.multiplier ?? 2} ещё {comeback.winsLeft ?? 0} побед
+            {comebackTimeLeft && ` · ${comebackTimeLeft}`}
           </div>
         )}
 
@@ -486,41 +496,22 @@ export function MainScreen() {
 
           <button
             class="btn btn-raid"
-            disabled={!canAct || loading || profile.weight < 300}
             onClick={handleRaid}
           >
-            ⚔ Рейд
-            <span class="btn-cost">по рангу</span>
+            🏆 Рейтинг
+          </button>
+
+          <button
+            class="btn"
+            disabled
+            style={{ opacity: 0.4, cursor: 'not-allowed' }}
+          >
+            🎖 Боевой пропуск
           </button>
         </div>
       </div>
 
-      {/* Нижняя навигация */}
-      <div class="bottom-nav">
-        <button class="nav-btn" onClick={handleNavShop}>
-          <span class="nav-icon">🛒</span>
-          <span>Магазин</span>
-        </button>
-        <button class="nav-btn" disabled>
-          <span class="nav-icon">🎨</span>
-          <span>Скины</span>
-        </button>
-        <button
-          class={`nav-btn ${screen === 'main' ? 'active' : ''}`}
-          onClick={handleNavPlay}
-        >
-          <span class="nav-icon">🎮</span>
-          <span>Играть</span>
-        </button>
-        <button class="nav-btn" onClick={handleNavJournal}>
-          <span class="nav-icon">📖</span>
-          <span>Журнал</span>
-        </button>
-        <button class="nav-btn" onClick={handleNavCollection}>
-          <span class="nav-icon">🏆</span>
-          <span>Коллекция</span>
-        </button>
-      </div>
+      {/* Нижняя навигация вынесена в ScreenManager (euu) */}
 
       {/* Dev-панель (только Standalone) */}
       {__PLATFORM__ === 'standalone' && (
