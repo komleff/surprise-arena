@@ -85,7 +85,7 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
         }
       : null
 
-    // Ежечасный приз — заглушка (HourlyPrizeService ещё не реализован)
+    // Ежечасный приз — базовая информация для клиента
     const hourlyPrize = {
       nextAt: new Date(
         Date.now() + 60 * 60 * 1000,
