@@ -325,13 +325,6 @@ export function CollectionScreen() {
         <div class="collection-empty">Загрузка коллекции...</div>
       )}
 
-      {/* Пустая коллекция (после загрузки) */}
-      {!loading.value && items.length === 0 && (
-        <div class="collection-empty">
-          У вас пока нет фигурок. Участвуйте в боях в Лиге сюрпризов!
-        </div>
-      )}
-
       {/* Сетка фигурок */}
       <div class="collection-grid">
         {items.map((item) => (
