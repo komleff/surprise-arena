@@ -29,18 +29,21 @@
 - [x] F-14: shield confirm + removal
 - [x] F-16: HourlyPrize UTC alignment
 
-## Release v0.1 (PR #18)
+## Release v0.1 (PR #18) — 6 коммитов, 3 раунда ревью
 
 - [x] Deploy infrastructure (PM2, nginx, deploy.sh, provision.sh)
 - [x] .env.example
-- [x] WS URL через nginx /ws/ proxy
+- [x] WS URL через nginx /ws/ proxy (trailing slash fix)
 - [x] CORS_ORIGIN env var
 - [x] Unified dotenv paths (process.cwd())
 - [x] dotenv в migrate.ts
 - [x] disconnect() перед connect() — stale room lock fix
 - [x] Comeback x2 hint на кнопке атаки
 - [x] Colyseus inline в production (общий кэш, без Redis)
-- [x] ENABLE_DEV_API env var для тестовых эндпоинтов
+- [x] ENABLE_DEV_API=open для тестовых эндпоинтов (X-Dev-Key guard для релиза)
+- [x] seed-leaderboard authMiddleware
+- [x] package.json start path fix
+- [x] migrations copy вне --skip-build
 - [x] 900 seed-игроков
 
 ## Открытые issues (17)
