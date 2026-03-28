@@ -22,7 +22,11 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true)
-      // Разрешаем localhost для разработки
+      // В dev-режиме разрешаем все origin (локальная сеть, localhost, IP)
+      if (process.env.NODE_ENV !== 'production') {
+        return callback(null, true)
+      }
+      // Production: разрешаем только localhost
       try {
         const url = new URL(origin)
         if (
@@ -34,7 +38,6 @@ app.use(
       } catch {
         // Невалидный URL
       }
-      // Запрещаем кросс-сайтовые credentialed запросы с неизвестных доменов
       callback(new Error('CORS: origin not allowed'), false)
     },
     credentials: true,
