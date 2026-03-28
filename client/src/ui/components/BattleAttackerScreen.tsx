@@ -2,7 +2,7 @@
 // Выбор между атакой и побегом с таймером обратного отсчёта
 
 import { useEffect, useState, useCallback } from 'preact/hooks'
-import { Action, calcLoss, calcGain, calcFleeTax } from '@surprise-arena/shared'
+import { Action, League, calcLoss, calcGain, calcFleeTax, calcDefendHold } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
 import { pushScreen, profileData } from '../signals/gameState'
 import {
@@ -239,9 +239,15 @@ export function BattleAttackerScreen() {
 
   // Предварительный расчёт (подсказки из shared-формул, не авторитетные)
   const myWeight = profileData.value?.profile?.weight ?? 0
-  const estimatedGain = target
-    ? calcGain(calcLoss(target.weight, 0.35, 100), 0.90)
+  // Для целей в Лиге сюрпризов используем calcDefendHold (учитывает порог выхода из лиги)
+  // TODO: exitThreshold=300 захардкожен, вынести в конфиг
+  const estimatedLoss = target
+    ? target.league === League.Surprise
+      ? calcDefendHold(target.weight, 300, 0.35, 100)
+      : calcLoss(target.weight, 0.35, 100)
     : 0
+  const estimatedGain = calcGain(estimatedLoss, 0.90)
+  const gainIsZero = target != null && estimatedGain === 0
   const fleeTax = calcFleeTax(myWeight, 0.05, 100)
 
   return (
@@ -284,7 +290,10 @@ export function BattleAttackerScreen() {
           onClick={handleAttack}
         >
           ⚔ АТАКОВАТЬ
-          <span class="battle-btn-hint">Награда за победу: +{formatWeight(estimatedGain)}</span>
+          <span class="battle-btn-hint">
+            Награда за победу: +{formatWeight(estimatedGain)}
+            {gainIsZero && ' (Цель на пороге лиги)'}
+          </span>
         </button>
 
         <button

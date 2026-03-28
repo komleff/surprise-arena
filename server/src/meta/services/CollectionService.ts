@@ -87,12 +87,16 @@ export class CollectionService {
 
   /** Маппинг строки БД → CollectionItem */
   private mapRow(row: Record<string, unknown>): CollectionItem {
+    // Безопасный парсинг даты — obtained_at может быть null или невалидной
+    const obtainedAt = row.obtained_at
+      ? new Date(row.obtained_at as string).toISOString()
+      : new Date().toISOString()
     return {
       id: row.id as string,
       figurineId: row.figurine_id as string,
       rarity: row.rarity as Rarity,
       isDuplicate: row.is_duplicate as boolean,
-      obtainedAt: new Date(row.obtained_at as string).toISOString(),
+      obtainedAt,
     }
   }
 }

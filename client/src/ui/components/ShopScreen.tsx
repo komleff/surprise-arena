@@ -222,7 +222,10 @@ export function ShopScreen() {
     catalogLoading.value = true
     metaClient.getShopCatalog()
       .then((data) => { catalog.value = data })
-      .catch((err) => { console.error('[ShopScreen] Ошибка загрузки каталога:', err) })
+      .catch((err) => {
+        console.error('[ShopScreen] Ошибка загрузки каталога:', err)
+        errorMessage.value = 'Ошибка загрузки магазина. Попробуйте позже.'
+      })
       .finally(() => { catalogLoading.value = false })
   }, [])
 
