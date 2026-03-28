@@ -7,6 +7,7 @@ import { injectStyles } from '../utils/injectStyles'
 import { navigateTo, profileData } from '../signals/gameState'
 import { duelResult, disconnect } from '../../services/DuelClient'
 import { metaClient } from '../../api/metaClient'
+import { RARITY_EMOJI, RARITY_COLORS, getFigurineName } from '../utils/figurines'
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -310,9 +311,16 @@ export function BattleResultScreen() {
 
           {/* Карточка фигурки */}
           {result.figurine && (
-            <div class="result-figurine">
-              <div class="figurine-title">Новая фигурка!</div>
-              <div class="figurine-rarity">{result.figurine.rarity}</div>
+            <div
+              class="result-figurine"
+              style={{ borderColor: RARITY_COLORS[result.figurine.rarity] ?? '#f59e0b' }}
+            >
+              <div class="figurine-title">
+                {RARITY_EMOJI[result.figurine.rarity] ?? '⭐'} Новая фигурка!
+              </div>
+              <div class="figurine-rarity" style={{ color: RARITY_COLORS[result.figurine.rarity] ?? '#f59e0b' }}>
+                {getFigurineName(result.figurine.figurineId)}
+              </div>
             </div>
           )}
 
@@ -349,9 +357,16 @@ export function BattleResultScreen() {
 
       {/* Карточка фигурки при разбивании ПРОТИВНИКА */}
       {result.isBreak && !myBreak && result.figurine && (
-        <div class="result-figurine">
-          <div class="figurine-title">Противник потерял яйцо!</div>
-          <div class="figurine-rarity">{result.figurine.rarity}</div>
+        <div
+          class="result-figurine"
+          style={{ borderColor: RARITY_COLORS[result.figurine.rarity] ?? '#f59e0b' }}
+        >
+          <div class="figurine-title">
+            {RARITY_EMOJI[result.figurine.rarity] ?? '⭐'} Противник потерял яйцо!
+          </div>
+          <div class="figurine-rarity" style={{ color: RARITY_COLORS[result.figurine.rarity] ?? '#f59e0b' }}>
+            {getFigurineName(result.figurine.figurineId)}
+          </div>
         </div>
       )}
 
