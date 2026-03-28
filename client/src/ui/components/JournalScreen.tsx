@@ -215,8 +215,16 @@ function getEntryText(entry: JournalEntry): string {
       if (delta < 0) return `Поражение от ${opponent}`
       return `Бой с ${opponent} (без изменения массы)`
     }
-    case JournalEntryType.HourlyPrize:
+    case JournalEntryType.HourlyPrize: {
+      const prizeType = entry.meta?.prizeType as string | undefined
+      const amount = entry.meta?.amount as number | undefined
+      if (prizeType && amount != null) {
+        if (prizeType === 'shards') return `Ежечасный приз: 💎 ${amount} осколков`
+        if (prizeType === 'premium') return `Ежечасный приз: ⭐ ${amount} мин. премиума`
+        return `Ежечасный приз: ${amount} ${prizeType}`
+      }
       return 'Ежечасный приз'
+    }
     case JournalEntryType.LeaderboardDropout:
       return 'Исключение из рейтинга'
     case JournalEntryType.System:
@@ -360,14 +368,18 @@ export function JournalScreen() {
               </div>
             )}
 
-            {/* Кнопка ответного рейда */}
-            {entry.canRevenge && (
+            {/* Кнопка «Отомстить» — для проигранных боёв с известным противником */}
+            {(entry.canRevenge || (
+              entry.entryType === JournalEntryType.BattleResult
+              && (entry.weightDelta ?? 0) < 0
+              && entry.opponentId
+            )) && (
               <button
                 class="journal-revenge-btn"
                 disabled={loading}
                 onClick={() => handleRevenge(entry.id)}
               >
-                ⚔ Ответный рейд
+                ⚔ Отомстить
               </button>
             )}
           </div>
