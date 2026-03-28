@@ -73,6 +73,15 @@ export class DuelSettlementService {
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
       const oldLeader = await this.getTopPlayer(client)
 
+      // Шаг 1.6: определяем редкость фигурки ДО обновления массы (пока игрок ещё в Surprise)
+      if (outcome.isBreak && outcome.breakSide) {
+        const brokenId = outcome.breakSide === 'attacker' ? input.attackerId : input.defenderId
+        if (brokenId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
+          const position = await this.getPlayerPosition(client, brokenId)
+          figurineRarity = this.getRarityByPosition(position)
+        }
+      }
+
       // Шаг 2: обновить массу нападающего (округление — weight INTEGER в БД)
       const attackerNewWeight = Math.round(input.attackerWeight + outcome.attackerWeightDelta)
       const clampedAttackerWeight = Math.max(attackerNewWeight, config.minWeight)
@@ -129,10 +138,8 @@ export class DuelSettlementService {
 
         // Для ботов-защитников пропускаем
         if (brokenPlayerId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
-          // Определяем редкость фигурки по позиции в рейтинге (GDD 9.4)
-          const position = await this.getPlayerPosition(client, brokenPlayerId)
-          const rarity = this.getRarityByPosition(position)
-          figurineRarity = rarity
+          // Редкость уже определена в шаге 1.6 (до updateWeight)
+          const rarity = figurineRarity ?? 'common'
           const designNum = Math.floor(Math.random() * 4) + 1
           const figurineId = `${rarity}_${designNum}`
           await this.addFigurineToCollection(
