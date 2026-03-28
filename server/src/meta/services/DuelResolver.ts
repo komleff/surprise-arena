@@ -33,6 +33,9 @@ export interface DuelInput {
   defenderLeague: League
   isBotDefender: boolean
   mode: DuelMode
+  // Отображаемые имена участников (для журнала боёв)
+  attackerDisplayName: string
+  defenderDisplayName: string
   // Усиление после разбивания (comeback)
   attackerComebackActive: boolean
   defenderComebackActive: boolean

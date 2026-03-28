@@ -111,6 +111,7 @@ export class DuelSettlementService {
         input.attackerId,
         settlement.duelId,
         input.defenderId,
+        input.defenderDisplayName,
         outcome.attackerWeightDelta,
         outcome,
         config.battleLogMaxEntries,
@@ -122,6 +123,7 @@ export class DuelSettlementService {
           input.defenderId,
           settlement.duelId,
           input.attackerId,
+          input.attackerDisplayName,
           outcome.defenderWeightDelta,
           outcome,
           config.battleLogMaxEntries,
@@ -287,6 +289,7 @@ export class DuelSettlementService {
     profileId: string,
     duelId: string,
     opponentId: string | null,
+    opponentName: string,
     weightDelta: number,
     outcome: DuelOutcome,
     maxEntries: number,
@@ -294,13 +297,14 @@ export class DuelSettlementService {
     // Вставляем запись в журнал
     await client.query(
       `INSERT INTO surprise_battle_log
-         (profile_id, entry_type, duel_id, opponent_id, weight_delta, meta)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+         (profile_id, entry_type, duel_id, opponent_id, opponent_name, weight_delta, meta)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [
         profileId,
         JournalEntryType.BattleResult,
         duelId,
         opponentId,
+        opponentName,
         Math.round(weightDelta),
         JSON.stringify({
           outcomeType: outcome.outcomeType,

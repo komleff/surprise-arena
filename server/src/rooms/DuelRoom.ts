@@ -456,6 +456,9 @@ export class DuelRoom extends Room {
         defenderLeague: this.opts.defenderLeague,
         isBotDefender: this.opts.isBotDefender,
         mode: this.opts.mode,
+        // Отображаемые имена участников (для журнала боёв)
+        attackerDisplayName: this.opts.attackerDisplayName ?? 'Нападающий',
+        defenderDisplayName: this.opts.isBotDefender ? 'Бот' : (this.opts.defenderDisplayName ?? 'Защитник'),
         // Comeback-баффы из профилей (переданы через DuelCoordinator)
         attackerComebackActive: this.opts.attackerComebackActive ?? false,
         attackerComebackMultiplier: this.opts.attackerComebackMultiplier ?? 1,

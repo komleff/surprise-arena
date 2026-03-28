@@ -99,6 +99,8 @@ function buildDuelInput(overrides: Partial<DuelInput> = {}): DuelInput {
     defenderLeague: League.Growth,
     isBotDefender: false,
     mode: DuelMode.Hunt,
+    attackerDisplayName: 'Тест Атакующий',
+    defenderDisplayName: 'Тест Защитник',
     attackerComebackActive: false,
     defenderComebackActive: false,
     attackerComebackMultiplier: 1.0,
