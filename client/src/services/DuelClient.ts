@@ -63,14 +63,18 @@ let room: Room | null = null
  * Устанавливает обработчики всех серверных сообщений.
  */
 export async function connect(duelId: string, joinToken: string): Promise<void> {
+  // Закрываем предыдущую комнату если осталась (защита от двойного вызова)
+  disconnect()
   // Сброс предыдущего состояния
   resetSignals()
 
   // Определяем адрес Colyseus — протокол ws/wss в зависимости от страницы
-  // Colyseus WS на отдельном порту (2567 по умолчанию)
-  const colyseusPort = import.meta.env.VITE_COLYSEUS_PORT || '2567'
+  // В production WS проксируется через nginx /ws/, в dev — напрямую на порт 2567
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-  const wsUrl = `${protocol}://${window.location.hostname}:${colyseusPort}`
+  const wsUrl = import.meta.env.VITE_COLYSEUS_URL
+    || (import.meta.env.DEV
+      ? `${protocol}://${window.location.hostname}:${import.meta.env.VITE_COLYSEUS_PORT || '2567'}`
+      : `${protocol}://${window.location.host}/ws/`)
 
   client = new Client(wsUrl)
   // Создаём комнату с joinToken для верификации (FR-ebc)

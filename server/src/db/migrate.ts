@@ -1,5 +1,8 @@
+import dotenv from 'dotenv'
 import fs from 'fs'
 import path from 'path'
+// Загружаем .env.local из корня проекта (для автономного запуска node migrate.js)
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
 import { initializePostgres, closePostgres } from './pool'
 
 // Простой скрипт миграций: выполняет SQL-файлы из migrations/ по порядку.

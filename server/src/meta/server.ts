@@ -3,7 +3,8 @@
 
 import dotenv from 'dotenv'
 import path from 'path'
-dotenv.config({ path: path.resolve(__dirname, '../../.env.local') })
+// .env.local в корне проекта — process.cwd() одинаков для dev (tsx) и production (PM2 cwd)
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
 
 import express from 'express'
 import cors from 'cors'
@@ -26,7 +27,13 @@ app.use(
       if (process.env.NODE_ENV !== 'production') {
         return callback(null, true)
       }
-      // Production: разрешаем только localhost
+      // Production: разрешаем CORS_ORIGIN из env и localhost для внутренних запросов
+      const allowed = process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+        : []
+      if (allowed.includes(origin)) {
+        return callback(null, true)
+      }
       try {
         const url = new URL(origin)
         if (
@@ -84,13 +91,28 @@ app.get('/health', async (_req, res) => {
 app.use('/api/v1/surprise', surpriseRoutes)
 app.use('/api/v1/auth', authRoutes)
 
-// Dev-эндпоинты (только не-production) — читы для тестирования
-if (process.env.NODE_ENV !== 'production') {
+// Dev-эндпоинты — читы для тестирования (ENABLE_DEV_API=secret для production)
+// В production доступ ограничен: заголовок X-Dev-Key должен совпадать с ENABLE_DEV_API
+if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_API) {
   const { authMiddleware, AuthRequest } = require('./middleware/authMiddleware')
   const { ticketWalletService } = require('./services/TicketWalletService')
   const { shardWalletService } = require('./services/ShardWalletService')
   const { eggProfileService } = require('./services/EggProfileService')
   const { runtimeConfig: devRuntimeConfig } = require('../config/ConfigLoader')
+
+  // В production — если ENABLE_DEV_API содержит секрет (не 'open'), проверяем заголовок X-Dev-Key
+  // Значение 'open' = доступ без ограничений (для внутреннего тестирования)
+  const devKeyGuard = (req: any, res: any, next: any) => {
+    const devApiValue = process.env.ENABLE_DEV_API
+    if (process.env.NODE_ENV === 'production' && devApiValue && devApiValue !== 'open') {
+      const key = req.headers['x-dev-key']
+      if (key !== devApiValue) {
+        return res.status(403).json({ error: 'forbidden', message: 'Invalid dev key' })
+      }
+    }
+    next()
+  }
+  app.use('/api/v1/dev', devKeyGuard)
 
   app.post('/api/v1/dev/give-tickets', authMiddleware, async (req: any, res: any) => {
     const profileId = (req as any).profileId
@@ -125,7 +147,7 @@ if (process.env.NODE_ENV !== 'production') {
   })
 
   // Засеять рейтинг ботами с равномерным распределением массы
-  app.post('/api/v1/dev/seed-leaderboard', async (req: any, res: any) => {
+  app.post('/api/v1/dev/seed-leaderboard', authMiddleware, async (req: any, res: any) => {
     const { getPostgresPool } = require('../db/pool')
     const pool = getPostgresPool()
     const minW = req.body.minWeight || 120
@@ -228,8 +250,9 @@ async function start() {
       )
     })
 
-    // В dev-режиме запускаем Colyseus в том же процессе (общий кэш)
-    if (process.env.NODE_ENV !== 'production') {
+    // Запускаем Colyseus в том же процессе (общий in-memory кэш для DuelCoordinator)
+    // Отдельный MatchServer-процесс требует Redis — пока не реализован (Architecture 4.2)
+    {
       try {
         const http = require('http')
         const { Server } = require('colyseus')

@@ -6,7 +6,8 @@
 
 import dotenv from 'dotenv'
 import path from 'path'
-dotenv.config({ path: path.resolve(__dirname, '../../.env.local') })
+// .env.local в корне проекта — process.cwd() одинаков для dev (tsx) и production (PM2 cwd)
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
 
 import http from 'http'
 import { Server } from 'colyseus'
