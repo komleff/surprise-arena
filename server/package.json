@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/meta/server.ts",
     "build": "tsc",
-    "start": "node dist/meta/server.js",
+    "start": "node dist/server/src/meta/server.js",
     "db:migrate": "tsx src/db/migrate.ts",
     "test": "vitest run",
     "test:e2e": "cross-env DATABASE_URL=postgresql://surprise_test:test_password@localhost:5433/surprise_arena_test vitest run src/__tests__/"

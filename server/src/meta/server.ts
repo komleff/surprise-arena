@@ -91,13 +91,26 @@ app.get('/health', async (_req, res) => {
 app.use('/api/v1/surprise', surpriseRoutes)
 app.use('/api/v1/auth', authRoutes)
 
-// Dev-эндпоинты — читы для тестирования (ENABLE_DEV_API=1 для production)
-if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_API === '1') {
+// Dev-эндпоинты — читы для тестирования (ENABLE_DEV_API=secret для production)
+// В production доступ ограничен: заголовок X-Dev-Key должен совпадать с ENABLE_DEV_API
+if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_API) {
   const { authMiddleware, AuthRequest } = require('./middleware/authMiddleware')
   const { ticketWalletService } = require('./services/TicketWalletService')
   const { shardWalletService } = require('./services/ShardWalletService')
   const { eggProfileService } = require('./services/EggProfileService')
   const { runtimeConfig: devRuntimeConfig } = require('../config/ConfigLoader')
+
+  // В production — проверяем секретный ключ в заголовке
+  const devKeyGuard = (req: any, res: any, next: any) => {
+    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEV_API) {
+      const key = req.headers['x-dev-key']
+      if (key !== process.env.ENABLE_DEV_API) {
+        return res.status(403).json({ error: 'forbidden', message: 'Invalid dev key' })
+      }
+    }
+    next()
+  }
+  app.use('/api/v1/dev', devKeyGuard)
 
   app.post('/api/v1/dev/give-tickets', authMiddleware, async (req: any, res: any) => {
     const profileId = (req as any).profileId
