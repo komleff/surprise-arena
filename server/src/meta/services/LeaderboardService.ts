@@ -47,10 +47,11 @@ export class LeaderboardService {
     // Bulk-запрос per-pair cooldown для рейдов (fq0)
     const cooldownSet = new Set<string>()
     if (requesterId) {
+      const cdMinutes = runtimeConfig.raid.raidPairCooldownMinutes
       const { rows: cdRows } = await this.pool.query(
         `SELECT defender_id FROM surprise_raid_cooldowns
-         WHERE attacker_id = $1 AND last_raid_at > NOW() - INTERVAL '15 minutes'`,
-        [requesterId],
+         WHERE attacker_id = $1 AND last_raid_at > NOW() - INTERVAL '1 minute' * $2`,
+        [requesterId, cdMinutes],
       )
       for (const r of cdRows) {
         cooldownSet.add(r.defender_id as string)

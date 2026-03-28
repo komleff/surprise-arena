@@ -345,6 +345,7 @@ export function LeaderboardScreen() {
   const myEntry = entries.find((e) => e.isSelf ?? e.profileId === myId)
 
   // Слушатель scroll — определяем видимость строки игрока (ng3/cvx)
+  // window scroll (capture) ловит скролл всех контейнеров, listRef — guard для mount
   useEffect(() => {
     const container = listRef.current
     if (!container) return

@@ -154,7 +154,8 @@ const styles = `
 // Вспомогательные функции
 // ---------------------------------------------------------------------------
 
-/** Редкость фигурки по позиции в рейтинге (breakRarity из balance.json) */
+/** Редкость фигурки по позиции в рейтинге (breakRarity из balance.json)
+ * TODO: пороги захардкожены, вынести в bootstrap balanceHints при ребалансе */
 function getRarityByPosition(position: number | null | undefined): Rarity | null {
   if (position == null || position <= 0) return null
   if (position === 1) return Rarity.Legendary
