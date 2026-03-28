@@ -7,10 +7,11 @@
 | Дата | Задача | PR |
 |------|--------|----|
 | 2026-03-27 | Инициализация + документация + пайплайн | PR #1, #2 |
-| 2026-03-27 | Sprint 1: полная реализация MVP (Phase 0–6, 6 раундов ревью, 35 фиксов) | PR #3 |
-| 2026-03-27 | Sprint 2: интеграция, верификация, CI/CD, E2E (7+ раундов ревью, 80+ фиксов) | PR #4 |
-| 2026-03-28 | Sprint 2: playtesting bugfixes + dev tools | PR #5 |
-| 2026-03-28 | Sprint 3: 20 issues — rounding, security, UX, matchmaking, shop (3 раунда ревью, 12 фиксов) | PR #6 |
+| 2026-03-27 | Sprint 1: полная реализация MVP | PR #3 |
+| 2026-03-27 | Sprint 2: интеграция, верификация, CI/CD, E2E | PR #4 |
+| 2026-03-28 | Sprint 2: playtesting bugfixes | PR #5 |
+| 2026-03-28 | Sprint 3: 20 issues — rounding, security, UX, matchmaking | PR #6 |
+| 2026-03-28 | Sprint 3.1: hotfix deadlock, rigged matchmaking, figurines | PR #7 |
 
 ## Метрики (суммарно)
 
@@ -19,31 +20,14 @@
 | Серверных модулей | 26+ |
 | Клиентских компонентов | 18 |
 | Тестов | 73 (37 shared + 36 server) |
-| Раундов ревью | 17+ |
-| Исправлений по ревью | 92+ |
-| Playtesting багов закрыто | 6 |
-| Клиентский бандл | 190 kB (51 kB gzip) |
-| PRs | 6 (5 merged + 1 pending) |
-| Beads closed | 35 |
-
-## Sprint 3 — детализация (PR #6)
-
-| Фаза | Issues | Ключевые изменения |
-|------|--------|--------------------|
-| 1. Фундамент | 7/7 | Округление, comeback pipeline, контракты, ESM |
-| 2. Security | 3/3 | Per-participant joinToken, defender lock, minTargetWeight |
-| 3. Client UX | 7/7 | Auto-defend 2-3с, боты 67/33, BottomNav, revenge в журнале |
-| 4. Анимации | 0/1 | Ждём ассеты от Тенгиза |
-| 5. Стабилизация | 3/3 | Магазин, zero-reward, pool recovery |
-
-## Beads — открытые (7)
-
-| P | Задач | Примеры |
-|---|-------|---------|
-| P2 | 7 | Анимации, rate limiting, logger, seat reservation, timezone, auth name, test stub |
+| Раундов ревью | 20+ |
+| PRs | 7 (6 merged + 1 pending) |
+| Beads closed | 40 |
+| Beads open | 8 |
+| Beads deferred | 6 |
 
 ## Ключевые даты
 
-- 29.03.2026 — Тенгиз обещал ассеты анимаций (fallback 03.04)
+- 29.03.2026 — ассеты анимаций от Тенгиза (обещал)
 - 05.04.2026 — build lock
 - 12.04.2026 — релиз на Яндекс Игры + VK
