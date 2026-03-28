@@ -185,10 +185,20 @@ export class DuelCoordinator {
    * Снять блокировку активного боя (вызывается при завершении боя).
    * Используется DuelRoom или DuelSettlementService после применения результата.
    */
-  static clearActiveDuel(profileId: string, defenderId?: string | null): void {
-    cache.delete(activeDuelKey(profileId))
-    if (defenderId) {
-      cache.delete(activeDuelKey(defenderId))
+  static clearActiveDuel(profileId: string, defenderId?: string | null, duelId?: string): void {
+    // Проверяем duelId чтобы не снять lock нового боя при onDispose старой комнаты
+    if (duelId) {
+      if (cache.get(activeDuelKey(profileId)) === duelId) {
+        cache.delete(activeDuelKey(profileId))
+      }
+      if (defenderId && cache.get(activeDuelKey(defenderId)) === duelId) {
+        cache.delete(activeDuelKey(defenderId))
+      }
+    } else {
+      cache.delete(activeDuelKey(profileId))
+      if (defenderId) {
+        cache.delete(activeDuelKey(defenderId))
+      }
     }
   }
 

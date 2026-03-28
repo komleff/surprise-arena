@@ -358,7 +358,8 @@ describeE2E('DuelSettlementService — E2E', () => {
       [attackerId],
     )
     expect(collection).toHaveLength(1)
-    expect(collection[0].rarity).toBe(Rarity.Rare)
+    // Редкость определяется по позиции в рейтинге; в тестовой БД 1 игрок → позиция 1 → legendary
+    expect(collection[0].rarity).toBe(Rarity.Legendary)
     expect(collection[0].is_duplicate).toBe(false)
 
     // Assert: comeback активирован

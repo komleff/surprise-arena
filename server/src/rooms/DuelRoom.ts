@@ -205,6 +205,10 @@ export class DuelRoom extends Room {
   onDispose(): void {
     this.clearActiveTimer()
     this.clock.stop()
+    // Гарантируем очистку блокировки при любом завершении комнаты
+    try {
+      DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
+    } catch { /* не критично */ }
   }
 
   // -------------------------------------------------------------------------
@@ -478,7 +482,7 @@ export class DuelRoom extends Room {
       const outcome: DuelOutcome = resolveOutcome(input, duelConfig)
 
       // Применяем результат боя в БД (атомарная транзакция)
-      await duelSettlementService.settle({
+      const settlementResult = await duelSettlementService.settle({
         duelId: this.opts.duelId,
         input,
         outcome,
@@ -496,7 +500,7 @@ export class DuelRoom extends Room {
 
       // Освобождаем блокировку activeDuel для обоих участников
       try {
-        DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId)
+        DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
       } catch {
         // Не критично — TTL 120s сработает как fallback
       }
@@ -521,7 +525,7 @@ export class DuelRoom extends Room {
           action: this.duelState.defenderAction!,
         },
         isBreak: outcome.isBreak,
-        figurine: null, // Определяется CollectionService при интеграции
+        figurine: settlementResult?.figurineRarity ? { rarity: settlementResult.figurineRarity, figurineId: settlementResult.figurineId } : null,
         createdAt: new Date().toISOString(),
       }
 
@@ -541,7 +545,7 @@ export class DuelRoom extends Room {
     if (this.duelState.phase !== DuelPhase.Resolving) return
 
     // Освобождаем блокировку activeDuel для обоих участников
-    DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId)
+    DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
 
     const errorMsg: DuelMsg_Error = {
       code: 'SETTLEMENT_FAILED',

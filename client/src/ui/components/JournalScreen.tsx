@@ -213,7 +213,7 @@ function getEntryText(entry: JournalEntry): string {
       const delta = entry.weightDelta ?? 0
       if (delta > 0) return `Победа против ${opponent}`
       if (delta < 0) return `Поражение от ${opponent}`
-      return `Защита от ${opponent}`
+      return `Бой с ${opponent} (без изменения массы)`
     }
     case JournalEntryType.HourlyPrize:
       return 'Ежечасный приз'

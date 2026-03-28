@@ -22,7 +22,11 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true)
-      // Разрешаем localhost для разработки
+      // В dev-режиме разрешаем все origin (локальная сеть, localhost, IP)
+      if (process.env.NODE_ENV !== 'production') {
+        return callback(null, true)
+      }
+      // Production: разрешаем только localhost
       try {
         const url = new URL(origin)
         if (
@@ -34,7 +38,6 @@ app.use(
       } catch {
         // Невалидный URL
       }
-      // Запрещаем кросс-сайтовые credentialed запросы с неизвестных доменов
       callback(new Error('CORS: origin not allowed'), false)
     },
     credentials: true,
@@ -171,6 +174,28 @@ async function start() {
         `[MetaServer] Среда: ${process.env.NODE_ENV || 'development'}`,
       )
     })
+
+    // В dev-режиме запускаем Colyseus в том же процессе (общий кэш)
+    if (process.env.NODE_ENV !== 'production') {
+      try {
+        const http = require('http')
+        const { Server } = require('colyseus')
+        const { WebSocketTransport } = require('@colyseus/ws-transport')
+        const { DuelRoom } = require('../rooms/DuelRoom')
+        const matchPort = Number(process.env.MATCH_PORT || 2567)
+        const httpServer = http.createServer()
+        const gameServer = new Server({
+          transport: new WebSocketTransport({ server: httpServer }),
+          gracefullyShutdown: false,
+        })
+        gameServer.define('duel', DuelRoom)
+        gameServer.listen(matchPort).then(() => {
+          console.log(`[MatchServer] Слушает ws://0.0.0.0:${matchPort} (dev, общий кэш)`)
+        })
+      } catch (err) {
+        console.error('[MatchServer] Не удалось запустить Colyseus:', err)
+      }
+    }
   } catch (error) {
     console.error('[MetaServer] Ошибка запуска:', error)
     process.exit(1)

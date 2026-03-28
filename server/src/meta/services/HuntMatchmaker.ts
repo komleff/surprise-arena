@@ -6,6 +6,7 @@ import { League } from '@surprise-arena/shared'
 import { randomUUID } from 'crypto'
 import { getPostgresPool } from '../../db/pool'
 import { runtimeConfig } from '../../config/ConfigLoader'
+import { DuelCoordinator } from './DuelCoordinator'
 
 /** Конфигурация подбора (из balance.json → hunt) */
 const MATCH_CONFIG = {
@@ -93,8 +94,11 @@ export class HuntMatchmaker {
       }
     }
 
+    // Исключаем игроков, которые уже в активном бою
+    const available = candidates.filter(c => !DuelCoordinator.isInDuel(c.id))
+
     // Сортируем по близости массы к нападающему
-    candidates.sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))
+    available.sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))
 
     // Проход 1: узкий диапазон (±30%), та же лига
     // Минимальная масса цели — чтобы победа давала осмысленную награду (balance.json hunt.minTargetWeight)
@@ -102,7 +106,7 @@ export class HuntMatchmaker {
     const narrowMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.narrowRange))
     const narrowMax = weight * (1 + MATCH_CONFIG.narrowRange)
 
-    const narrowMatch = candidates.find(
+    const narrowMatch = available.find(
       (c) =>
         c.league === league &&
         c.weight >= narrowMin &&
@@ -126,7 +130,7 @@ export class HuntMatchmaker {
     const wideMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.wideRange))
     const wideMax = weight * (1 + MATCH_CONFIG.wideRange)
 
-    const wideMatch = candidates.find(
+    const wideMatch = available.find(
       (c) => c.weight >= wideMin && c.weight <= wideMax,
     )
 
@@ -146,7 +150,7 @@ export class HuntMatchmaker {
     // Проход 3: поиск оффлайн-игроков в БД (GDD 9.1 — можно атаковать оффлайн)
     try {
       const dbTarget = await this.findTargetFromDb(id, weight, league)
-      if (dbTarget) {
+      if (dbTarget && dbTarget.id && !DuelCoordinator.isInDuel(dbTarget.id)) {
         return { target: dbTarget, isBot: false }
       }
     } catch (err) {

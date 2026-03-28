@@ -10,6 +10,7 @@ import { getPostgresPool } from '../../db/pool'
 import { League, BattleOutcome, JournalEntryType, Rarity } from '@surprise-arena/shared'
 import type { DuelInput, DuelOutcome } from './DuelResolver'
 import { comebackBuffService } from './ComebackBuffService'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 // ---------------------------------------------------------------------------
 // Входные типы
@@ -52,7 +53,9 @@ export class DuelSettlementService {
    * Применить результат боя к БД в одной транзакции.
    * Идемпотентность: повторный вызов с тем же duelId пропускается (settled=true).
    */
-  async settle(settlement: SettlementInput): Promise<void> {
+  async settle(settlement: SettlementInput): Promise<{ figurineRarity: string | null; figurineId: string | null }> {
+    let figurineRarity: string | null = null
+    let figurineId: string | null = null
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
@@ -65,13 +68,21 @@ export class DuelSettlementService {
       const claimed = await this.claimDuelSession(client, settlement)
       if (!claimed) {
         await client.query('ROLLBACK')
-        return
+        return { figurineRarity: null, figurineId: null }
       }
 
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
       const oldLeader = await this.getTopPlayer(client)
 
-      // Шаг 2: обновить массу нападающего (округление — weight INTEGER в БД)
+      // Шаг 1.6: определяем редкость фигурки ДО обновления массы (пока игрок ещё в Surprise)
+      if (outcome.isBreak && outcome.breakSide) {
+        const brokenId = outcome.breakSide === 'attacker' ? input.attackerId : input.defenderId
+        if (brokenId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
+          const position = await this.getPlayerPosition(client, brokenId)
+          figurineRarity = this.getRarityByPosition(position)
+        }
+      }
+
       const attackerNewWeight = Math.round(input.attackerWeight + outcome.attackerWeightDelta)
       const clampedAttackerWeight = Math.max(attackerNewWeight, config.minWeight)
       const attackerNewLeague = this.calcLeague(
@@ -81,9 +92,8 @@ export class DuelSettlementService {
       )
       await this.updateWeight(client, input.attackerId, clampedAttackerWeight, attackerNewLeague)
 
-      // Шаг 3: обновить массу защитника (пропускаем для ботов)
       let defenderNewLeague = input.defenderLeague
-      if (!input.isBotDefender && input.defenderId) {
+      if (!input.isBotDefender && input.defenderId && !outcome.isRigged) {
         const defenderNewWeight = Math.round(input.defenderWeight + outcome.defenderWeightDelta)
         const clampedDefenderWeight = Math.max(defenderNewWeight, config.minWeight)
         defenderNewLeague = this.calcLeague(
@@ -96,7 +106,6 @@ export class DuelSettlementService {
 
       // Шаг 4: лиговые переходы уже рассчитаны при updateWeight (шаги 2–3)
 
-      // Шаг 5: записать журнал для обеих сторон
       await this.writeBattleLog(
         client,
         input.attackerId,
@@ -107,7 +116,7 @@ export class DuelSettlementService {
         config.battleLogMaxEntries,
       )
 
-      if (!input.isBotDefender && input.defenderId) {
+      if (!input.isBotDefender && input.defenderId && !outcome.isRigged) {
         await this.writeBattleLog(
           client,
           input.defenderId,
@@ -119,7 +128,6 @@ export class DuelSettlementService {
         )
       }
 
-      // Шаг 6: разбивание — сброс массы, добавление фигурки в коллекцию
       if (outcome.isBreak && outcome.breakSide) {
         const brokenPlayerId = outcome.breakSide === 'attacker'
           ? input.attackerId
@@ -127,19 +135,17 @@ export class DuelSettlementService {
 
         // Для ботов-защитников пропускаем
         if (brokenPlayerId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
-          // Масса уже сброшена при updateWeight (дельта учитывает сброс до minWeight)
-          // Добавляем фигурку в коллекцию
-          if (outcome.figurineRarity) {
-            // Генерируем ID фигурки: rarity + случайный дизайн (1-4)
-            const designNum = Math.floor(Math.random() * 4) + 1
-            const figurineId = `${outcome.figurineRarity}_${designNum}`
-            await this.addFigurineToCollection(
-              client,
-              brokenPlayerId,
-              figurineId,
-              outcome.figurineRarity as Rarity,
-            )
-          }
+          // Редкость уже определена в шаге 1.6 (до updateWeight)
+          const rarity = figurineRarity ?? 'common'
+          const designNum = Math.floor(Math.random() * 4) + 1
+          const genFigurineId = `${rarity}_${designNum}`
+          figurineId = genFigurineId
+          await this.addFigurineToCollection(
+            client,
+            brokenPlayerId,
+            genFigurineId,
+            rarity as Rarity,
+          )
 
           // Шаг 7: активировать comeback для разбитого игрока
           await this.activateComeback(
@@ -152,8 +158,7 @@ export class DuelSettlementService {
         }
       }
 
-      // Шаг 8: щит лидера (FR-12) — щит выдаётся НОВОМУ лидеру после смены #1
-      // Сравниваем лидера ДО боя (oldLeader) с лидером ПОСЛЕ изменения масс
+      // Щит лидера (FR-12) — выдаётся НОВОМУ лидеру после смены #1
       {
         const newLeader = await this.getTopPlayer(client)
         // Щит только если лидер сменился (новый #1 != старый #1)
@@ -171,20 +176,25 @@ export class DuelSettlementService {
         await this.touchActivity(client, input.defenderId)
       }
 
-      // Шаг 10: декремент comeback-счётчика победителя (GDD 7.6)
-      // Внутри транзакции — атомарно с применением результата
+      // Шаг 10: COMMIT транзакции
+      await client.query('COMMIT')
+
+      // Шаг 11: декремент comeback-счётчика ПОСЛЕ коммита (отдельный connection)
+      // Не в транзакции — избегаем deadlock (applyWin использует pool.query)
       if (outcome.winnerSide !== 'none') {
         const winnerId = outcome.winnerSide === 'attacker'
           ? input.attackerId
           : input.defenderId
         if (winnerId) {
-          await comebackBuffService.applyWin(winnerId)
+          try {
+            await comebackBuffService.applyWin(winnerId)
+          } catch {
+            // Не критично — бафф истечёт по таймауту 30мин
+          }
         }
       }
 
-      // Шаг 11: сессия уже помечена settled=TRUE при INSERT в claimDuelSession
-
-      await client.query('COMMIT')
+      return { figurineRarity, figurineId }
     } catch (err) {
       await client.query('ROLLBACK')
       throw err
@@ -356,6 +366,33 @@ export class DuelSettlementService {
        WHERE id = $1`,
       [profileId, multiplier, fights, timeoutMinutes],
     )
+  }
+
+  /** Позиция игрока в рейтинге Лиги сюрпризов (для определения редкости фигурки) */
+  private async getPlayerPosition(client: PoolClient, profileId: string): Promise<number> {
+    const { rows } = await client.query(
+      `SELECT position FROM (
+         SELECT id, ROW_NUMBER() OVER (ORDER BY weight DESC) as position
+         FROM surprise_egg_profiles
+         WHERE league = 'surprise'
+       ) ranked WHERE id = $1`,
+      [profileId],
+    )
+    // Если игрок не в лиге сюрпризов (уже вылетел) — считаем последним
+    return rows.length > 0 ? Number(rows[0].position) : 999
+  }
+
+  /** Редкость фигурки по позиции (balance.json breakRarity → collection.rarityTiers) */
+  private getRarityByPosition(position: number): string {
+    const tiers = runtimeConfig.collection?.rarityPositionTiers
+    if (tiers) {
+      for (const tier of tiers) {
+        if (position <= tier.maxPosition) {
+          return tier.rarity
+        }
+      }
+    }
+    return 'common'
   }
 
   /** Получить текущего лидера по массе в Лиге сюрпризов */
