@@ -132,7 +132,7 @@ if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_API === '1')
   })
 
   // Засеять рейтинг ботами с равномерным распределением массы
-  app.post('/api/v1/dev/seed-leaderboard', async (req: any, res: any) => {
+  app.post('/api/v1/dev/seed-leaderboard', authMiddleware, async (req: any, res: any) => {
     const { getPostgresPool } = require('../db/pool')
     const pool = getPostgresPool()
     const minW = req.body.minWeight || 120
