@@ -27,9 +27,10 @@
 | Исходный код | 17 316 строк |
 | Тесты | 1 831 строка (73 теста) |
 | Документация | 8 285 строк |
-| Коммитов | 115 |
+| Коммитов | 118 |
 | PRs | 18 (17 merged, 1 pending) |
-| Раундов ревью | 30+ (Copilot + GPT-5.4 + Codex) |
+| Раундов ревью PR #18 | 3 (Claude Standard + Copilot + ChatGPT Critical) |
+| Раундов ревью всего | 33+ (Copilot + GPT-5.4 + Codex) |
 | Beads closed | 71 |
 | Beads open | 17 |
 | Seed-игроков | 900 |
