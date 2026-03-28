@@ -259,8 +259,7 @@ export function BattleAttackerScreen() {
             <div class="battle-participant">
               <div class="battle-participant-label">ВЫ</div>
               <div class="battle-participant-weight" style={{ color: '#60a5fa' }}>
-                {/* Масса игрока из profileData */}
-                ⚔
+                {formatWeight(myWeight)}
               </div>
             </div>
             <div class="battle-vs-text">VS</div>

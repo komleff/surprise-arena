@@ -205,6 +205,10 @@ export class DuelRoom extends Room {
   onDispose(): void {
     this.clearActiveTimer()
     this.clock.stop()
+    // Гарантируем очистку блокировки при любом завершении комнаты
+    try {
+      DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId)
+    } catch { /* не критично */ }
   }
 
   // -------------------------------------------------------------------------
@@ -478,7 +482,7 @@ export class DuelRoom extends Room {
       const outcome: DuelOutcome = resolveOutcome(input, duelConfig)
 
       // Применяем результат боя в БД (атомарная транзакция)
-      await duelSettlementService.settle({
+      const settlementResult = await duelSettlementService.settle({
         duelId: this.opts.duelId,
         input,
         outcome,
@@ -521,7 +525,7 @@ export class DuelRoom extends Room {
           action: this.duelState.defenderAction!,
         },
         isBreak: outcome.isBreak,
-        figurine: null, // Определяется CollectionService при интеграции
+        figurine: settlementResult?.figurineRarity ? { rarity: settlementResult.figurineRarity } : null,
         createdAt: new Date().toISOString(),
       }
 

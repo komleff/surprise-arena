@@ -10,6 +10,7 @@ import { getPostgresPool } from '../../db/pool'
 import { League, BattleOutcome, JournalEntryType, Rarity } from '@surprise-arena/shared'
 import type { DuelInput, DuelOutcome } from './DuelResolver'
 import { comebackBuffService } from './ComebackBuffService'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 // ---------------------------------------------------------------------------
 // Входные типы
@@ -52,7 +53,8 @@ export class DuelSettlementService {
    * Применить результат боя к БД в одной транзакции.
    * Идемпотентность: повторный вызов с тем же duelId пропускается (settled=true).
    */
-  async settle(settlement: SettlementInput): Promise<void> {
+  async settle(settlement: SettlementInput): Promise<{ figurineRarity: string | null }> {
+    let figurineRarity: string | null = null
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
@@ -65,7 +67,7 @@ export class DuelSettlementService {
       const claimed = await this.claimDuelSession(client, settlement)
       if (!claimed) {
         await client.query('ROLLBACK')
-        return
+        return { figurineRarity: null }
       }
 
       // Шаг 1.5: запоминаем текущего лидера ДО изменения масс (для щита лидера, FR-12)
@@ -127,19 +129,18 @@ export class DuelSettlementService {
 
         // Для ботов-защитников пропускаем
         if (brokenPlayerId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
-          // Масса уже сброшена при updateWeight (дельта учитывает сброс до minWeight)
-          // Добавляем фигурку в коллекцию
-          if (outcome.figurineRarity) {
-            // Генерируем ID фигурки: rarity + случайный дизайн (1-4)
-            const designNum = Math.floor(Math.random() * 4) + 1
-            const figurineId = `${outcome.figurineRarity}_${designNum}`
-            await this.addFigurineToCollection(
-              client,
-              brokenPlayerId,
-              figurineId,
-              outcome.figurineRarity as Rarity,
-            )
-          }
+          // Определяем редкость фигурки по позиции в рейтинге (GDD 9.4)
+          const position = await this.getPlayerPosition(client, brokenPlayerId)
+          const rarity = this.getRarityByPosition(position)
+          figurineRarity = rarity
+          const designNum = Math.floor(Math.random() * 4) + 1
+          const figurineId = `${rarity}_${designNum}`
+          await this.addFigurineToCollection(
+            client,
+            brokenPlayerId,
+            figurineId,
+            rarity as Rarity,
+          )
 
           // Шаг 7: активировать comeback для разбитого игрока
           await this.activateComeback(
@@ -185,6 +186,7 @@ export class DuelSettlementService {
       // Шаг 11: сессия уже помечена settled=TRUE при INSERT в claimDuelSession
 
       await client.query('COMMIT')
+      return { figurineRarity }
     } catch (err) {
       await client.query('ROLLBACK')
       throw err
@@ -356,6 +358,33 @@ export class DuelSettlementService {
        WHERE id = $1`,
       [profileId, multiplier, fights, timeoutMinutes],
     )
+  }
+
+  /** Позиция игрока в рейтинге Лиги сюрпризов (для определения редкости фигурки) */
+  private async getPlayerPosition(client: PoolClient, profileId: string): Promise<number> {
+    const { rows } = await client.query(
+      `SELECT position FROM (
+         SELECT id, ROW_NUMBER() OVER (ORDER BY weight DESC) as position
+         FROM surprise_egg_profiles
+         WHERE league = 'surprise'
+       ) ranked WHERE id = $1`,
+      [profileId],
+    )
+    // Если игрок не в лиге сюрпризов (уже вылетел) — считаем последним
+    return rows.length > 0 ? Number(rows[0].position) : 999
+  }
+
+  /** Редкость фигурки по позиции (balance.json breakRarity → collection.rarityTiers) */
+  private getRarityByPosition(position: number): string {
+    const tiers = runtimeConfig.collection?.rarityPositionTiers
+    if (tiers) {
+      for (const tier of tiers) {
+        if (position <= tier.maxPosition) {
+          return tier.rarity
+        }
+      }
+    }
+    return 'common'
   }
 
   /** Получить текущего лидера по массе в Лиге сюрпризов */
