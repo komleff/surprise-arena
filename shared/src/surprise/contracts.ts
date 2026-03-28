@@ -105,6 +105,12 @@ export interface LeaderboardEntry {
   league: League;
   /** Стоимость рейда на этого игрока (билеты) */
   raidCost: number;
+  /** В укрытии (hide_until > NOW()) — рейд недоступен */
+  isHidden?: boolean;
+  /** Под щитом лидера (shield_until > NOW()) — рейд недоступен */
+  isShielded?: boolean;
+  /** Это сам запрашивающий игрок */
+  isSelf?: boolean;
 }
 
 // ---------------------------------------------------------------------------
