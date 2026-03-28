@@ -21,3 +21,4 @@ client/public/assets/
 *.db
 .beads-credential-key
 .review-playtesting
+.claude/settings.local.json

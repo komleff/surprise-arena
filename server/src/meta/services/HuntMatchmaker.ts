@@ -150,7 +150,7 @@ export class HuntMatchmaker {
     // Проход 3: поиск оффлайн-игроков в БД (GDD 9.1 — можно атаковать оффлайн)
     try {
       const dbTarget = await this.findTargetFromDb(id, weight, league)
-      if (dbTarget) {
+      if (dbTarget && dbTarget.id && !DuelCoordinator.isInDuel(dbTarget.id)) {
         return { target: dbTarget, isBot: false }
       }
     } catch (err) {
