@@ -123,6 +123,59 @@ if (process.env.NODE_ENV !== 'production') {
     })
     res.json({ weight })
   })
+
+  // Засеять рейтинг ботами с равномерным распределением массы
+  app.post('/api/v1/dev/seed-leaderboard', async (req: any, res: any) => {
+    const { getPostgresPool } = require('../db/pool')
+    const pool = getPostgresPool()
+    const minW = req.body.minWeight || 120
+    const maxW = req.body.maxWeight || 1000
+    const count = req.body.count || 50
+    const threshold = devRuntimeConfig.leagues.surpriseEnterThreshold
+
+    // Русские имена для ботов
+    const names = [
+      'Курица', 'Пингвин', 'Страус', 'Фламинго', 'Попугай',
+      'Ворона', 'Синица', 'Сокол', 'Орёл', 'Колибри',
+      'Пеликан', 'Цапля', 'Журавль', 'Утка', 'Гусь',
+      'Индюк', 'Павлин', 'Снегирь', 'Дятел', 'Сова',
+    ]
+
+    const created = []
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      for (let i = 0; i < count; i++) {
+        const weight = Math.round(minW + (maxW - minW) * (i / (count - 1)))
+        const league = weight >= threshold ? 'surprise' : 'growth'
+        const name = `${names[i % names.length]}_${100 + i}`
+        const platformId = `seed_bot_${Date.now()}_${i}`
+
+        const { rows } = await client.query(
+          `INSERT INTO surprise_egg_profiles
+             (platform_id, platform_type, display_name, weight, league, last_active_at)
+           VALUES ($1, 'bot', $2, $3, $4, NOW())
+           RETURNING id`,
+          [platformId, name, weight, league],
+        )
+        const profileId = rows[0].id
+
+        // Кошельки
+        await client.query('INSERT INTO surprise_ticket_wallets (profile_id) VALUES ($1)', [profileId])
+        await client.query('INSERT INTO surprise_shard_wallets (profile_id) VALUES ($1)', [profileId])
+
+        created.push({ name, weight, league })
+      }
+      await client.query('COMMIT')
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
+    }
+
+    res.json({ seeded: created.length, range: `${minW}–${maxW}`, players: created })
+  })
 }
 
 // 404
