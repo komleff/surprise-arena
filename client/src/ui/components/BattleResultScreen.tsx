@@ -7,7 +7,7 @@ import { injectStyles } from '../utils/injectStyles'
 import { navigateTo, profileData } from '../signals/gameState'
 import { duelResult, disconnect } from '../../services/DuelClient'
 import { metaClient } from '../../api/metaClient'
-import { RARITY_EMOJI, RARITY_COLORS, getFigurineName } from './CollectionScreen'
+import { RARITY_EMOJI, RARITY_COLORS, getFigurineName } from '../utils/figurines'
 
 // ---------------------------------------------------------------------------
 // Стили
