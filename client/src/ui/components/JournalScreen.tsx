@@ -368,12 +368,8 @@ export function JournalScreen() {
               </div>
             )}
 
-            {/* Кнопка «Отомстить» — для проигранных боёв с известным противником */}
-            {(entry.canRevenge || (
-              entry.entryType === JournalEntryType.BattleResult
-              && (entry.weightDelta ?? 0) < 0
-              && entry.opponentId
-            )) && (
+            {/* Кнопка «Отомстить» — только для входящих проигранных боёв (серверный флаг) */}
+            {entry.canRevenge && (
               <button
                 class="journal-revenge-btn"
                 disabled={loading}

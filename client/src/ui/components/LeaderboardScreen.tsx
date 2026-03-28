@@ -441,7 +441,7 @@ export function LeaderboardScreen() {
                 <span class="leaderboard-shield-badge">Под щитом</span>
               )}
               {!isMe && !entry.isHidden && !entry.isShielded && entry.hasCooldown && (
-                <span class="leaderboard-cooldown-badge">⏳ Cooldown</span>
+                <span class="leaderboard-cooldown-badge">⏳ Перезарядка</span>
               )}
               {!isMe && !entry.isHidden && !entry.isShielded && !entry.hasCooldown && (
                 <button
