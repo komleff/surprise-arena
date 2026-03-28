@@ -83,6 +83,13 @@ export interface BootstrapResponse {
   unreadJournalCount: number;
   /** Ежечасный приз */
   hourlyPrize: BootstrapHourlyPrize;
+  /** Балансные параметры для клиентских подсказок */
+  balanceHints?: {
+    surpriseExitThreshold: number;
+    lossPct: number;
+    gainRatio: number;
+    minWeight: number;
+  };
 }
 
 // ---------------------------------------------------------------------------

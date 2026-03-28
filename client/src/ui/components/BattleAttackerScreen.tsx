@@ -239,16 +239,21 @@ export function BattleAttackerScreen() {
 
   // Предварительный расчёт (подсказки из shared-формул, не авторитетные)
   const myWeight = profileData.value?.profile?.weight ?? 0
+  const hints = profileData.value?.balanceHints
+  const lossPct = hints?.lossPct ?? 0.35
+  const gainRatio = hints?.gainRatio ?? 0.90
+  const minW = hints?.minWeight ?? 100
+  const exitThr = hints?.surpriseExitThreshold ?? 300
   // Для целей в Лиге сюрпризов используем calcDefendHold (учитывает порог выхода из лиги)
-  // TODO: exitThreshold=300 захардкожен, вынести в конфиг
   const estimatedLoss = target
     ? target.league === League.Surprise
-      ? calcDefendHold(target.weight, 300, 0.35, 100)
-      : calcLoss(target.weight, 0.35, 100)
+      ? calcDefendHold(target.weight, exitThr, lossPct, minW)
+      : calcLoss(target.weight, lossPct, minW)
     : 0
-  const estimatedGain = calcGain(estimatedLoss, 0.90)
-  const gainIsZero = target != null && estimatedGain === 0
-  const fleeTax = calcFleeTax(myWeight, 0.05, 100)
+  const estimatedGain = calcGain(estimatedLoss, gainRatio)
+  // Подсказка "на пороге лиги" — только для Лиги сюрпризов (calcDefendHold)
+  const gainIsZero = target != null && target.league === League.Surprise && estimatedGain === 0
+  const fleeTax = calcFleeTax(myWeight, 0.05, minW)
 
   return (
     <div class="battle-attacker">

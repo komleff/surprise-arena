@@ -87,10 +87,14 @@ export class CollectionService {
 
   /** Маппинг строки БД → CollectionItem */
   private mapRow(row: Record<string, unknown>): CollectionItem {
-    // Безопасный парсинг даты — obtained_at может быть null или невалидной
-    const obtainedAt = row.obtained_at
-      ? new Date(row.obtained_at as string).toISOString()
-      : new Date().toISOString()
+    // Безопасный парсинг даты — защита от null и невалидных значений
+    let obtainedAt: string
+    const parsed = row.obtained_at ? new Date(row.obtained_at as string) : null
+    if (parsed && !isNaN(parsed.getTime())) {
+      obtainedAt = parsed.toISOString()
+    } else {
+      obtainedAt = new Date().toISOString()
+    }
     return {
       id: row.id as string,
       figurineId: row.figurine_id as string,

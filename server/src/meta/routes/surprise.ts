@@ -111,6 +111,12 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
       comeback,
       unreadJournalCount,
       hourlyPrize,
+      balanceHints: {
+        surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
+        lossPct: runtimeConfig.battle.lossPct,
+        gainRatio: runtimeConfig.battle.gainRatio,
+        minWeight: runtimeConfig.leagues.minWeight,
+      },
     })
   } catch (err) {
     console.error('[surprise/bootstrap] Ошибка:', err)
