@@ -955,4 +955,28 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
   }
 })
 
+// ---------------------------------------------------------------------------
+// GET /collection — коллекция фигурок игрока
+// ---------------------------------------------------------------------------
+
+router.get('/collection', async (req: Request, res: Response) => {
+  try {
+    const profileId = (req as AuthRequest).profileId
+
+    // Загружаем фигурки и статистику параллельно
+    const [items, stats] = await Promise.all([
+      collectionService.getCollection(profileId),
+      collectionService.getCollectionStats(profileId),
+    ])
+
+    return res.json({ items, stats })
+  } catch (err) {
+    console.error('[surprise/collection] Ошибка:', err)
+    return res.status(500).json({
+      error: 'internal_error',
+      message: 'Ошибка получения коллекции',
+    })
+  }
+})
+
 export default router

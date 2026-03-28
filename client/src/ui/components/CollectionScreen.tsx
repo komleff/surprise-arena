@@ -5,9 +5,9 @@ import { useEffect, useCallback } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { Rarity } from '@surprise-arena/shared'
 import { injectStyles } from '../utils/injectStyles'
+import { metaClient } from '../../api/metaClient'
 import {
   popScreen,
-  profileData,
 } from '../signals/gameState'
 
 // ---------------------------------------------------------------------------
@@ -25,6 +25,36 @@ interface FigurineDisplay {
 const collectionItems = signal<FigurineDisplay[]>([])
 const totalCount = signal(0)
 const uniqueCount = signal(0)
+const loading = signal(false)
+
+// ---------------------------------------------------------------------------
+// Маппинг figurineId → название и emoji по редкости
+// ---------------------------------------------------------------------------
+
+/** Названия фигурок по идентификатору */
+const FIGURINE_NAMES: Record<string, string> = {
+  common_1: 'Цыплёнок', common_2: 'Котёнок', common_3: 'Щенок', common_4: 'Зайчик',
+  uncommon_1: 'Лисёнок', uncommon_2: 'Панда', uncommon_3: 'Совёнок', uncommon_4: 'Дельфин',
+  rare_1: 'Единорог', rare_2: 'Грифон', rare_3: 'Феникс', rare_4: 'Дракончик',
+  epic_1: 'Золотой Дракон', epic_2: 'Ледяной Голем', epic_3: 'Огненный Феникс', epic_4: 'Небесный Страж',
+  legendary_1: 'Космический Кит', legendary_2: 'Звёздный Змей', legendary_3: 'Лунный Волк', legendary_4: 'Солнечный Лев',
+  mythic_1: 'Хранитель Вселенной', mythic_2: 'Повелитель Времени', mythic_3: 'Архитектор Миров', mythic_4: 'Создатель Звёзд',
+}
+
+/** Emoji по редкости */
+export const RARITY_EMOJI: Record<string, string> = {
+  common: '⭐', uncommon: '🌟', rare: '💎', epic: '🔮', legendary: '👑', mythic: '🌌',
+}
+
+/** Цвета по редкости */
+export const RARITY_COLORS: Record<string, string> = {
+  common: '#9ca3af', uncommon: '#22c55e', rare: '#3b82f6', epic: '#8b5cf6', legendary: '#f59e0b', mythic: '#ec4899',
+}
+
+/** Получить название фигурки по id */
+export function getFigurineName(figurineId: string): string {
+  return FIGURINE_NAMES[figurineId] ?? figurineId
+}
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -180,19 +210,6 @@ function rarityBorderColor(rarity: Rarity): string {
   }
 }
 
-/** Текстовое название редкости */
-function rarityLabel(rarity: Rarity): string {
-  switch (rarity) {
-    case Rarity.Common: return 'Обычная'
-    case Rarity.Uncommon: return 'Необычная'
-    case Rarity.Rare: return 'Редкая'
-    case Rarity.Epic: return 'Эпическая'
-    case Rarity.Legendary: return 'Легендарная'
-    case Rarity.Mythic: return 'Мифическая'
-    default: return ''
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Компонент
 // ---------------------------------------------------------------------------
@@ -203,18 +220,70 @@ export function CollectionScreen() {
     injectStyles(STYLES_ID, styles)
   }, [])
 
-  // Загружаем данные из profileData (в будущем — отдельный endpoint)
+  // Загружаем данные коллекции с сервера
   useEffect(() => {
-    // Используем данные из профиля для счётчиков
-    // Пока нет отдельного endpoint для коллекции — показываем заглушку
-    const profile = profileData.value?.profile
-    if (profile) {
-      // Данные коллекции будут загружены из отдельного endpoint
-      // На данном этапе показываем пустую коллекцию
-      collectionItems.value = []
-      totalCount.value = 0
-      uniqueCount.value = 0
+    async function fetchCollection() {
+      loading.value = true
+      try {
+        const data = await metaClient.getCollection()
+
+        // Группируем фигурки по figurineId для подсчёта дубликатов
+        const grouped = new Map<string, FigurineDisplay>()
+        for (const item of data.items) {
+          const existing = grouped.get(item.figurineId)
+          if (existing) {
+            existing.count += 1
+          } else {
+            grouped.set(item.figurineId, {
+              figurineId: item.figurineId,
+              rarity: item.rarity,
+              count: 1,
+              unlocked: true,
+            })
+          }
+        }
+
+        // Добавляем незакрытые фигурки для полной сетки (24 фигурки)
+        const rarities: Rarity[] = [
+          Rarity.Common, Rarity.Uncommon, Rarity.Rare,
+          Rarity.Epic, Rarity.Legendary, Rarity.Mythic,
+        ]
+        for (const rarity of rarities) {
+          for (let d = 1; d <= 4; d++) {
+            const fId = `${rarity}_${d}`
+            if (!grouped.has(fId)) {
+              grouped.set(fId, {
+                figurineId: fId,
+                rarity,
+                count: 0,
+                unlocked: false,
+              })
+            }
+          }
+        }
+
+        // Сортируем: сначала по порядку редкости, потом по номеру дизайна
+        const rarityOrder: Record<string, number> = {
+          common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5,
+        }
+        const sorted = [...grouped.values()].sort((a, b) => {
+          const ra = rarityOrder[a.rarity] ?? 0
+          const rb = rarityOrder[b.rarity] ?? 0
+          if (ra !== rb) return ra - rb
+          return a.figurineId.localeCompare(b.figurineId)
+        })
+
+        collectionItems.value = sorted
+        totalCount.value = data.stats.total
+        uniqueCount.value = data.stats.unique
+      } catch (err) {
+        console.error('[CollectionScreen] Ошибка загрузки коллекции:', err)
+      } finally {
+        loading.value = false
+      }
     }
+
+    fetchCollection()
   }, [])
 
   // Обработчик «Назад»
@@ -251,8 +320,13 @@ export function CollectionScreen() {
         Фигурки выпадают при проигрыше атаки в Лиге сюрпризов. Чем выше ранг — тем реже.
       </div>
 
-      {/* Пустая коллекция */}
-      {items.length === 0 && (
+      {/* Загрузка */}
+      {loading.value && items.length === 0 && (
+        <div class="collection-empty">Загрузка коллекции...</div>
+      )}
+
+      {/* Пустая коллекция (после загрузки) */}
+      {!loading.value && items.length === 0 && (
         <div class="collection-empty">
           У вас пока нет фигурок. Участвуйте в боях в Лиге сюрпризов!
         </div>
@@ -266,10 +340,16 @@ export function CollectionScreen() {
             class={`collection-cell ${item.unlocked ? '' : 'locked'}`}
             style={{ borderColor: rarityBorderColor(item.rarity) }}
           >
-            <div class="collection-cell-icon">🥚</div>
-            <div class="collection-cell-name">{rarityLabel(item.rarity)}</div>
+            <div class="collection-cell-icon">
+              {item.unlocked
+                ? (RARITY_EMOJI[item.rarity] ?? '⭐')
+                : '🔒'}
+            </div>
+            <div class="collection-cell-name">
+              {item.unlocked ? getFigurineName(item.figurineId) : '???'}
+            </div>
             {item.count > 1 && (
-              <div class="collection-cell-count">×{item.count}</div>
+              <div class="collection-cell-count">x{item.count}</div>
             )}
           </div>
         ))}

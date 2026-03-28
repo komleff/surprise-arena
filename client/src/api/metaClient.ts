@@ -9,6 +9,7 @@ import type {
   LeaderboardEntry,
   ProfilePublic,
   JournalEntry,
+  CollectionItem,
 } from '@surprise-arena/shared'
 
 const BASE_URL = '/api/v1'
@@ -123,6 +124,10 @@ export const metaClient = {
   /** Досрочно выйти из укрытия */
   stopHide: () =>
     request<void>('POST', '/surprise/hide/stop'),
+
+  /** Получить коллекцию фигурок */
+  getCollection: () =>
+    request<{ items: CollectionItem[]; stats: { total: number; unique: number } }>('GET', '/surprise/collection'),
 
   /** Гостевой вход — создаёт временный профиль */
   guestLogin: () =>
