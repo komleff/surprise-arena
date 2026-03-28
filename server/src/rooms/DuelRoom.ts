@@ -46,6 +46,8 @@ export interface DuelRoomOptions {
   isBotDefender: boolean
   mode: DuelMode
   config: DuelConfig
+  /** Одноразовый токен для верификации подключения (FR-ebc) */
+  joinToken?: string
   // Comeback-баффы участников
   attackerComebackActive?: boolean
   attackerComebackMultiplier?: number
@@ -126,22 +128,19 @@ export class DuelRoom extends Room {
   }
 
   onJoin(client: Client, options?: Record<string, unknown>): void {
-    const playerId = options?.playerId as string | undefined
-    console.log(`[DuelRoom] onJoin: sessionId=${client.sessionId}, playerId=${playerId}, hasAttacker=${!!this.attackerSessionId}`)
+    const joinToken = options?.joinToken as string | undefined
+    console.log(`[DuelRoom] onJoin: sessionId=${client.sessionId}, hasToken=${!!joinToken}, hasAttacker=${!!this.attackerSessionId}`)
 
-    // Верификация участника: playerId должен совпадать с attackerId или defenderId (FR-ebc)
-    if (playerId && playerId !== this.opts.attackerId && playerId !== this.opts.defenderId) {
-      const err: DuelMsg_Error = { code: 'UNAUTHORIZED', message: 'Вы не являетесь участником этого боя' }
+    // Верификация участника: joinToken должен совпадать с серверным (FR-ebc)
+    if (!joinToken || joinToken !== this.opts.joinToken) {
+      const err: DuelMsg_Error = { code: 'UNAUTHORIZED', message: 'Неверный токен подключения' }
       this.send(client, DUEL_MSG.ERROR, err)
       client.leave(4001)
       return
     }
 
-    // Назначаем роль по playerId (если передан) или по порядку подключения (fallback)
-    const isAttacker = playerId ? playerId === this.opts.attackerId : !this.attackerSessionId
-    const isDefender = playerId ? playerId === this.opts.defenderId : !!this.attackerSessionId && !this.defenderSessionId
-
-    if (isAttacker && !this.attackerSessionId) {
+    // Назначаем роль по порядку подключения (токен валиден — клиент авторизован)
+    if (!this.attackerSessionId) {
       this.attackerSessionId = client.sessionId
 
       // Отправляем нападающему информацию о цели (защищающемся)
@@ -159,7 +158,7 @@ export class DuelRoom extends Room {
         DuelPhase.AttackerChoice,
         runtimeConfig.battle.attackerChoiceTimeout * 1000,
       )
-    } else if (isDefender && !this.defenderSessionId) {
+    } else if (!this.defenderSessionId) {
       this.defenderSessionId = client.sessionId
 
       // Отправляем защищающемуся информацию о нападающем
@@ -537,10 +536,8 @@ export class DuelRoom extends Room {
     // Защита от двойного вызова (catch + safety timeout)
     if (this.duelState.phase !== DuelPhase.Resolving) return
 
-    // Освобождаем блокировку activeDuel
-    import('../meta/services/DuelCoordinator')
-      .then(({ DuelCoordinator }) => DuelCoordinator.clearActiveDuel(this.opts.attackerId))
-      .catch(() => { /* TTL 120s как fallback */ })
+    // Освобождаем блокировку activeDuel для обоих участников
+    DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId)
 
     const errorMsg: DuelMsg_Error = {
       code: 'SETTLEMENT_FAILED',

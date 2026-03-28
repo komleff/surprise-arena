@@ -234,7 +234,7 @@ export function LeaderboardScreen() {
     errorMessage.value = null
     try {
       const response = await metaClient.startRaid(targetId)
-      await connect(response.duelId)
+      await connect(response.duelId, response.joinToken)
       navigateTo('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска рейда'

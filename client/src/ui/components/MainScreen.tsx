@@ -359,7 +359,7 @@ export function MainScreen() {
     errorMessage.value = null
     try {
       const response = await metaClient.startHunt()
-      await connect(response.duelId)
+      await connect(response.duelId, response.joinToken)
       pushScreen('battle-attacker')
     } catch (err) {
       errorMessage.value = err instanceof Error ? err.message : 'Ошибка запуска охоты'

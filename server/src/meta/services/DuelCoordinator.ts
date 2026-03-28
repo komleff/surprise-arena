@@ -33,6 +33,8 @@ export interface DuelCreationResult {
   roomId: string
   sessionId: string
   processId: string
+  /** Одноразовый токен для подключения к комнате (FR-ebc) */
+  joinToken: string
   roomOptions?: Record<string, unknown>
 }
 
@@ -125,6 +127,7 @@ export class DuelCoordinator {
     }
 
     const duelId = uuid()
+    const joinToken = uuid() // Одноразовый токен для верификации подключения (FR-ebc)
 
     // Фиксация снимков масс на момент создания комнаты
     const roomOptions = {
@@ -145,6 +148,7 @@ export class DuelCoordinator {
       attackerComebackMultiplier: attacker.comebackMultiplier ?? 1,
       defenderComebackActive: defender.comebackActive ?? false,
       defenderComebackMultiplier: defender.comebackMultiplier ?? 1,
+      joinToken,
     }
 
     // Проверка: один бой одновременно для non-bot защитника (FR-yh0)
@@ -166,6 +170,7 @@ export class DuelCoordinator {
       roomId: '',
       sessionId: duelId,
       processId: '',
+      joinToken,
     }
   }
 
