@@ -91,6 +91,8 @@ export interface BootstrapResponse {
     lossPct: number;
     gainRatio: number;
     minWeight: number;
+    premiumGainBonus: number;
+    vipGainBonus: number;
   };
 }
 

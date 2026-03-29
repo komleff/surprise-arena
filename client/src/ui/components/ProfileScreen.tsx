@@ -132,6 +132,39 @@ const styles = `
     margin-top: 8px;
   }
 
+  .profile-badges {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .profile-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .profile-badge-vip {
+    background: rgba(250, 204, 21, 0.15);
+    color: #facc15;
+    border: 1px solid rgba(250, 204, 21, 0.3);
+  }
+
+  .profile-badge-premium {
+    background: rgba(168, 85, 247, 0.15);
+    color: #a855f7;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+  }
+
+  .profile-badge-comeback {
+    background: rgba(251, 146, 60, 0.15);
+    color: #fb923c;
+    border: 1px solid rgba(251, 146, 60, 0.3);
+  }
+
   .profile-figurines {
     display: flex;
     justify-content: center;
@@ -427,6 +460,21 @@ export function ProfileScreen() {
         </div>
         {position > 0 && (
           <div class="profile-rank">#{position} в рейтинге</div>
+        )}
+
+        {/* Статусы Premium/VIP/Comeback */}
+        {isOwnProfile && (
+          <div class="profile-badges">
+            {profileData.value?.profile?.isVip && (
+              <span class="profile-badge profile-badge-vip">👑 VIP</span>
+            )}
+            {!profileData.value?.profile?.isVip && profileData.value?.profile?.isPremium && (
+              <span class="profile-badge profile-badge-premium">⭐ Премиум</span>
+            )}
+            {profileData.value?.comeback?.active && (
+              <span class="profile-badge profile-badge-comeback">🔥 ×{profileData.value.comeback.multiplier ?? 2} ({profileData.value.comeback.winsLeft} побед)</span>
+            )}
+          </div>
         )}
 
         <div class="profile-stats">

@@ -73,6 +73,8 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
         lossPct: runtimeConfig.battle.lossPct,
         gainRatio: runtimeConfig.battle.gainRatio,
         minWeight: runtimeConfig.leagues.minWeight,
+        premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
+        vipGainBonus: runtimeConfig.premium.vipGainBonus,
       },
     })
   } catch (err) {

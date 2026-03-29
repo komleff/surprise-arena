@@ -274,9 +274,22 @@ export function BattleAttackerScreen() {
       ? calcDefendHold(target.weight, exitThr, lossPct, minW)
       : calcLoss(target.weight, lossPct, minW)
     : 0
+  // Расчёт множителя gain: comeback + premium/VIP (GDD 7.6)
   const comebackData = profileData.value?.comeback
-  const comebackMultiplier = (comebackData?.active && comebackData?.multiplier) ? comebackData.multiplier : 1
-  const estimatedGain = Math.round(calcGain(estimatedLoss, gainRatio) * comebackMultiplier)
+  const comebackBonus = (comebackData?.active && comebackData?.multiplier) ? (comebackData.multiplier - 1) : 0
+  const profile = profileData.value?.profile
+  const premGainBonus = hints?.premiumGainBonus ?? 0.5
+  const vipGainBonus = hints?.vipGainBonus ?? 0.5
+  const myLeague = profile?.league
+  let premiumBonus = 0
+  if (profile?.isVip) {
+    premiumBonus = vipGainBonus
+  } else if (profile?.isPremium && myLeague === League.Growth) {
+    premiumBonus = premGainBonus
+  }
+  const totalMultiplier = 1 + comebackBonus + premiumBonus
+  const baseGain = calcGain(estimatedLoss, gainRatio)
+  const estimatedGain = totalMultiplier > 1 ? Math.round(baseGain * totalMultiplier) : baseGain
   // Подсказка "на пороге лиги" — только для Лиги сюрпризов (calcDefendHold)
   const gainIsZero = target != null && target.league === League.Surprise && estimatedGain === 0
   const fleeTax = calcFleeTax(myWeight, 0.05, minW)
@@ -328,7 +341,7 @@ export function BattleAttackerScreen() {
           ⚔ АТАКОВАТЬ
           <span class="battle-btn-hint">
             Награда за победу: +{formatWeight(estimatedGain)}
-            {comebackMultiplier > 1 && ` (×${comebackMultiplier})`}
+            {totalMultiplier > 1 && ` (×${totalMultiplier})`}
             {gainIsZero && ' (Цель на пороге лиги)'}
           </span>
         </button>
