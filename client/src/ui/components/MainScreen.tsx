@@ -444,6 +444,8 @@ export function MainScreen() {
           errorMessage.value = adResult.errorMessage ?? 'Ошибка показа рекламы'
         } else if (adResult.status === 'not_available') {
           errorMessage.value = 'Реклама сейчас недоступна'
+        } else if (adResult.status === 'skipped') {
+          errorMessage.value = 'Просмотр не завершён'
         }
         // Пропущена или ошибка — не начисляем
         return
