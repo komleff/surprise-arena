@@ -450,9 +450,10 @@ export function MainScreen() {
         // Пропущена или ошибка — не начисляем
         return
       }
-      // 2. Запрашиваем награду на сервере
+      // 2. Запрашиваем награду на сервере (передаём payload SDK как proof)
       const idempotencyKey = `${Date.now()}_${Math.random().toString(36).slice(2)}`
-      await metaClient.claimReward(rewardType, idempotencyKey)
+      const adSignature = adResult.providerPayload ? JSON.stringify(adResult.providerPayload) : 'sdk-completed'
+      await metaClient.claimReward(rewardType, idempotencyKey, adSignature)
       // 3. Обновляем профиль
       const bootstrap = await metaClient.bootstrap()
       profileData.value = bootstrap

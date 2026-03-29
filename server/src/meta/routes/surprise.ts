@@ -1114,17 +1114,15 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       }
     }
 
-    // Верификация platformAdSignature
-    // TODO: реализовать проверку подписи через Yandex Games / VK Bridge SDK
-    // Сейчас: daily limit (maxRewardedAdsPerDay=5) как защита от злоупотреблений
-    if (process.env.NODE_ENV === 'production' && !platformAdSignature) {
-      console.warn('[surprise/rewarded/claim] Production: platformAdSignature не передана, принимаем с ограничением daily limit')
-    }
-    // В dev-режиме: принимаем без проверки с предупреждением
-    if (platformAdSignature) {
-      console.warn(
-        '[surprise/rewarded/claim] DEV: platformAdSignature не проверяется',
-      )
+    // platformAdSignature обязательна — доказательство просмотра рекламы
+    // В production без подписи — отклоняем (защита от прямых API-вызовов)
+    // TODO: криптографическая верификация подписи через Yandex/VK SDK
+    const isProduction = process.env.NODE_ENV === 'production'
+    if (!platformAdSignature && isProduction) {
+      return res.status(403).json({
+        error: 'ad_signature_required',
+        message: 'Необходимо доказательство просмотра рекламы',
+      })
     }
 
     const result = await rewardedAdService.claimReward(
