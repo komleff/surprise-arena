@@ -190,7 +190,7 @@ describeE2E('ShopService — E2E', () => {
     const beforeBuy = new Date()
 
     // Act: покупаем VIP на 24 часа
-    await shop.buyVip(profileId, 'vip_24h', platformTxId, 24)
+    await shop.buyVip(profileId, 'vip_24h', platformTxId)
 
     // Assert: vip_until установлен и находится в будущем (примерно +24 часа от NOW())
     const { rows: profile } = await pool.query(

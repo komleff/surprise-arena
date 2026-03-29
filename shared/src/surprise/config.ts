@@ -215,10 +215,22 @@ export interface TicketPackage {
   priceShards: number;
 }
 
+/** Пакет VIP в магазине */
+export interface VipPackage {
+  /** SKU-идентификатор пакета */
+  skuId: string;
+  /** Цена в янах */
+  priceYans: number;
+  /** Длительность VIP в часах */
+  durationHours: number;
+}
+
 /** Конфигурация магазина */
 export interface ShopConfig {
   /** Доступные пакеты осколков */
   shardPackages: ShardPackage[];
+  /** Доступные пакеты VIP */
+  vipPackages: VipPackage[];
   /** Доступные пакеты билетов */
   ticketPackages: TicketPackage[];
   /** Стоимость сброса кулдауна укрытия (осколки) */

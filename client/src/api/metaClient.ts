@@ -128,9 +128,9 @@ export const metaClient = {
   buyShards: (skuId: string, purchaseToken: string, signature: string) =>
     request<{ shardsGranted: number }>('POST', '/surprise/shop/buy-shards', { skuId, platformTxId: purchaseToken, signature }),
 
-  /** Покупка VIP за платформенную валюту */
-  buyVip: (skuId: string, purchaseToken: string, signature: string, durationHours: number) =>
-    request<void>('POST', '/surprise/shop/buy-vip', { skuId, platformTxId: purchaseToken, signature, durationHours }),
+  /** Покупка VIP за платформенную валюту (durationHours определяется серверным каталогом) */
+  buyVip: (skuId: string, purchaseToken: string, signature: string) =>
+    request<void>('POST', '/surprise/shop/buy-vip', { skuId, platformTxId: purchaseToken, signature }),
 
   /** Купить время в укрытии */
   buyHide: (hours: number) =>

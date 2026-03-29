@@ -292,7 +292,7 @@ export function ShopScreen() {
   }, [])
 
   // Обработчик покупки VIP за платформенную валюту
-  const handleBuyVip = useCallback(async (skuId: string, durationHours: number) => {
+  const handleBuyVip = useCallback(async (skuId: string) => {
     if (isLoading.value) return
     isLoading.value = true
     try {
@@ -304,8 +304,8 @@ export function ShopScreen() {
 
       // 1. Открываем диалог оплаты через SDK платформы
       const { purchaseToken, signature, productID } = await paymentAdapter.purchase(skuId)
-      // 2. Верификация + выдача на сервере (productID для привязки к SKU)
-      await metaClient.buyVip(productID, purchaseToken, signature, durationHours)
+      // 2. Верификация + выдача на сервере (durationHours из серверного каталога)
+      await metaClient.buyVip(productID, purchaseToken, signature)
       // 3. Потребляем покупку на стороне платформы
       await paymentAdapter.consumePurchase(purchaseToken)
       // 4. Обновляем профиль
@@ -392,7 +392,7 @@ export function ShopScreen() {
               <button
                 class="shop-item-buy-btn platform"
                 disabled={loading}
-                onClick={() => handleBuyVip(pkg.skuId, pkg.durationHours)}
+                onClick={() => handleBuyVip(pkg.skuId)}
               >
                 {pkg.price} {pkg.currency}
               </button>

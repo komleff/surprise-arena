@@ -120,6 +120,11 @@
       { "skuId": "shards_l", "priceYans": 199, "shards": 250 },
       { "skuId": "shards_xl", "priceYans": 499, "shards": 700 }
     ],
+    "vipPackages": [
+      { "skuId": "vip_24h", "priceYans": 49, "durationHours": 24 },
+      { "skuId": "vip_72h", "priceYans": 129, "durationHours": 72 },
+      { "skuId": "vip_168h", "priceYans": 249, "durationHours": 168 }
+    ],
     "ticketPackages": [
       { "skuId": "ticket_1", "tickets": 1, "priceShards": 8 },
       { "skuId": "ticket_5", "tickets": 5, "priceShards": 35 },

@@ -964,32 +964,15 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
     const profileId = authReq.profileId
     const platformType = authReq.platformType
 
-    const { skuId, platformTxId, signature, durationHours } = req.body as {
+    const { skuId, platformTxId, signature } = req.body as {
       skuId?: string
       platformTxId?: string
       signature?: string
-      durationHours?: number
     }
     if (!skuId || !platformTxId) {
       return res.status(400).json({
         error: 'validation_error',
         message: 'Поля skuId и platformTxId обязательны',
-      })
-    }
-
-    if (!durationHours || typeof durationHours !== 'number' || durationHours <= 0) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Поле durationHours должно быть положительным числом',
-      })
-    }
-
-    // Серверный лимит: максимум 720 часов (30 дней) VIP за одну покупку
-    const MAX_VIP_HOURS = 720
-    if (durationHours > MAX_VIP_HOURS) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: `Максимальная длительность VIP: ${MAX_VIP_HOURS} часов`,
       })
     }
 
@@ -999,7 +982,8 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
       return res.status(403).json(paymentError)
     }
 
-    await shopService.buyVip(profileId, skuId, platformTxId, durationHours)
+    // durationHours определяется серверным каталогом (ShopService ищет SKU в vipPackages)
+    await shopService.buyVip(profileId, skuId, platformTxId)
 
     // Обновляем активность при покупке VIP (GDD 9.7) — best-effort
     try {

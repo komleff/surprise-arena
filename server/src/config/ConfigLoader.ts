@@ -169,6 +169,12 @@ export function loadConfig(): RuntimeConfig {
         priceYans: p.priceYans,
         shards: p.shards,
       })),
+    vipPackages: (json.shop.vipPackages as Array<{ skuId: string; priceYans: number; durationHours: number }>)
+      .map((p) => ({
+        skuId: p.skuId,
+        priceYans: p.priceYans,
+        durationHours: p.durationHours,
+      })),
     ticketPackages: (json.shop.ticketPackages as Array<{ skuId: string; tickets: number; priceShards: number }>)
       .map((p) => ({
         skuId: p.skuId,

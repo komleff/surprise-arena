@@ -306,8 +306,14 @@ export class ShopService {
     profileId: string,
     skuId: string,
     platformTxId: string,
-    durationHours: number,
   ): Promise<void> {
+    // Длительность VIP определяется серверным каталогом, не клиентом
+    const pkg = runtimeConfig.shop.vipPackages.find((p) => p.skuId === skuId)
+    if (!pkg) {
+      throw new Error(`Неизвестный VIP SKU: ${skuId}`)
+    }
+    const durationHours = pkg.durationHours
+
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
