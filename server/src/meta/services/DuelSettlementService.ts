@@ -104,7 +104,9 @@ export class DuelSettlementService {
               upgradeChance = config.rarityUpChancePremium
             }
           }
-          figurineRarity = tryUpgradeRarity(baseRarity as Rarity, upgradeChance, Math.random())
+          const upgradeRoll = Math.random()
+          figurineRarity = tryUpgradeRarity(baseRarity as Rarity, upgradeChance, upgradeRoll)
+          console.log(`[Settlement] Rarity: base=${baseRarity} chance=${upgradeChance} roll=${upgradeRoll.toFixed(3)} → ${figurineRarity}`)
         }
       }
 

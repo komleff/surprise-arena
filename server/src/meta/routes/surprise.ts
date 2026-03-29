@@ -230,9 +230,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
-      if (eggProfileService.isHidden(profile)) {
-        await hideService.stopHide(profileId)
-      }
+      // Безусловно снимаем укрытие — не полагаемся на snapshot профиля
+      await hideService.stopHide(profileId)
     } catch (shieldErr) {
       console.error('[surprise/hunt/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
@@ -409,9 +408,8 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
-      if (eggProfileService.isHidden(profile)) {
-        await hideService.stopHide(profileId)
-      }
+      // Безусловно снимаем укрытие — не полагаемся на snapshot профиля
+      await hideService.stopHide(profileId)
     } catch (shieldErr) {
       console.error('[surprise/raid/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
@@ -566,9 +564,8 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
-      if (eggProfileService.isHidden(profile)) {
-        await hideService.stopHide(profileId)
-      }
+      // Безусловно снимаем укрытие — не полагаемся на snapshot профиля
+      await hideService.stopHide(profileId)
     } catch (shieldErr) {
       console.error('[surprise/revenge/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
@@ -777,6 +774,10 @@ router.post('/hide/buy', async (req: Request, res: Response) => {
 
     return res.json(result)
   } catch (err) {
+    const message = err instanceof Error ? err.message : 'Ошибка покупки укрытия'
+    if (message.includes('перезарядке') || message.includes('Недостаточно')) {
+      return res.status(400).json({ error: 'validation_error', message })
+    }
     console.error('[surprise/hide/buy] Ошибка:', err)
     return res.status(500).json({
       error: 'internal_error',

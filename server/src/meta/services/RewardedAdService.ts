@@ -57,8 +57,12 @@ export class RewardedAdService {
       }
 
       // Шаг 2: проверяем дневной лимит (с учётом сброса даты)
+      // pg возвращает DATE как Date объект — конвертируем для сравнения
       const today = new Date().toISOString().split('T')[0]
-      const resetDate = rows[0].rewarded_reset_date as string
+      const rawResetDate = rows[0].rewarded_reset_date
+      const resetDate = rawResetDate instanceof Date
+        ? rawResetDate.toISOString().split('T')[0]
+        : String(rawResetDate)
       const claimsToday = resetDate === today
         ? (rows[0].rewarded_claims_today as number)
         : 0

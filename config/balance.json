@@ -82,7 +82,7 @@
     "figurineDesignsPerRarity": 4,
     "upgradeChanceBase": 0.05,
     "upgradeChancePremium": 0.10,
-    "upgradeChanceVIP": 0.15
+    "upgradeChanceVIP": 0.20
   },
 
   "bots": {

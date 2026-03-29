@@ -97,8 +97,14 @@ export class HuntMatchmaker {
     // Исключаем игроков, которые уже в активном бою
     const available = candidates.filter(c => !DuelCoordinator.isInDuel(c.id))
 
+    // Исключаем цели на пороге Surprise (gain = 0 из-за calcDefendHold)
+    const exitThreshold = runtimeConfig.leagues.surpriseExitThreshold
+    const eligible = available.filter(
+      (c) => !(c.league === League.Surprise && c.weight <= exitThreshold),
+    )
+
     // Сортируем по близости массы к нападающему
-    available.sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))
+    eligible.sort((a, b) => Math.abs(a.weight - weight) - Math.abs(b.weight - weight))
 
     // Проход 1: узкий диапазон (±30%), та же лига
     // Минимальная масса цели — чтобы победа давала осмысленную награду (balance.json hunt.minTargetWeight)
@@ -106,7 +112,7 @@ export class HuntMatchmaker {
     const narrowMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.narrowRange))
     const narrowMax = weight * (1 + MATCH_CONFIG.narrowRange)
 
-    const narrowMatch = available.find(
+    const narrowMatch = eligible.find(
       (c) =>
         c.league === league &&
         c.weight >= narrowMin &&
@@ -130,7 +136,7 @@ export class HuntMatchmaker {
     const wideMin = Math.max(minTargetWeight, weight * (1 - MATCH_CONFIG.wideRange))
     const wideMax = weight * (1 + MATCH_CONFIG.wideRange)
 
-    const wideMatch = available.find(
+    const wideMatch = eligible.find(
       (c) => c.weight >= wideMin && c.weight <= wideMax,
     )
 
@@ -186,6 +192,7 @@ export class HuntMatchmaker {
     const wideMin = Math.max(minTargetWeight, Math.round(weight * (1 - MATCH_CONFIG.wideRange)))
     const wideMax = Math.round(weight * (1 + MATCH_CONFIG.wideRange))
 
+    const exitThreshold = runtimeConfig.leagues.surpriseExitThreshold
     const { rows } = await pool.query(
       `SELECT id, display_name, weight, league
        FROM surprise_egg_profiles
@@ -193,9 +200,10 @@ export class HuntMatchmaker {
          AND weight BETWEEN $2 AND $3
          AND (hide_until IS NULL OR hide_until < NOW())
          AND (shield_until IS NULL OR shield_until < NOW())
+         AND NOT (league = 'surprise' AND weight <= $4)
        ORDER BY RANDOM()
        LIMIT 1`,
-      [attackerId, wideMin, wideMax],
+      [attackerId, wideMin, wideMax, exitThreshold],
     )
 
     if (rows.length === 0) return null
