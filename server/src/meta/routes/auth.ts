@@ -43,7 +43,7 @@ router.post('/guest', async (req: Request, res: Response) => {
 
     // Генерируем JWT-токен с profileId
     const token = jwt.sign(
-      { profileId: profile.id, guestId, type: 'guest' },
+      { profileId: profile.id, platformType: 'standalone', guestId, type: 'guest' },
       JWT_SECRET,
       { expiresIn: TOKEN_EXPIRY },
     )

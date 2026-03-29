@@ -28,18 +28,20 @@ export class HomeAggregateService {
    */
   async getHomeData(profileId: string): Promise<BootstrapResponse> {
     // Параллельно загружаем независимые данные
-    const [profile, tickets, shardBalance, premiumStatus, position] =
+    const [profile, tickets, shardBalance, premiumStatus, position, surprisePosition] =
       await Promise.all([
         eggProfileService.getById(profileId),
         ticketWalletService.getTickets(profileId),
         shardWalletService.getBalance(profileId),
         premiumService.getStatus(profileId),
         leaderboardService.getPosition(profileId),
+        leaderboardService.getSurprisePosition(profileId),
       ])
 
     if (!profile) {
       throw new NotFoundError(`Профиль ${profileId} не найден`)
     }
+
 
     // Количество непрочитанных записей в журнале
     const unreadJournalCount = await this.getUnreadJournalCount(profileId)
@@ -88,7 +90,7 @@ export class HomeAggregateService {
       unreadJournalCount,
       hourlyPrize: {
         nextAt: hourlyPrizeService.getNextPrizeTime(),
-        myPosition: position,
+        myPosition: surprisePosition ?? position,
         expectedPrize,
       },
     }

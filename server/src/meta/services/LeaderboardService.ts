@@ -81,7 +81,31 @@ export class LeaderboardService {
     )
 
     if (rows.length === 0) return null
-    return rows[0].position as number
+    return Number(rows[0].position)
+  }
+
+  /**
+   * Получить позицию игрока в Лиге сюрпризов (для редкости фигурки при разбивании).
+   * Считает только активных игроков в league = 'surprise'.
+   */
+  async getSurprisePosition(profileId: string): Promise<number | null> {
+    const { leaderboardInactivityHours } = runtimeConfig.leaderboard
+
+    const { rows } = await this.pool.query(
+      `SELECT position FROM (
+         SELECT
+           id,
+           ROW_NUMBER() OVER (ORDER BY weight DESC, created_at ASC) AS position
+         FROM surprise_egg_profiles
+         WHERE league = 'surprise'
+           AND last_active_at > NOW() - INTERVAL '1 hour' * $2
+       ) AS ranked
+       WHERE id = $1`,
+      [profileId, leaderboardInactivityHours],
+    )
+
+    if (rows.length === 0) return null
+    return Number(rows[0].position)
   }
 
   /**

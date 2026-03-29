@@ -157,11 +157,13 @@ const styles = `
 /** Редкость фигурки по позиции в рейтинге (breakRarity из balance.json)
  * TODO: пороги захардкожены, вынести в bootstrap balanceHints при ребалансе */
 function getRarityByPosition(position: number | null | undefined): Rarity | null {
-  if (position == null || position <= 0) return null
-  if (position === 1) return Rarity.Legendary
-  if (position <= 10) return Rarity.Epic
-  if (position <= 50) return Rarity.Rare
-  if (position <= 200) return Rarity.Uncommon
+  if (position == null) return null
+  const pos = Number(position)
+  if (pos <= 0 || isNaN(pos)) return null
+  if (pos === 1) return Rarity.Legendary
+  if (pos <= 10) return Rarity.Epic
+  if (pos <= 50) return Rarity.Rare
+  if (pos <= 200) return Rarity.Uncommon
   return Rarity.Common
 }
 

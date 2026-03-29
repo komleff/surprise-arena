@@ -154,12 +154,14 @@ const styles = `
   }
 
   .leaderboard-shield-badge {
+    padding: 5px 10px;
     font-size: 11px;
+    font-weight: 700;
     color: #94a3b8;
     white-space: nowrap;
-    padding: 4px 8px;
-    background: rgba(148, 163, 184, 0.1);
-    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.15);
+    border-radius: 8px;
+    text-align: center;
   }
 
   .leaderboard-error {
@@ -461,11 +463,11 @@ export function LeaderboardScreen() {
               <div class="leaderboard-league-badge">{leagueBadge(entry.league)}</div>
               <div class="leaderboard-name">{entry.displayName}</div>
               <div class="leaderboard-weight">{formatWeight(entry.weight)}</div>
-              {!isMe && entry.isHidden && (
-                <span class="leaderboard-shield-badge">В укрытии</span>
+              {entry.isHidden && (
+                <span class="leaderboard-shield-badge">💤 Укрытие</span>
               )}
-              {!isMe && !entry.isHidden && entry.isShielded && (
-                <span class="leaderboard-shield-badge">Под щитом</span>
+              {!entry.isHidden && entry.isShielded && (
+                <span class="leaderboard-shield-badge">🛡️ Щит</span>
               )}
               {!isMe && !entry.isHidden && !entry.isShielded && entry.hasCooldown && (
                 <span class="leaderboard-cooldown-badge">⏳ Перезарядка</span>
