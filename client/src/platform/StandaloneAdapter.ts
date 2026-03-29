@@ -126,6 +126,7 @@ export class StandaloneAdapter implements IAuthAdapter, IPaymentAdapter {
     return {
       purchaseToken: `dev_${skuId}_${timestamp}_${random}`,
       signature: 'dev-signature',
+      productID: skuId,
     };
   }
 

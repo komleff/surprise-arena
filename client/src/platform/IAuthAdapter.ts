@@ -17,6 +17,7 @@ export interface PlatformCredentials {
 export interface PurchaseResult {
   purchaseToken: string;
   signature: string;
+  productID: string;
 }
 
 /** Интерфейс платёжного адаптера (опциональный) */

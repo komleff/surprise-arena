@@ -984,6 +984,15 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
       })
     }
 
+    // Серверный лимит: максимум 720 часов (30 дней) VIP за одну покупку
+    const MAX_VIP_HOURS = 720
+    if (durationHours > MAX_VIP_HOURS) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: `Максимальная длительность VIP: ${MAX_VIP_HOURS} часов`,
+      })
+    }
+
     // Верификация платежа через платформенный SDK
     const paymentError = verifyPlatformPayment(platformType, platformTxId, signature)
     if (paymentError) {

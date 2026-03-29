@@ -276,9 +276,9 @@ export function ShopScreen() {
       }
 
       // 1. Открываем диалог оплаты через SDK платформы
-      const { purchaseToken, signature } = await paymentAdapter.purchase(skuId)
-      // 2. Верификация + выдача на сервере
-      await metaClient.buyShards(skuId, purchaseToken, signature)
+      const { purchaseToken, signature, productID } = await paymentAdapter.purchase(skuId)
+      // 2. Верификация + выдача на сервере (productID для привязки к SKU)
+      await metaClient.buyShards(productID, purchaseToken, signature)
       // 3. Потребляем покупку на стороне платформы
       await paymentAdapter.consumePurchase(purchaseToken)
       // 4. Обновляем профиль
@@ -303,9 +303,9 @@ export function ShopScreen() {
       }
 
       // 1. Открываем диалог оплаты через SDK платформы
-      const { purchaseToken, signature } = await paymentAdapter.purchase(skuId)
-      // 2. Верификация + выдача на сервере
-      await metaClient.buyVip(skuId, purchaseToken, signature, durationHours)
+      const { purchaseToken, signature, productID } = await paymentAdapter.purchase(skuId)
+      // 2. Верификация + выдача на сервере (productID для привязки к SKU)
+      await metaClient.buyVip(productID, purchaseToken, signature, durationHours)
       // 3. Потребляем покупку на стороне платформы
       await paymentAdapter.consumePurchase(purchaseToken)
       // 4. Обновляем профиль

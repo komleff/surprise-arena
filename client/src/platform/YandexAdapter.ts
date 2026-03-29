@@ -164,6 +164,7 @@ export class YandexAdapter implements IAuthAdapter, IPaymentAdapter {
     return {
       purchaseToken: result.purchaseToken,
       signature: result.signature,
+      productID: result.productID,
     };
   }
 

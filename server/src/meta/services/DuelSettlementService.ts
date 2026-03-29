@@ -10,7 +10,6 @@ import { getPostgresPool } from '../../db/pool'
 import { League, BattleOutcome, JournalEntryType, Rarity, tryUpgradeRarity } from '@surprise-arena/shared'
 import type { DuelInput, DuelOutcome } from './DuelResolver'
 import { comebackBuffService } from './ComebackBuffService'
-import { eggProfileService } from './EggProfileService'
 import { runtimeConfig } from '../../config/ConfigLoader'
 
 // ---------------------------------------------------------------------------
@@ -86,12 +85,19 @@ export class DuelSettlementService {
           const baseRarity = this.getRarityByPosition(position)
 
           // Шанс повышения редкости: 5% базовый, 10% Премиум, 15% ВИП (GDD 7.5)
-          const brokenProfile = await eggProfileService.getById(brokenId)
+          // Читаем через текущий client транзакции (не через pool) для консистентности
+          const { rows: statusRows } = await client.query(
+            `SELECT premium_until, vip_until FROM surprise_egg_profiles WHERE id = $1`,
+            [brokenId],
+          )
           let upgradeChance = config.rarityUpChanceBase
-          if (brokenProfile) {
-            if (eggProfileService.isVip(brokenProfile)) {
+          if (statusRows.length > 0) {
+            const now = new Date()
+            const vipUntil = statusRows[0].vip_until as Date | null
+            const premiumUntil = statusRows[0].premium_until as Date | null
+            if (vipUntil && now < vipUntil) {
               upgradeChance = config.rarityUpChanceVip
-            } else if (eggProfileService.isPremium(brokenProfile)) {
+            } else if (premiumUntil && now < premiumUntil) {
               upgradeChance = config.rarityUpChancePremium
             }
           }
