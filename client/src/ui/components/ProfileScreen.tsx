@@ -472,7 +472,7 @@ export function ProfileScreen() {
               <span class="profile-badge profile-badge-premium">⭐ Премиум</span>
             )}
             {profileData.value?.comeback?.active && (
-              <span class="profile-badge profile-badge-comeback">🔥 ×{profileData.value.comeback.multiplier ?? 2} ({profileData.value.comeback.winsLeft} побед)</span>
+              <span class="profile-badge profile-badge-comeback">🔥 ×{profileData.value.comeback.multiplier ?? 2} ({profileData.value.comeback.winsLeft ?? 0} побед)</span>
             )}
           </div>
         )}
