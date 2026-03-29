@@ -93,8 +93,11 @@ export class DuelSettlementService {
           let upgradeChance = config.rarityUpChanceBase
           if (statusRows.length > 0) {
             const now = new Date()
-            const vipUntil = statusRows[0].vip_until as Date | null
-            const premiumUntil = statusRows[0].premium_until as Date | null
+            // pg возвращает timestamptz как Date, но перестраховка через new Date()
+            const rawVip = statusRows[0].vip_until
+            const rawPrem = statusRows[0].premium_until
+            const vipUntil = rawVip ? new Date(rawVip as string | Date) : null
+            const premiumUntil = rawPrem ? new Date(rawPrem as string | Date) : null
             if (vipUntil && now < vipUntil) {
               upgradeChance = config.rarityUpChanceVip
             } else if (premiumUntil && now < premiumUntil) {

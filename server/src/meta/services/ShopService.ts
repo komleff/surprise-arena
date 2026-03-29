@@ -61,14 +61,19 @@ export class ShopService {
 
       // 1. Проверяем идемпотентность по platform_tx_id
       const existing = await client.query(
-        `SELECT id, shards_granted FROM surprise_shop_transactions
+        `SELECT id, sku_id, shards_granted FROM surprise_shop_transactions
          WHERE platform_tx_id = $1
          LIMIT 1`,
         [platformTxId],
       )
 
-      // Дублирующая транзакция — возвращаем кэшированный результат
       if (existing.rows.length > 0) {
+        // Cross-endpoint replay защита: если токен уже использован для другого SKU — отклоняем
+        if (existing.rows[0].sku_id !== skuId) {
+          await client.query('ROLLBACK')
+          throw new Error('Токен платежа уже использован для другой покупки')
+        }
+        // Дублирующая транзакция — возвращаем кэшированный результат
         await client.query('ROLLBACK')
         return { shardsGranted: existing.rows[0].shards_granted as number }
       }
@@ -309,14 +314,19 @@ export class ShopService {
 
       // 1. Проверяем идемпотентность по platform_tx_id
       const existing = await client.query(
-        `SELECT id FROM surprise_shop_transactions
+        `SELECT id, sku_id FROM surprise_shop_transactions
          WHERE platform_tx_id = $1
          LIMIT 1`,
         [platformTxId],
       )
 
-      // Дублирующая транзакция — пропускаем
       if (existing.rows.length > 0) {
+        // Cross-endpoint replay защита: если токен уже использован для другого SKU — отклоняем
+        if (existing.rows[0].sku_id !== skuId) {
+          await client.query('ROLLBACK')
+          throw new Error('Токен платежа уже использован для другой покупки')
+        }
+        // Дублирующая транзакция — пропускаем
         await client.query('ROLLBACK')
         return
       }
