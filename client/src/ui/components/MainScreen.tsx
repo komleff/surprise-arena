@@ -432,9 +432,14 @@ export function MainScreen() {
     errorMessage.value = null
     try {
       // 1. Показываем рекламу через SDK платформы
-      const adResult = await adsProvider.showRewardedAd('match_end')
+      const adResult = await adsProvider.showRewardedAd('daily_bonus')
       if (adResult.status !== 'completed') {
-        // Пользователь пропустил или ошибка — не начисляем
+        if (adResult.status === 'error') {
+          errorMessage.value = adResult.errorMessage ?? 'Ошибка показа рекламы'
+        } else if (adResult.status === 'not_available') {
+          errorMessage.value = 'Реклама сейчас недоступна'
+        }
+        // Пропущена или ошибка — не начисляем
         return
       }
       // 2. Запрашиваем награду на сервере

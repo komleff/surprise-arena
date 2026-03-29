@@ -84,7 +84,7 @@ export interface BootstrapResponse {
   /** Количество непрочитанных записей в журнале */
   unreadJournalCount: number;
   /** Рекламные видео: счётчик за день */
-  rewardedAds: {
+  rewardedAds?: {
     claimsToday: number;
     maxPerDay: number;
   };
