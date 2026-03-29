@@ -13,7 +13,9 @@ import {
   profileData,
   isLoading,
   errorMessage,
+  openModal,
 } from '../signals/gameState'
+import { shieldConfirmCallback } from './ShieldConfirmModal'
 import { metaClient } from '../../api/metaClient'
 
 // ---------------------------------------------------------------------------
@@ -297,8 +299,8 @@ export function JournalScreen() {
     popScreen()
   }, [])
 
-  // Обработчик ответного рейда
-  const handleRevenge = useCallback(async (logEntryId: string) => {
+  // Запуск ответного рейда (после подтверждения щита)
+  const startRevenge = useCallback(async (logEntryId: string) => {
     if (isLoading.value) return
     isLoading.value = true
     errorMessage.value = null
@@ -312,6 +314,17 @@ export function JournalScreen() {
       isLoading.value = false
     }
   }, [])
+
+  // Обработчик ответного рейда с проверкой щита
+  const handleRevenge = useCallback((logEntryId: string) => {
+    const shield = profileData.value?.profile.shieldUntil
+    if (shield && new Date(shield).getTime() > Date.now()) {
+      shieldConfirmCallback.value = () => startRevenge(logEntryId)
+      openModal('shield-remove')
+      return
+    }
+    startRevenge(logEntryId)
+  }, [startRevenge])
 
   const entries = journalData.value
   const loading = isLoading.value

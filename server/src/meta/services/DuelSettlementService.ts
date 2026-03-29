@@ -7,9 +7,10 @@
 
 import { Pool, PoolClient } from 'pg'
 import { getPostgresPool } from '../../db/pool'
-import { League, BattleOutcome, JournalEntryType, Rarity } from '@surprise-arena/shared'
+import { League, BattleOutcome, JournalEntryType, Rarity, tryUpgradeRarity } from '@surprise-arena/shared'
 import type { DuelInput, DuelOutcome } from './DuelResolver'
 import { comebackBuffService } from './ComebackBuffService'
+import { eggProfileService } from './EggProfileService'
 import { runtimeConfig } from '../../config/ConfigLoader'
 
 // ---------------------------------------------------------------------------
@@ -26,6 +27,9 @@ export interface SettlementConfig {
   comebackGainBonus: number
   newLeaderShieldMinutes: number
   battleLogMaxEntries: number
+  rarityUpChanceBase: number
+  rarityUpChancePremium: number
+  rarityUpChanceVip: number
 }
 
 /** Полный набор данных для применения исхода */
@@ -79,7 +83,19 @@ export class DuelSettlementService {
         const brokenId = outcome.breakSide === 'attacker' ? input.attackerId : input.defenderId
         if (brokenId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
           const position = await this.getPlayerPosition(client, brokenId)
-          figurineRarity = this.getRarityByPosition(position)
+          const baseRarity = this.getRarityByPosition(position)
+
+          // Шанс повышения редкости: 5% базовый, 10% Премиум, 15% ВИП (GDD 7.5)
+          const brokenProfile = await eggProfileService.getById(brokenId)
+          let upgradeChance = config.rarityUpChanceBase
+          if (brokenProfile) {
+            if (eggProfileService.isVip(brokenProfile)) {
+              upgradeChance = config.rarityUpChanceVip
+            } else if (eggProfileService.isPremium(brokenProfile)) {
+              upgradeChance = config.rarityUpChancePremium
+            }
+          }
+          figurineRarity = tryUpgradeRarity(baseRarity as Rarity, upgradeChance, Math.random())
         }
       }
 

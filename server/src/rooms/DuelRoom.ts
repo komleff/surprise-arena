@@ -337,16 +337,16 @@ export class DuelRoom extends Room {
     this.broadcast(DUEL_MSG.ATTACKER_CHOSEN, chosenMsg)
 
     if (action === Action.Flee) {
-      // Побег: если бот — автоматическая защита и сразу в resolving
+      // Побег: если бот — 67% defend / 33% attack (как при обычной атаке)
       if (this.opts.isBotDefender) {
-        this.duelState.defenderAction = Action.Defend
+        const botAction = Math.random() < 0.67 ? Action.Defend : Action.Attack
+        this.duelState.defenderAction = botAction
+        this.broadcastAutoAction('defender', botAction, 'offline')
         this.setPhase(DuelPhase.Resolving)
       } else {
-        // Против реального игрока: авто-defend (защищающийся не уведомляется при flee)
-        // Согласно Арх. 7.1: flee vs defend — побег успешен, flee vs attack — перехват
-        // Но при flee защищающийся не подключается (Арх. 6.2 шаг 3)
-        this.duelState.defenderAction = Action.Defend
-        this.setPhase(DuelPhase.Resolving)
+        // Против реального игрока: дать защищающемуся шанс на перехват
+        // Арх. 7.1: flee vs defend — побег успешен, flee vs attack — перехват
+        this.setPhase(DuelPhase.DefenderWaitConnect, DEFENDER_CONNECT_TIMEOUT_MS)
       }
     } else {
       // Атака — переходим к подключению защищающегося
@@ -367,9 +367,15 @@ export class DuelRoom extends Room {
     }
     this.broadcast(DUEL_MSG.AUTO_ACTION, autoMsg)
 
-    // При авто-flee защищающийся не уведомляется — авто-defend (Арх. 6.2 шаг 3)
-    this.duelState.defenderAction = Action.Defend
-    this.setPhase(DuelPhase.Resolving)
+    // При авто-flee бот решает сразу, реальный игрок получает шанс на перехват
+    if (this.opts.isBotDefender) {
+      const botAction = Math.random() < 0.67 ? Action.Defend : Action.Attack
+      this.duelState.defenderAction = botAction
+      this.broadcastAutoAction('defender', botAction, 'offline')
+      this.setPhase(DuelPhase.Resolving)
+    } else {
+      this.setPhase(DuelPhase.DefenderWaitConnect, DEFENDER_CONNECT_TIMEOUT_MS)
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -498,6 +504,9 @@ export class DuelRoom extends Room {
           comebackGainBonus: runtimeConfig.comeback.comebackGainBonus,
           newLeaderShieldMinutes: runtimeConfig.shelter.newLeaderShieldHours * 60,
           battleLogMaxEntries: runtimeConfig.leaderboard.battleLogMaxEntries,
+          rarityUpChanceBase: runtimeConfig.collection.rarityUpChanceBase,
+          rarityUpChancePremium: runtimeConfig.collection.rarityUpChancePremium,
+          rarityUpChanceVip: runtimeConfig.collection.rarityUpChanceVip,
         },
       })
 
