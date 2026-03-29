@@ -617,7 +617,7 @@ export function MainScreen() {
                 disabled={loading}
                 onClick={() => handleRewardedAd('mass_restore')}
               >
-                🎬 +100г массы
+                🎬 +100г
               </button>
               <div class="rewarded-counter">
                 {data.rewardedAds.claimsToday}/{data.rewardedAds.maxPerDay} сегодня
