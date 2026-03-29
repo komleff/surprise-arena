@@ -19,22 +19,23 @@
 | 2026-03-28 | Sprint 3.4: audit fixes — 8 issues from triple-AI review | PR #17 |
 | 2026-03-29 | Release v0.1: deploy infra, production fixes, seed | PR #18 |
 | 2026-03-29 | Sprint 4: P0 payment verification + 5 P1 bugfixes | PR #19 |
-| 2026-03-30 | Sprint 5: VIP/Premium multiplier + rewarded video + manual testing fixes | PR #20 |
+| 2026-03-30 | Sprint 5: VIP/Premium multiplier + rewarded video + manual testing | PR #20 |
+| 2026-03-30 | Sprint 5.1: shelter exploit, ads limit, matchmaker, VIP 20% | PR #21 |
 
-## Метрики (суммарно)
+## Метрики
 
 | Метрика | Значение |
 |---------|----------|
 | Тесты | 91 (54 server + 37 shared) |
-| PRs | 20 (18 merged, 2 pending) |
+| PRs | 21 (19 merged, 2 pending) |
 | Beads closed | 92 |
-| Beads open | 11 |
+| Beads open | 17 |
 
 ## Ключевые даты
 
 - 27.03.2026 — первый коммит
 - 28.03.2026 — Sprint 3.4 завершён, деплой на production
 - 29.03.2026 — Release v0.1 PR #18, Sprint 4 PR #19
-- 30.03.2026 — Sprint 5 PR #20
+- 30.03.2026 — Sprint 5 PR #20, Sprint 5.1 PR #21
 - 05.04.2026 — build lock
 - 12.04.2026 — релиз на Яндекс Игры + VK
