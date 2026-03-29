@@ -3,13 +3,13 @@
  * Использует localStorage для хранения userId и nickname.
  */
 
-import type { IAuthAdapter, PlatformCredentials, PlatformType } from './IAuthAdapter';
+import type { IAuthAdapter, IPaymentAdapter, PlatformCredentials, PlatformType, PurchaseResult } from './IAuthAdapter';
 
 const STORAGE_KEY_USER_ID = 'standalone_user_id';
 const STORAGE_KEY_NICKNAME = 'standalone_nickname';
 const DEFAULT_NICKNAME = 'Player';
 
-export class StandaloneAdapter implements IAuthAdapter {
+export class StandaloneAdapter implements IAuthAdapter, IPaymentAdapter {
   private userId: string;
   private nickname: string | null;
 
@@ -111,5 +111,25 @@ export class StandaloneAdapter implements IAuthAdapter {
       console.warn('[StandaloneAdapter] Не удалось сохранить новый userId:', err);
     }
     this.nickname = null;
+  }
+
+  // --- IPaymentAdapter (dev stub) ---
+
+  supportsPayments(): boolean {
+    return true;
+  }
+
+  async purchase(skuId: string): Promise<PurchaseResult> {
+    // Dev-режим: фейковый токен, сервер примет без верификации
+    const timestamp = Date.now().toString(36);
+    const random = Math.random().toString(36).substring(2, 8);
+    return {
+      purchaseToken: `dev_${skuId}_${timestamp}_${random}`,
+      signature: 'dev-signature',
+    };
+  }
+
+  async consumePurchase(_purchaseToken: string): Promise<void> {
+    // Dev-режим: no-op
   }
 }

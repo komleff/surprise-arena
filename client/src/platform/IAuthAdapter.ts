@@ -13,6 +13,22 @@ export interface PlatformCredentials {
   nickname?: string;
 }
 
+/** Результат покупки через платформенный SDK */
+export interface PurchaseResult {
+  purchaseToken: string;
+  signature: string;
+}
+
+/** Интерфейс платёжного адаптера (опциональный) */
+export interface IPaymentAdapter {
+  /** Поддерживает ли платформа покупки */
+  supportsPayments(): boolean;
+  /** Инициировать покупку через SDK платформы */
+  purchase(skuId: string): Promise<PurchaseResult>;
+  /** Потребить покупку после подтверждения сервером */
+  consumePurchase(purchaseToken: string): Promise<void>;
+}
+
 export interface IAuthAdapter {
   /**
    * Тип платформы.

@@ -5,7 +5,7 @@ import { useEffect, useCallback } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { injectStyles } from '../utils/injectStyles'
 import { metaClient } from '../../api/metaClient'
-import { generateUUID } from '../../utils/uuid'
+import { platformManager } from '../../platform/PlatformManager'
 import type { ShopCatalog } from '@surprise-arena/shared'
 import {
   popScreen,
@@ -269,9 +269,19 @@ export function ShopScreen() {
     if (isLoading.value) return
     isLoading.value = true
     try {
-      // TODO: platformTxId должен приходить от платформенного SDK (Yandex/VK)
-      const platformTxId = generateUUID()
-      await metaClient.buyShards(skuId, platformTxId)
+      const paymentAdapter = platformManager.getPaymentAdapter()
+      if (!paymentAdapter) {
+        errorMessage.value = 'Платежи недоступны на этой платформе'
+        return
+      }
+
+      // 1. Открываем диалог оплаты через SDK платформы
+      const { purchaseToken, signature } = await paymentAdapter.purchase(skuId)
+      // 2. Верификация + выдача на сервере
+      await metaClient.buyShards(skuId, purchaseToken, signature)
+      // 3. Потребляем покупку на стороне платформы
+      await paymentAdapter.consumePurchase(purchaseToken)
+      // 4. Обновляем профиль
       const bootstrap = await metaClient.bootstrap()
       profileData.value = bootstrap
     } catch (err) {
@@ -286,9 +296,19 @@ export function ShopScreen() {
     if (isLoading.value) return
     isLoading.value = true
     try {
-      // TODO: platformTxId должен приходить от платформенного SDK (Yandex/VK)
-      const platformTxId = generateUUID()
-      await metaClient.buyVip(skuId, platformTxId, durationHours)
+      const paymentAdapter = platformManager.getPaymentAdapter()
+      if (!paymentAdapter) {
+        errorMessage.value = 'Платежи недоступны на этой платформе'
+        return
+      }
+
+      // 1. Открываем диалог оплаты через SDK платформы
+      const { purchaseToken, signature } = await paymentAdapter.purchase(skuId)
+      // 2. Верификация + выдача на сервере
+      await metaClient.buyVip(skuId, purchaseToken, signature, durationHours)
+      // 3. Потребляем покупку на стороне платформы
+      await paymentAdapter.consumePurchase(purchaseToken)
+      // 4. Обновляем профиль
       const bootstrap = await metaClient.bootstrap()
       profileData.value = bootstrap
     } catch (err) {

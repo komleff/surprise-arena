@@ -3,7 +3,7 @@
  * Использует Yandex Games SDK для получения данных игрока.
  */
 
-import type { IAuthAdapter, PlatformCredentials, PlatformType } from './IAuthAdapter';
+import type { IAuthAdapter, IPaymentAdapter, PlatformCredentials, PlatformType, PurchaseResult } from './IAuthAdapter';
 
 // Расширение типов Yandex Games SDK
 interface YaPlayer {
@@ -13,16 +13,29 @@ interface YaPlayer {
   getMode(): 'lite' | 'full';
 }
 
+interface YaPurchase {
+  purchaseToken: string;
+  signature: string;
+  productID: string;
+}
+
+interface YaPayments {
+  purchase(params: { id: string }): Promise<YaPurchase>;
+  consumePurchase(purchaseToken: string): Promise<void>;
+}
+
 declare global {
   interface YaGamesSDK {
     getPlayer(options?: { scopes?: boolean; signed?: boolean }): Promise<YaPlayer>;
+    getPayments(options?: { signed?: boolean }): Promise<YaPayments>;
   }
 }
 
-export class YandexAdapter implements IAuthAdapter {
+export class YandexAdapter implements IAuthAdapter, IPaymentAdapter {
   private ysdk: YaGamesSDK | null = null;
   private player: YaPlayer | null = null;
   private initPromise: Promise<void> | null = null;
+  private payments: YaPayments | null = null;
 
   constructor() {
     if (typeof window !== 'undefined' && window.ysdk) {
@@ -129,5 +142,36 @@ export class YandexAdapter implements IAuthAdapter {
       console.error('[YandexAdapter] Ошибка запроса авторизации:', error);
       return false;
     }
+  }
+
+  // --- IPaymentAdapter ---
+
+  supportsPayments(): boolean {
+    return !!this.ysdk;
+  }
+
+  async purchase(skuId: string): Promise<PurchaseResult> {
+    if (!this.ysdk) {
+      throw new Error('Yandex SDK недоступен');
+    }
+
+    // Ленивая инициализация платёжного модуля
+    if (!this.payments) {
+      this.payments = await this.ysdk.getPayments({ signed: true });
+    }
+
+    const result = await this.payments.purchase({ id: skuId });
+    return {
+      purchaseToken: result.purchaseToken,
+      signature: result.signature,
+    };
+  }
+
+  async consumePurchase(purchaseToken: string): Promise<void> {
+    if (!this.payments) {
+      console.warn('[YandexAdapter] consumePurchase: платёжный модуль не инициализирован');
+      return;
+    }
+    await this.payments.consumePurchase(purchaseToken);
   }
 }

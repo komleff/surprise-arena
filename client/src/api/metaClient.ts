@@ -125,12 +125,12 @@ export const metaClient = {
     request<{ success: boolean }>('POST', '/surprise/shop/buy-item', { itemId, idempotencyKey: generateUUID() }),
 
   /** Покупка осколков за платформенную валюту */
-  buyShards: (skuId: string, platformTxId: string) =>
-    request<{ shardsGranted: number }>('POST', '/surprise/shop/buy-shards', { skuId, platformTxId }),
+  buyShards: (skuId: string, purchaseToken: string, signature: string) =>
+    request<{ shardsGranted: number }>('POST', '/surprise/shop/buy-shards', { skuId, platformTxId: purchaseToken, signature }),
 
   /** Покупка VIP за платформенную валюту */
-  buyVip: (skuId: string, platformTxId: string, durationHours: number) =>
-    request<void>('POST', '/surprise/shop/buy-vip', { skuId, platformTxId, durationHours }),
+  buyVip: (skuId: string, purchaseToken: string, signature: string, durationHours: number) =>
+    request<void>('POST', '/surprise/shop/buy-vip', { skuId, platformTxId: purchaseToken, signature, durationHours }),
 
   /** Купить время в укрытии */
   buyHide: (hours: number) =>

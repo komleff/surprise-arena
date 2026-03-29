@@ -18,6 +18,7 @@ import { raidService } from '../services/RaidService'
 import { collectionService } from '../services/CollectionService'
 import { rewardedAdService } from '../services/RewardedAdService'
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware'
+import { yandexPaymentVerifier } from '../platform/YandexPaymentVerifier'
 import type { DuelConfig } from '../services/DuelResolver'
 import type { DuelParticipant } from '../services/DuelCoordinator'
 import { runtimeConfig } from '../../config/ConfigLoader'
@@ -816,22 +817,74 @@ router.get('/shop/catalog', async (_req: Request, res: Response) => {
 })
 
 // ---------------------------------------------------------------------------
+// Верификация платежа — общая логика для всех shop-эндпоинтов
+// ---------------------------------------------------------------------------
+
+/**
+ * Верифицирует платёж через платформенный SDK.
+ * Возвращает объект ошибки или null если платёж валиден.
+ */
+function verifyPlatformPayment(
+  platformType: string | undefined,
+  purchaseToken: string,
+  signature: string | undefined,
+): { error: string; message: string } | null {
+  const isProduction = process.env.NODE_ENV === 'production'
+
+  if (platformType === 'yandex') {
+    const result = yandexPaymentVerifier.verify(purchaseToken, signature ?? '')
+    if (!result.valid) {
+      return { error: 'payment_verification_failed', message: result.error || 'Ошибка верификации платежа' }
+    }
+    return null
+  }
+
+  if (platformType === 'vk') {
+    // VK: stub — fail-closed до интеграции VK Payments
+    if (isProduction) {
+      return { error: 'not_implemented', message: 'VK-платежи ещё не реализованы' }
+    }
+    return null
+  }
+
+  if (platformType === 'standalone') {
+    // Standalone: покупки доступны только в dev-режиме
+    if (isProduction) {
+      return { error: 'forbidden', message: 'Standalone-покупки недоступны в production' }
+    }
+    return null
+  }
+
+  // Fail-closed: неизвестная или отсутствующая платформа — отклоняем
+  return { error: 'forbidden', message: 'Платежи недоступны для данной платформы' }
+}
+
+// ---------------------------------------------------------------------------
 // POST /shop/buy-shards — покупка осколков за платформенную валюту
 // ---------------------------------------------------------------------------
 
 router.post('/shop/buy-shards', async (req: Request, res: Response) => {
   try {
-    const profileId = (req as AuthRequest).profileId
+    const authReq = req as AuthRequest
+    const profileId = authReq.profileId
+    const platformType = authReq.platformType
 
-    const { skuId, platformTxId } = req.body as {
+    const { skuId, platformTxId, signature } = req.body as {
       skuId?: string
       platformTxId?: string
+      signature?: string
     }
     if (!skuId || !platformTxId) {
       return res.status(400).json({
         error: 'validation_error',
         message: 'Поля skuId и platformTxId обязательны',
       })
+    }
+
+    // Верификация платежа через платформенный SDK
+    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature)
+    if (paymentError) {
+      return res.status(403).json(paymentError)
     }
 
     const result = await shopService.buyShards(profileId, skuId, platformTxId)
@@ -907,11 +960,14 @@ router.post('/shop/buy-item', async (req: Request, res: Response) => {
 
 router.post('/shop/buy-vip', async (req: Request, res: Response) => {
   try {
-    const profileId = (req as AuthRequest).profileId
+    const authReq = req as AuthRequest
+    const profileId = authReq.profileId
+    const platformType = authReq.platformType
 
-    const { skuId, platformTxId, durationHours } = req.body as {
+    const { skuId, platformTxId, signature, durationHours } = req.body as {
       skuId?: string
       platformTxId?: string
+      signature?: string
       durationHours?: number
     }
     if (!skuId || !platformTxId) {
@@ -926,6 +982,12 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
         error: 'validation_error',
         message: 'Поле durationHours должно быть положительным числом',
       })
+    }
+
+    // Верификация платежа через платформенный SDK
+    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature)
+    if (paymentError) {
+      return res.status(403).json(paymentError)
     }
 
     await shopService.buyVip(profileId, skuId, platformTxId, durationHours)
