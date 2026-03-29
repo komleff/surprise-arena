@@ -627,8 +627,8 @@ export function MainScreen() {
 
           <button
             class="btn"
-            style={{ opacity: 0.6 }}
-            onClick={() => window.alert('Скоро! Эта функция появится в следующем обновлении.')}
+            disabled
+            style={{ opacity: 0.4, cursor: 'not-allowed' }}
           >
             🎖 Боевой пропуск
           </button>

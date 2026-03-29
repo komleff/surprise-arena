@@ -775,7 +775,7 @@ router.post('/hide/buy', async (req: Request, res: Response) => {
     return res.json(result)
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Ошибка покупки укрытия'
-    if (message.includes('перезарядке') || message.includes('Недостаточно')) {
+    if (message.includes('перезарядке') || message.includes('Недостаточно') || message.includes('Уже в укрытии') || message.includes('Количество блоков')) {
       return res.status(400).json({ error: 'validation_error', message })
     }
     console.error('[surprise/hide/buy] Ошибка:', err)
