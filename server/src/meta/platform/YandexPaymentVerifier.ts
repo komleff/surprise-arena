@@ -1,14 +1,28 @@
 // ============================================================================
 // Верификация платежей Яндекс Игр
-// Проверяет подпись purchaseToken, полученную от клиента через SDK.
+// Формат подписи SDK: "<base64-hmac>.<base64-json-payload>"
+// Документация: https://yandex.ru/dev/games/doc/ru/sdk/sdk-purchases
 // Паттерн: fail-closed в production, passthrough в dev без секрета.
 // ============================================================================
 
 import crypto from 'crypto'
 
+/** Данные покупки из payload подписи Яндекс Игр */
+export interface YandexPurchaseData {
+  token?: string
+  status?: string
+  product?: {
+    id?: string
+    title?: string
+    price?: { code?: string; value?: string }
+  }
+}
+
 export interface PaymentVerifyResult {
   valid: boolean
   purchaseToken: string | null
+  /** Данные покупки, извлечённые из подписанного payload */
+  purchaseData?: YandexPurchaseData
   error?: string
 }
 
@@ -34,9 +48,13 @@ export class YandexPaymentVerifier {
   }
 
   /**
-   * Верификация платежа Яндекс Игр.
-   * В production: проверяет HMAC-SHA256 подпись purchaseToken. Без секрета — отклоняет.
-   * В dev без секрета: passthrough (для StandaloneAdapter).
+   * Верификация подписи покупки Яндекс Игр.
+   *
+   * Формат signature: "<base64-hmac>.<base64-json-payload>"
+   * Верификация: HMAC-SHA256(decoded_payload, appSecret) → base64 === sign_part
+   *
+   * В production без секрета — отклоняет (fail-closed).
+   * В dev без секрета — passthrough (для StandaloneAdapter).
    */
   verify(purchaseToken: string, signature: string): PaymentVerifyResult {
     const isProduction = process.env.NODE_ENV === 'production'
@@ -62,17 +80,46 @@ export class YandexPaymentVerifier {
       return { valid: false, purchaseToken: null, error: 'Подпись обязательна' }
     }
 
-    // HMAC-SHA256 верификация
+    // Разбираем формат "<base64-sign>.<base64-payload>"
+    const dotIndex = signature.indexOf('.')
+    if (dotIndex === -1) {
+      return { valid: false, purchaseToken: null, error: 'Некорректный формат подписи (нет разделителя)' }
+    }
+
+    const signPart = signature.substring(0, dotIndex)
+    const dataPart = signature.substring(dotIndex + 1)
+
+    if (!signPart || !dataPart) {
+      return { valid: false, purchaseToken: null, error: 'Некорректный формат подписи (пустые части)' }
+    }
+
+    // Декодируем payload и вычисляем HMAC-SHA256 от него
+    let decodedPayload: string
+    try {
+      decodedPayload = Buffer.from(dataPart, 'base64').toString('utf8')
+    } catch {
+      return { valid: false, purchaseToken: null, error: 'Некорректный base64 в payload подписи' }
+    }
+
     const expectedSign = crypto
       .createHmac('sha256', this.appSecret)
-      .update(purchaseToken)
-      .digest('hex')
+      .update(decodedPayload)
+      .digest('base64')
 
-    if (!timingSafeCompare(signature, expectedSign)) {
+    if (!timingSafeCompare(signPart, expectedSign)) {
       return { valid: false, purchaseToken: null, error: 'Неверная подпись платежа' }
     }
 
-    return { valid: true, purchaseToken }
+    // Извлекаем данные покупки из payload
+    let purchaseData: YandexPurchaseData | undefined
+    try {
+      const parsed = JSON.parse(decodedPayload)
+      purchaseData = parsed.data as YandexPurchaseData
+    } catch {
+      // Подпись верна, но payload не парсится — пропускаем (не критично)
+    }
+
+    return { valid: true, purchaseToken, purchaseData }
   }
 }
 

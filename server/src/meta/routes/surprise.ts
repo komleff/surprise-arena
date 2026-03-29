@@ -829,6 +829,7 @@ function verifyPlatformPayment(
   platformType: string | undefined,
   purchaseToken: string,
   signature: string | undefined,
+  expectedSkuId?: string,
 ): { error: string; message: string } | null {
   const isProduction = process.env.NODE_ENV === 'production'
 
@@ -836,6 +837,15 @@ function verifyPlatformPayment(
     const result = yandexPaymentVerifier.verify(purchaseToken, signature ?? '')
     if (!result.valid) {
       return { error: 'payment_verification_failed', message: result.error || 'Ошибка верификации платежа' }
+    }
+    // Проверяем что product.id в подписанном payload совпадает с запрошенным SKU
+    if (expectedSkuId && result.purchaseData?.product?.id) {
+      if (result.purchaseData.product.id !== expectedSkuId) {
+        return {
+          error: 'sku_mismatch',
+          message: `SKU в покупке (${result.purchaseData.product.id}) не совпадает с запрошенным (${expectedSkuId})`,
+        }
+      }
     }
     return null
   }
@@ -883,7 +893,7 @@ router.post('/shop/buy-shards', async (req: Request, res: Response) => {
     }
 
     // Верификация платежа через платформенный SDK
-    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature)
+    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature, skuId)
     if (paymentError) {
       return res.status(403).json(paymentError)
     }
@@ -983,7 +993,7 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
     }
 
     // Верификация платежа через платформенный SDK
-    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature)
+    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature, skuId)
     if (paymentError) {
       return res.status(403).json(paymentError)
     }

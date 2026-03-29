@@ -6,7 +6,6 @@ const originalEnv = { ...process.env }
 
 describe('YandexPaymentVerifier', () => {
   beforeEach(() => {
-    // Сбрасываем env перед каждым тестом
     process.env = { ...originalEnv }
     delete process.env.YANDEX_CLIENT_SECRET
     delete process.env.YANDEX_APP_SECRET
@@ -18,36 +17,62 @@ describe('YandexPaymentVerifier', () => {
     return new mod.YandexPaymentVerifier()
   }
 
-  function makeSignature(purchaseToken: string, secret: string): string {
-    return crypto.createHmac('sha256', secret).update(purchaseToken).digest('hex')
+  /** Создаёт подпись в формате Яндекс Игр: "<base64-hmac>.<base64-payload>" */
+  function makeYandexSignature(payload: object, secret: string): string {
+    const jsonStr = JSON.stringify(payload)
+    const dataBase64 = Buffer.from(jsonStr).toString('base64')
+    const hmac = crypto.createHmac('sha256', secret).update(jsonStr).digest('base64')
+    return `${hmac}.${dataBase64}`
   }
 
-  it('принимает purchaseToken с корректной HMAC-подписью', async () => {
+  const samplePayload = {
+    algorithm: 'HMAC-SHA256',
+    issuedAt: 1571233371,
+    data: {
+      token: 'purchase-token-123',
+      status: 'waiting',
+      product: { id: 'shards_s', title: 'Осколки (малый)', price: { code: 'RUR', value: '29' } },
+    },
+  }
+
+  it('принимает подпись в формате Яндекс Игр (base64-hmac.base64-payload)', async () => {
     process.env.YANDEX_CLIENT_SECRET = 'test-secret-123'
     const verifier = await loadVerifier()
 
-    const token = 'purchase_token_abc123'
-    const sig = makeSignature(token, 'test-secret-123')
+    const sig = makeYandexSignature(samplePayload, 'test-secret-123')
+    const result = verifier.verify('purchase-token-123', sig)
 
-    const result = verifier.verify(token, sig)
     expect(result.valid).toBe(true)
-    expect(result.purchaseToken).toBe(token)
+    expect(result.purchaseToken).toBe('purchase-token-123')
+    expect(result.purchaseData?.product?.id).toBe('shards_s')
+    expect(result.purchaseData?.token).toBe('purchase-token-123')
   })
 
-  it('отклоняет purchaseToken с неверной подписью', async () => {
+  it('отклоняет подпись с неверным секретом', async () => {
     process.env.YANDEX_CLIENT_SECRET = 'test-secret-123'
     const verifier = await loadVerifier()
 
-    const result = verifier.verify('purchase_token_abc123', 'invalid-signature')
+    const sig = makeYandexSignature(samplePayload, 'wrong-secret')
+    const result = verifier.verify('purchase-token-123', sig)
+
     expect(result.valid).toBe(false)
     expect(result.error).toContain('подпись')
+  })
+
+  it('отклоняет подпись без разделителя точки', async () => {
+    process.env.YANDEX_CLIENT_SECRET = 'test-secret-123'
+    const verifier = await loadVerifier()
+
+    const result = verifier.verify('purchase-token-123', 'invalid-no-dot-signature')
+    expect(result.valid).toBe(false)
+    expect(result.error).toContain('разделителя')
   })
 
   it('отклоняет в production без секрета (fail-closed)', async () => {
     process.env.NODE_ENV = 'production'
     const verifier = await loadVerifier()
 
-    const result = verifier.verify('purchase_token_abc123', 'any-signature')
+    const result = verifier.verify('purchase-token-123', 'any.signature')
     expect(result.valid).toBe(false)
     expect(result.error).toContain('не настроен')
   })
@@ -56,15 +81,14 @@ describe('YandexPaymentVerifier', () => {
     process.env.NODE_ENV = 'development'
     const verifier = await loadVerifier()
 
-    const result = verifier.verify('purchase_token_abc123', 'any-signature')
+    const result = verifier.verify('purchase-token-123', 'any.signature')
     expect(result.valid).toBe(true)
-    expect(result.purchaseToken).toBe('purchase_token_abc123')
+    expect(result.purchaseToken).toBe('purchase-token-123')
   })
 
   it('отклоняет пустой purchaseToken', async () => {
     const verifier = await loadVerifier()
-
-    const result = verifier.verify('', 'any-signature')
+    const result = verifier.verify('', 'any.signature')
     expect(result.valid).toBe(false)
     expect(result.error).toContain('Пустой')
   })
@@ -73,7 +97,7 @@ describe('YandexPaymentVerifier', () => {
     process.env.YANDEX_CLIENT_SECRET = 'test-secret-123'
     const verifier = await loadVerifier()
 
-    const result = verifier.verify('purchase_token_abc123', '')
+    const result = verifier.verify('purchase-token-123', '')
     expect(result.valid).toBe(false)
     expect(result.error).toContain('обязательна')
   })
@@ -82,10 +106,24 @@ describe('YandexPaymentVerifier', () => {
     process.env.YANDEX_APP_SECRET = 'alt-secret-456'
     const verifier = await loadVerifier()
 
-    const token = 'purchase_token_xyz'
-    const sig = makeSignature(token, 'alt-secret-456')
+    const sig = makeYandexSignature(samplePayload, 'alt-secret-456')
+    const result = verifier.verify('purchase-token-123', sig)
 
-    const result = verifier.verify(token, sig)
     expect(result.valid).toBe(true)
+  })
+
+  it('извлекает product.id из подписанного payload', async () => {
+    process.env.YANDEX_CLIENT_SECRET = 'test-secret-123'
+    const verifier = await loadVerifier()
+
+    const customPayload = {
+      ...samplePayload,
+      data: { ...samplePayload.data, product: { id: 'vip_72h', title: 'VIP 72ч' } },
+    }
+    const sig = makeYandexSignature(customPayload, 'test-secret-123')
+    const result = verifier.verify('purchase-token-123', sig)
+
+    expect(result.valid).toBe(true)
+    expect(result.purchaseData?.product?.id).toBe('vip_72h')
   })
 })
