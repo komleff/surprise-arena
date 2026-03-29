@@ -802,10 +802,11 @@ router.get('/shop/catalog', async (_req: Request, res: Response) => {
         priceShards: p.priceShards,
       })),
       hideResetPriceShards: config.hideResetPriceShards,
-      vipPackages: [
-        { skuId: 'vip_24h', durationHours: 24, price: 49, currency: '₽' },
-        { skuId: 'vip_72h', durationHours: 72, price: 129, currency: '₽' },
-      ],
+      vipPackages: config.vipPackages.map((p) => ({
+        skuId: p.skuId,
+        durationHours: p.durationHours,
+        priceYans: p.priceYans,
+      })),
     })
   } catch (err) {
     console.error('[surprise/shop/catalog] Ошибка:', err)
@@ -898,6 +899,11 @@ router.post('/shop/buy-shards', async (req: Request, res: Response) => {
 
     return res.json(result)
   } catch (err) {
+    const message = err instanceof Error ? err.message : 'Ошибка покупки осколков'
+    // Бизнес-ошибки (unknown SKU, replay) → 400, остальное → 500
+    if (message.includes('Неизвестный SKU') || message.includes('Токен платежа уже использован')) {
+      return res.status(400).json({ error: 'validation_error', message })
+    }
     console.error('[surprise/shop/buy-shards] Ошибка:', err)
     return res.status(500).json({
       error: 'internal_error',
@@ -994,6 +1000,11 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
 
     return res.json({ success: true })
   } catch (err) {
+    const message = err instanceof Error ? err.message : 'Ошибка покупки VIP'
+    // Бизнес-ошибки (unknown SKU, replay) → 400, остальное → 500
+    if (message.includes('Неизвестный VIP SKU') || message.includes('Токен платежа уже использован')) {
+      return res.status(400).json({ error: 'validation_error', message })
+    }
     console.error('[surprise/shop/buy-vip] Ошибка:', err)
     return res.status(500).json({
       error: 'internal_error',

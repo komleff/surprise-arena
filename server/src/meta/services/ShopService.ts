@@ -298,9 +298,8 @@ export class ShopService {
    * Идемпотентность через platform_tx_id.
    *
    * @param profileId — ID профиля покупателя
-   * @param skuId — SKU VIP-пакета
+   * @param skuId — SKU VIP-пакета (durationHours определяется из серверного каталога)
    * @param platformTxId — ID платформенной транзакции
-   * @param durationHours — длительность VIP в часах
    */
   async buyVip(
     profileId: string,
