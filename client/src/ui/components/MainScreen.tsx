@@ -16,6 +16,7 @@ import {
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
 import { shieldConfirmCallback } from './ShieldConfirmModal'
+import { platformManager } from '../../platform/PlatformManager'
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -193,6 +194,28 @@ const styles = `
   .btn-hide {
     background: linear-gradient(135deg, #2563eb, #3b82f6);
     color: #fff;
+  }
+
+  .rewarded-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn-rewarded {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: #fff;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .rewarded-counter {
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: -4px;
   }
 
   .btn-cost {
@@ -396,6 +419,37 @@ export function MainScreen() {
     pushScreen('hide')
   }, [])
 
+  // Обработчик просмотра рекламного видео
+  const handleRewardedAd = useCallback(async (rewardType: 'ticket' | 'mass_restore') => {
+    if (isLoading.value) return
+    const adsProvider = platformManager.getAdsProvider()
+    if (!adsProvider) {
+      errorMessage.value = 'Реклама недоступна'
+      return
+    }
+
+    isLoading.value = true
+    errorMessage.value = null
+    try {
+      // 1. Показываем рекламу через SDK платформы
+      const adResult = await adsProvider.showRewardedAd('match_end')
+      if (adResult.status !== 'completed') {
+        // Пользователь пропустил или ошибка — не начисляем
+        return
+      }
+      // 2. Запрашиваем награду на сервере
+      const idempotencyKey = `${Date.now()}_${Math.random().toString(36).slice(2)}`
+      await metaClient.claimReward(rewardType, idempotencyKey)
+      // 3. Обновляем профиль
+      const bootstrap = await metaClient.bootstrap()
+      profileData.value = bootstrap
+    } catch (err) {
+      errorMessage.value = err instanceof Error ? err.message : 'Ошибка получения награды'
+    } finally {
+      isLoading.value = false
+    }
+  }, [])
+
   const handleProfileClick = useCallback(() => pushScreen('profile'), [])
 
   const data = profileData.value
@@ -533,6 +587,29 @@ export function MainScreen() {
           >
             💤 {profile.isHidden ? 'В укрытии' : 'Укрытие'}
           </button>
+
+          {/* Рекламные награды */}
+          {data.rewardedAds && data.rewardedAds.claimsToday < data.rewardedAds.maxPerDay && (
+            <div class="rewarded-buttons">
+              <button
+                class="btn btn-rewarded"
+                disabled={loading}
+                onClick={() => handleRewardedAd('ticket')}
+              >
+                🎬 +1 билет
+              </button>
+              <button
+                class="btn btn-rewarded"
+                disabled={loading}
+                onClick={() => handleRewardedAd('mass_restore')}
+              >
+                🎬 +100г массы
+              </button>
+              <div class="rewarded-counter">
+                {data.rewardedAds.claimsToday}/{data.rewardedAds.maxPerDay} сегодня
+              </div>
+            </div>
+          )}
 
           <button
             class="btn"

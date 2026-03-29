@@ -16,6 +16,7 @@ import { shardWalletService } from './ShardWalletService'
 import { premiumService } from './PremiumService'
 import { leaderboardService } from './LeaderboardService'
 import { hourlyPrizeService } from './HourlyPrizeService'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 export class HomeAggregateService {
   // ---------------------------------------------------------------------------
@@ -89,6 +90,12 @@ export class HomeAggregateService {
           }
         : null,
       unreadJournalCount,
+      rewardedAds: {
+        claimsToday: profile.rewardedResetDate === new Date().toISOString().split('T')[0]
+          ? (profile.rewardedClaimsToday ?? 0)
+          : 0,
+        maxPerDay: runtimeConfig.economy.maxRewardedAdsPerDay,
+      },
       hourlyPrize: {
         nextAt: hourlyPrizeService.getNextPrizeTime(),
         myPosition: surprisePosition ?? position,
