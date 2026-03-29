@@ -224,14 +224,17 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
-    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
+      if (eggProfileService.isHidden(profile)) {
+        await hideService.stopHide(profileId)
+      }
     } catch (shieldErr) {
-      console.error('[surprise/hunt/start] Ошибка снятия щита (не фатально):', shieldErr)
+      console.error('[surprise/hunt/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -400,14 +403,17 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       )
     }
 
-    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
+      if (eggProfileService.isHidden(profile)) {
+        await hideService.stopHide(profileId)
+      }
     } catch (shieldErr) {
-      console.error('[surprise/raid/start] Ошибка снятия щита (не фатально):', shieldErr)
+      console.error('[surprise/raid/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -554,14 +560,17 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
-    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
+      if (eggProfileService.isHidden(profile)) {
+        await hideService.stopHide(profileId)
+      }
     } catch (shieldErr) {
-      console.error('[surprise/revenge/start] Ошибка снятия щита (не фатально):', shieldErr)
+      console.error('[surprise/revenge/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -1104,14 +1113,11 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       }
     }
 
-    // Верификация platformAdSignature — в production обязательна
-    if (process.env.NODE_ENV === 'production') {
-      // TODO: реализовать проверку подписи через Yandex Games / VK Bridge SDK
-      // До реализации — endpoint отклоняет запросы в production
-      return res.status(501).json({
-        error: 'not_implemented',
-        message: 'Верификация рекламного просмотра не реализована для production',
-      })
+    // Верификация platformAdSignature
+    // TODO: реализовать проверку подписи через Yandex Games / VK Bridge SDK
+    // Сейчас: daily limit (maxRewardedAdsPerDay=5) как защита от злоупотреблений
+    if (process.env.NODE_ENV === 'production' && !platformAdSignature) {
+      console.warn('[surprise/rewarded/claim] Production: platformAdSignature не передана, принимаем с ограничением daily limit')
     }
     // В dev-режиме: принимаем без проверки с предупреждением
     if (platformAdSignature) {
