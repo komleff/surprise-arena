@@ -584,7 +584,7 @@ export function MainScreen() {
             onClick={handleHunt}
           >
             ⚔ Охота
-            <span class="btn-cost">1 билет</span>
+            <span class="btn-cost">1 🎫</span>
           </button>
 
           <button
