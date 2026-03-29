@@ -839,12 +839,19 @@ function verifyPlatformPayment(
     if (!result.valid) {
       return { error: 'payment_verification_failed', message: result.error || 'Ошибка верификации платежа' }
     }
-    // Проверяем что product.id в подписанном payload совпадает с запрошенным SKU
-    if (expectedSkuId && result.purchaseData?.product?.id) {
-      if (result.purchaseData.product.id !== expectedSkuId) {
+    // Fail-closed: если ожидается SKU, требуем его наличия в подписанном payload
+    if (expectedSkuId) {
+      const actualSkuId = result.purchaseData?.product?.id
+      if (!actualSkuId) {
+        return {
+          error: 'sku_missing',
+          message: 'В подписанных данных покупки отсутствует product.id',
+        }
+      }
+      if (actualSkuId !== expectedSkuId) {
         return {
           error: 'sku_mismatch',
-          message: `SKU в покупке (${result.purchaseData.product.id}) не совпадает с запрошенным (${expectedSkuId})`,
+          message: `SKU в покупке (${actualSkuId}) не совпадает с запрошенным (${expectedSkuId})`,
         }
       }
     }

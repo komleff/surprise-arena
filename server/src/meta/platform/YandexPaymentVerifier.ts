@@ -93,17 +93,19 @@ export class YandexPaymentVerifier {
       return { valid: false, purchaseToken: null, error: 'Некорректный формат подписи (пустые части)' }
     }
 
-    // Декодируем payload и вычисляем HMAC-SHA256 от него
+    // Декодируем payload и вычисляем HMAC-SHA256 от исходных байт JSON
+    let payloadBuffer: Buffer
     let decodedPayload: string
     try {
-      decodedPayload = Buffer.from(dataPart, 'base64').toString('utf8')
+      payloadBuffer = Buffer.from(dataPart, 'base64')
+      decodedPayload = payloadBuffer.toString('utf8')
     } catch {
       return { valid: false, purchaseToken: null, error: 'Некорректный base64 в payload подписи' }
     }
 
     const expectedSign = crypto
       .createHmac('sha256', this.appSecret)
-      .update(decodedPayload)
+      .update(payloadBuffer)
       .digest('base64')
 
     if (!timingSafeCompare(signPart, expectedSign)) {

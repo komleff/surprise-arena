@@ -215,8 +215,8 @@ export interface TicketPackage {
   priceShards: number;
 }
 
-/** Пакет VIP в магазине */
-export interface VipPackage {
+/** Пакет VIP в конфигурации баланса (серверный каталог) */
+export interface VipPackageConfig {
   /** SKU-идентификатор пакета */
   skuId: string;
   /** Цена в янах */
@@ -230,7 +230,7 @@ export interface ShopConfig {
   /** Доступные пакеты осколков */
   shardPackages: ShardPackage[];
   /** Доступные пакеты VIP */
-  vipPackages: VipPackage[];
+  vipPackages: VipPackageConfig[];
   /** Доступные пакеты билетов */
   ticketPackages: TicketPackage[];
   /** Стоимость сброса кулдауна укрытия (осколки) */
