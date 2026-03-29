@@ -7,7 +7,7 @@
 
 import { Pool, PoolClient } from 'pg'
 import { getPostgresPool } from '../../db/pool'
-import { League, BattleOutcome, JournalEntryType, Rarity } from '@surprise-arena/shared'
+import { League, BattleOutcome, JournalEntryType, Rarity, tryUpgradeRarity } from '@surprise-arena/shared'
 import type { DuelInput, DuelOutcome } from './DuelResolver'
 import { comebackBuffService } from './ComebackBuffService'
 import { runtimeConfig } from '../../config/ConfigLoader'
@@ -26,6 +26,9 @@ export interface SettlementConfig {
   comebackGainBonus: number
   newLeaderShieldMinutes: number
   battleLogMaxEntries: number
+  rarityUpChanceBase: number
+  rarityUpChancePremium: number
+  rarityUpChanceVip: number
 }
 
 /** Полный набор данных для применения исхода */
@@ -79,7 +82,29 @@ export class DuelSettlementService {
         const brokenId = outcome.breakSide === 'attacker' ? input.attackerId : input.defenderId
         if (brokenId && !(outcome.breakSide === 'defender' && input.isBotDefender)) {
           const position = await this.getPlayerPosition(client, brokenId)
-          figurineRarity = this.getRarityByPosition(position)
+          const baseRarity = this.getRarityByPosition(position)
+
+          // Шанс повышения редкости: 5% базовый, 10% Премиум, 15% ВИП (GDD 7.5)
+          // Читаем через текущий client транзакции (не через pool) для консистентности
+          const { rows: statusRows } = await client.query(
+            `SELECT premium_until, vip_until FROM surprise_egg_profiles WHERE id = $1`,
+            [brokenId],
+          )
+          let upgradeChance = config.rarityUpChanceBase
+          if (statusRows.length > 0) {
+            const now = new Date()
+            // pg возвращает timestamptz как Date, но перестраховка через new Date()
+            const rawVip = statusRows[0].vip_until
+            const rawPrem = statusRows[0].premium_until
+            const vipUntil = rawVip ? new Date(rawVip as string | Date) : null
+            const premiumUntil = rawPrem ? new Date(rawPrem as string | Date) : null
+            if (vipUntil && now < vipUntil) {
+              upgradeChance = config.rarityUpChanceVip
+            } else if (premiumUntil && now < premiumUntil) {
+              upgradeChance = config.rarityUpChancePremium
+            }
+          }
+          figurineRarity = tryUpgradeRarity(baseRarity as Rarity, upgradeChance, Math.random())
         }
       }
 

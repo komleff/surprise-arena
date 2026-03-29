@@ -42,6 +42,9 @@ const DEFAULT_SETTLEMENT_CONFIG: SettlementConfig = {
   comebackGainBonus: balanceJson.comeback.comebackGainBonus,
   newLeaderShieldMinutes: balanceJson.leaderboard.newLeaderShieldHours * 60,
   battleLogMaxEntries: balanceJson.battleLog.battleLogMaxEntries,
+  rarityUpChanceBase: balanceJson.figurines.upgradeChanceBase,
+  rarityUpChancePremium: balanceJson.figurines.upgradeChancePremium,
+  rarityUpChanceVip: balanceJson.figurines.upgradeChanceVIP,
 }
 
 // ---------------------------------------------------------------------------

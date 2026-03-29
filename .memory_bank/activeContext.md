@@ -5,8 +5,8 @@
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.1.0
-- Ветка: master (PR #18 release/v0.1 ожидает мёрж)
-- Фаза: **Release v0.1 — задеплоен на production**
+- Ветка: sprint4/bugfixes (PR #19 → master)
+- Фаза: **Sprint 4 — багфиксы + P0 платежи, ожидает merge**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Деплой
@@ -18,39 +18,40 @@
 - БД: 902 игрока (900 seed + 2 реальных)
 - Бэкап: cron ежедневно 04:00
 
-## Sprint 3.4 (PR #17) — audit fixes
+## Sprint 4 (PR #19) — 9 коммитов, 8 раундов ревью
 
-- [x] F-03: revenge tickets
-- [x] F-04: can_revenge
-- [x] F-06: bootstrap → HomeAggregateService
-- [x] F-08: shield participation
-- [x] F-11: touchActivity
-- [x] F-12: figurineCount
-- [x] F-14: shield confirm + removal
-- [x] F-16: HourlyPrize UTC alignment
+### P0: Валидация платежей через SDK
+- [x] YandexPaymentVerifier: формат подписи SDK (base64-hmac.base64-payload)
+- [x] HMAC-SHA256 по raw bytes, timing-safe comparison
+- [x] Fail-closed для unknown/missing platformType
+- [x] Server-side SKU binding через подписанный payload (product.id)
+- [x] Token binding: purchaseToken === payload.data.token
+- [x] Cross-endpoint replay protection (sku_id в transactions)
+- [x] IPaymentAdapter + YandexAdapter.purchase() + StandaloneAdapter dev stub
+- [x] ShopScreen: реальный SDK flow (purchase → verify → consume)
+- [x] Server-authoritative VIP duration (vipPackages каталог в balance.json)
+- [x] VipPackageConfig vs VipPackage DTO — устранён naming conflict
+- [x] Business errors → 400 (не 500)
+- [x] /shop/catalog из runtimeConfig (не hardcoded)
 
-## Release v0.1 (PR #18) — 6 коммитов, 3 раунда ревью
+### P1: Багфиксы
+- [x] 3w6: rigged matchmaking — только Hunt + оба в Growth League
+- [x] 4jz: flee — DefenderWaitConnect для реального защитника (шанс перехвата)
+- [x] 8h6: comeback x2 — подтверждён тестами для Surprise League
+- [x] 2lq: щит при revenge — предупреждение в JournalScreen
+- [x] flt: tryUpgradeRarity подключён в settlement (5%/10%/15%)
 
-- [x] Deploy infrastructure (PM2, nginx, deploy.sh, provision.sh)
-- [x] .env.example
-- [x] WS URL через nginx /ws/ proxy (trailing slash fix)
-- [x] CORS_ORIGIN env var
-- [x] Unified dotenv paths (process.cwd())
-- [x] dotenv в migrate.ts
-- [x] disconnect() перед connect() — stale room lock fix
-- [x] Comeback x2 hint на кнопке атаки
-- [x] Colyseus inline в production (общий кэш, без Redis)
-- [x] ENABLE_DEV_API=open для тестовых эндпоинтов (X-Dev-Key guard для релиза)
-- [x] seed-leaderboard authMiddleware
-- [x] package.json start path fix
-- [x] migrations copy вне --skip-build
-- [x] 900 seed-игроков
+### Ревью
+- 8 раундов: 2 internal (Claude) + 4 external (Copilot, Claude Opus, GPT-5.4, GPT-5 Codex)
+- 13 CRITICAL найдено и исправлено
+- 3 APPROVED: Claude Opus (2 passes), GPT-5.4
 
-## Открытые issues (17)
+## Открытые issues (15)
 
-- P0: монетизация — валидация платежа через SDK
-- P1: flee — подключать защищающегося перед resolving
-- P1: comeback x2 не применяется к массе серверно
-- P1: defender incoming — реактивный flow
-- P2: UI множитель, GDD update, боты документация, rewarded video
-- P3-P4: premium/VIP, mass_restore, analytics, коллекция чужих, cosmetic
+- P2: UI множитель, GDD update, боты документация, defender incoming, rewarded video, shop consume+reconcile
+- P3: mass_restore, premium/VIP, MatchSearchScreen, API naming, analytics, «Скоро!», коллекция чужих
+- P4: PlatformAdapter notify-методы
+
+## Sprint 5 (запланирован)
+
+- Yandex OAuth для standalone-веба (адаптация из slime-arena)

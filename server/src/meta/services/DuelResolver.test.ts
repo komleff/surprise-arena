@@ -397,6 +397,54 @@ describe('comeback bonus', () => {
     expect(result.attackerWeightDelta).toBe(-175)
   })
 
+  it('работает в Лиге сюрпризов (attack vs defend, defend-hold)', () => {
+    // Защитник на пороге Лиги сюрпризов (310г) — calcDefendHold ограничивает потерю
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 400,
+      defenderWeight: 310,
+      attackerComebackActive: true,
+      attackerComebackMultiplier: 2.0,
+      attackerLeague: League.Surprise,
+      defenderLeague: League.Surprise,
+    })
+
+    // roll = 0.0 → нападающий побеждает
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // calcDefendHold(310, 300, 0.35, 100): nominalLoss=108.5, maxByThreshold=10, maxByMinWeight=210
+    // actualLoss = floor(min(108.5, 10, 210)) = 10
+    // gain = round(10 * 0.90) = 9
+    // С comeback ×2: round(9 * 2) = 18
+    expect(result.defenderWeightDelta).toBe(-10)
+    expect(result.attackerWeightDelta).toBe(18)
+  })
+
+  it('работает в Лиге сюрпризов (attack vs attack → defender break)', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Attack,
+      attackerWeight: 400,
+      defenderWeight: 500,
+      attackerComebackActive: true,
+      attackerComebackMultiplier: 2.0,
+      attackerLeague: League.Surprise,
+      defenderLeague: League.Surprise,
+    })
+
+    // roll = 0.0 → нападающий побеждает, защитник в Surprise + attack → break
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // Защитник разбит: totalLoss = 500 - 100 (minWeight) = 400
+    // gain = round(400 * 0.90) = 360
+    // С comeback ×2: round(360 * 2) = 720
+    expect(result.isBreak).toBe(true)
+    expect(result.breakSide).toBe('defender')
+    expect(result.attackerWeightDelta).toBe(720)
+    expect(result.defenderWeightDelta).toBe(-400)
+  })
+
   it('НЕ работает против ботов (GDD 7.6)', () => {
     const input = baseInput({
       attackerAction: Action.Attack,

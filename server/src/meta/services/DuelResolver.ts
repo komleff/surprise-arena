@@ -228,8 +228,12 @@ function resolveCombat(
   // Rigged matchmaking: фейковые победы для новичков (Лига роста)
   // Фейковая победа не затрагивает реального защитника — settlement пропустит списание
   // При тестировании (random передан явно) — rigged отключён для детерминизма
+  // Только при охоте, оба в Лиге роста — рейд/реванж и Лига сюрпризов играют честно
   let isRigged = false
-  if (!attackerWins && random === undefined) {
+  if (!attackerWins && random === undefined
+      && input.mode === DuelMode.Hunt
+      && input.attackerLeague === League.Growth
+      && input.defenderLeague === League.Growth) {
     const riggedChance = getRiggedWinChance(input.attackerWeight)
     if (riggedChance > 0 && Math.random() < riggedChance) {
       attackerWins = true

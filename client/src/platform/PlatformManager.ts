@@ -2,7 +2,7 @@
 // Определяет текущую платформу и предоставляет соответствующие адаптеры.
 // Поддерживаемые платформы: Yandex Games, VK Games, Standalone
 
-import type { IAuthAdapter, PlatformType } from './IAuthAdapter'
+import type { IAuthAdapter, IPaymentAdapter, PlatformType } from './IAuthAdapter'
 import type { IAdsProvider } from './IAdsProvider'
 import { YandexAdapter } from './YandexAdapter'
 import { VKAdapter } from './VKAdapter'
@@ -131,6 +131,16 @@ class PlatformManager {
   getStandaloneAdapter(): StandaloneAdapter | null {
     if (this.isStandalone() && this.adapter instanceof StandaloneAdapter) {
       return this.adapter
+    }
+    return null
+  }
+
+  /** Получить платёжный адаптер (если платформа поддерживает покупки) */
+  getPaymentAdapter(): IPaymentAdapter | null {
+    const adapter = this.getAdapter()
+    if ('supportsPayments' in adapter) {
+      const paymentAdapter = adapter as unknown as IPaymentAdapter
+      return paymentAdapter.supportsPayments() ? paymentAdapter : null
     }
     return null
   }

@@ -10,9 +10,10 @@ const JWT_SECRET = process.env.JWT_SECRET || (
     : 'surprise-arena-dev-secret'
 )
 
-/** Расширенный Request с profileId из JWT */
+/** Расширенный Request с profileId и platformType из JWT */
 export interface AuthRequest extends Request {
   profileId: string
+  platformType?: string
 }
 
 /**
@@ -30,8 +31,9 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
 
   const token = authHeader.slice(7)
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { profileId: string }
+    const payload = jwt.verify(token, JWT_SECRET) as { profileId: string; platformType?: string }
     ;(req as AuthRequest).profileId = payload.profileId
+    ;(req as AuthRequest).platformType = payload.platformType
     next()
   } catch {
     res.status(401).json({ error: 'unauthorized', message: 'Невалидный токен' })

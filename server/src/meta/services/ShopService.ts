@@ -61,14 +61,19 @@ export class ShopService {
 
       // 1. Проверяем идемпотентность по platform_tx_id
       const existing = await client.query(
-        `SELECT id, shards_granted FROM surprise_shop_transactions
+        `SELECT id, sku_id, shards_granted FROM surprise_shop_transactions
          WHERE platform_tx_id = $1
          LIMIT 1`,
         [platformTxId],
       )
 
-      // Дублирующая транзакция — возвращаем кэшированный результат
       if (existing.rows.length > 0) {
+        // Cross-endpoint replay защита: если токен уже использован для другого SKU — отклоняем
+        if (existing.rows[0].sku_id !== skuId) {
+          await client.query('ROLLBACK')
+          throw new Error('Токен платежа уже использован для другой покупки')
+        }
+        // Дублирующая транзакция — возвращаем кэшированный результат
         await client.query('ROLLBACK')
         return { shardsGranted: existing.rows[0].shards_granted as number }
       }
@@ -293,30 +298,40 @@ export class ShopService {
    * Идемпотентность через platform_tx_id.
    *
    * @param profileId — ID профиля покупателя
-   * @param skuId — SKU VIP-пакета
+   * @param skuId — SKU VIP-пакета (durationHours определяется из серверного каталога)
    * @param platformTxId — ID платформенной транзакции
-   * @param durationHours — длительность VIP в часах
    */
   async buyVip(
     profileId: string,
     skuId: string,
     platformTxId: string,
-    durationHours: number,
   ): Promise<void> {
+    // Длительность VIP определяется серверным каталогом, не клиентом
+    const pkg = runtimeConfig.shop.vipPackages.find((p) => p.skuId === skuId)
+    if (!pkg) {
+      throw new Error(`Неизвестный VIP SKU: ${skuId}`)
+    }
+    const durationHours = pkg.durationHours
+
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
 
       // 1. Проверяем идемпотентность по platform_tx_id
       const existing = await client.query(
-        `SELECT id FROM surprise_shop_transactions
+        `SELECT id, sku_id FROM surprise_shop_transactions
          WHERE platform_tx_id = $1
          LIMIT 1`,
         [platformTxId],
       )
 
-      // Дублирующая транзакция — пропускаем
       if (existing.rows.length > 0) {
+        // Cross-endpoint replay защита: если токен уже использован для другого SKU — отклоняем
+        if (existing.rows[0].sku_id !== skuId) {
+          await client.query('ROLLBACK')
+          throw new Error('Токен платежа уже использован для другой покупки')
+        }
+        // Дублирующая транзакция — пропускаем
         await client.query('ROLLBACK')
         return
       }

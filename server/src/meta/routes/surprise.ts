@@ -18,6 +18,7 @@ import { raidService } from '../services/RaidService'
 import { collectionService } from '../services/CollectionService'
 import { rewardedAdService } from '../services/RewardedAdService'
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware'
+import { yandexPaymentVerifier } from '../platform/YandexPaymentVerifier'
 import type { DuelConfig } from '../services/DuelResolver'
 import type { DuelParticipant } from '../services/DuelCoordinator'
 import { runtimeConfig } from '../../config/ConfigLoader'
@@ -801,10 +802,12 @@ router.get('/shop/catalog', async (_req: Request, res: Response) => {
         priceShards: p.priceShards,
       })),
       hideResetPriceShards: config.hideResetPriceShards,
-      vipPackages: [
-        { skuId: 'vip_24h', durationHours: 24, price: 49, currency: '₽' },
-        { skuId: 'vip_72h', durationHours: 72, price: 129, currency: '₽' },
-      ],
+      vipPackages: config.vipPackages.map((p) => ({
+        skuId: p.skuId,
+        durationHours: p.durationHours,
+        price: p.priceYans,
+        currency: '₽',
+      })),
     })
   } catch (err) {
     console.error('[surprise/shop/catalog] Ошибка:', err)
@@ -816,22 +819,91 @@ router.get('/shop/catalog', async (_req: Request, res: Response) => {
 })
 
 // ---------------------------------------------------------------------------
+// Верификация платежа — общая логика для всех shop-эндпоинтов
+// ---------------------------------------------------------------------------
+
+/**
+ * Верифицирует платёж через платформенный SDK.
+ * Возвращает объект ошибки или null если платёж валиден.
+ */
+function verifyPlatformPayment(
+  platformType: string | undefined,
+  purchaseToken: string,
+  signature: string | undefined,
+  expectedSkuId?: string,
+): { error: string; message: string } | null {
+  const isProduction = process.env.NODE_ENV === 'production'
+
+  if (platformType === 'yandex') {
+    const result = yandexPaymentVerifier.verify(purchaseToken, signature ?? '')
+    if (!result.valid) {
+      return { error: 'payment_verification_failed', message: result.error || 'Ошибка верификации платежа' }
+    }
+    // Fail-closed: если ожидается SKU, требуем его наличия в подписанном payload
+    if (expectedSkuId) {
+      const actualSkuId = result.purchaseData?.product?.id
+      if (!actualSkuId) {
+        return {
+          error: 'sku_missing',
+          message: 'В подписанных данных покупки отсутствует product.id',
+        }
+      }
+      if (actualSkuId !== expectedSkuId) {
+        return {
+          error: 'sku_mismatch',
+          message: `SKU в покупке (${actualSkuId}) не совпадает с запрошенным (${expectedSkuId})`,
+        }
+      }
+    }
+    return null
+  }
+
+  if (platformType === 'vk') {
+    // VK: stub — fail-closed до интеграции VK Payments
+    if (isProduction) {
+      return { error: 'not_implemented', message: 'VK-платежи ещё не реализованы' }
+    }
+    return null
+  }
+
+  if (platformType === 'standalone') {
+    // Standalone: покупки доступны только в dev-режиме
+    if (isProduction) {
+      return { error: 'forbidden', message: 'Standalone-покупки недоступны в production' }
+    }
+    return null
+  }
+
+  // Fail-closed: неизвестная или отсутствующая платформа — отклоняем
+  return { error: 'forbidden', message: 'Платежи недоступны для данной платформы' }
+}
+
+// ---------------------------------------------------------------------------
 // POST /shop/buy-shards — покупка осколков за платформенную валюту
 // ---------------------------------------------------------------------------
 
 router.post('/shop/buy-shards', async (req: Request, res: Response) => {
   try {
-    const profileId = (req as AuthRequest).profileId
+    const authReq = req as AuthRequest
+    const profileId = authReq.profileId
+    const platformType = authReq.platformType
 
-    const { skuId, platformTxId } = req.body as {
+    const { skuId, platformTxId, signature } = req.body as {
       skuId?: string
       platformTxId?: string
+      signature?: string
     }
     if (!skuId || !platformTxId) {
       return res.status(400).json({
         error: 'validation_error',
         message: 'Поля skuId и platformTxId обязательны',
       })
+    }
+
+    // Верификация платежа через платформенный SDK
+    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature, skuId)
+    if (paymentError) {
+      return res.status(403).json(paymentError)
     }
 
     const result = await shopService.buyShards(profileId, skuId, platformTxId)
@@ -845,6 +917,11 @@ router.post('/shop/buy-shards', async (req: Request, res: Response) => {
 
     return res.json(result)
   } catch (err) {
+    const message = err instanceof Error ? err.message : 'Ошибка покупки осколков'
+    // Бизнес-ошибки (unknown SKU, replay) → 400, остальное → 500
+    if (message.includes('Неизвестный SKU') || message.includes('Токен платежа уже использован')) {
+      return res.status(400).json({ error: 'validation_error', message })
+    }
     console.error('[surprise/shop/buy-shards] Ошибка:', err)
     return res.status(500).json({
       error: 'internal_error',
@@ -907,12 +984,14 @@ router.post('/shop/buy-item', async (req: Request, res: Response) => {
 
 router.post('/shop/buy-vip', async (req: Request, res: Response) => {
   try {
-    const profileId = (req as AuthRequest).profileId
+    const authReq = req as AuthRequest
+    const profileId = authReq.profileId
+    const platformType = authReq.platformType
 
-    const { skuId, platformTxId, durationHours } = req.body as {
+    const { skuId, platformTxId, signature } = req.body as {
       skuId?: string
       platformTxId?: string
-      durationHours?: number
+      signature?: string
     }
     if (!skuId || !platformTxId) {
       return res.status(400).json({
@@ -921,14 +1000,14 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
       })
     }
 
-    if (!durationHours || typeof durationHours !== 'number' || durationHours <= 0) {
-      return res.status(400).json({
-        error: 'validation_error',
-        message: 'Поле durationHours должно быть положительным числом',
-      })
+    // Верификация платежа через платформенный SDK
+    const paymentError = verifyPlatformPayment(platformType, platformTxId, signature, skuId)
+    if (paymentError) {
+      return res.status(403).json(paymentError)
     }
 
-    await shopService.buyVip(profileId, skuId, platformTxId, durationHours)
+    // durationHours определяется серверным каталогом (ShopService ищет SKU в vipPackages)
+    await shopService.buyVip(profileId, skuId, platformTxId)
 
     // Обновляем активность при покупке VIP (GDD 9.7) — best-effort
     try {
@@ -939,6 +1018,11 @@ router.post('/shop/buy-vip', async (req: Request, res: Response) => {
 
     return res.json({ success: true })
   } catch (err) {
+    const message = err instanceof Error ? err.message : 'Ошибка покупки VIP'
+    // Бизнес-ошибки (unknown SKU, replay) → 400, остальное → 500
+    if (message.includes('Неизвестный VIP SKU') || message.includes('Токен платежа уже использован')) {
+      return res.status(400).json({ error: 'validation_error', message })
+    }
     console.error('[surprise/shop/buy-vip] Ошибка:', err)
     return res.status(500).json({
       error: 'internal_error',
