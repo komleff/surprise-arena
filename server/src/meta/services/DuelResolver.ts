@@ -305,9 +305,10 @@ function resolveCombat(
     outcome.isBreak = false
     outcome.breakSide = null
     outcome.figurineRarity = null
-    // Награда нападающему: обычный gain (не от break), рассчитанный от честной потери цели
+    // Награда нападающему: обычный gain (не от break) + бонусы premium/VIP
     const riggedLoss = calcLoss(input.defenderWeight, config.lossPct, config.minWeight)
-    outcome.attackerWeightDelta = calcGain(riggedLoss, config.gainRatio)
+    const riggedBaseGain = calcGain(riggedLoss, config.gainRatio)
+    outcome.attackerWeightDelta = applyGainBonuses(riggedBaseGain, 'attacker', input)
   }
 
   return outcome
