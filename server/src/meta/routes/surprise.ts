@@ -805,7 +805,8 @@ router.get('/shop/catalog', async (_req: Request, res: Response) => {
       vipPackages: config.vipPackages.map((p) => ({
         skuId: p.skuId,
         durationHours: p.durationHours,
-        priceYans: p.priceYans,
+        price: p.priceYans,
+        currency: '₽',
       })),
     })
   } catch (err) {

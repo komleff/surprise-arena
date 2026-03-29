@@ -112,6 +112,18 @@ describe('YandexPaymentVerifier', () => {
     expect(result.valid).toBe(true)
   })
 
+  it('отклоняет если purchaseToken не совпадает с data.token в payload', async () => {
+    process.env.YANDEX_CLIENT_SECRET = 'test-secret-123'
+    const verifier = await loadVerifier()
+
+    // Подпись содержит token: 'purchase-token-123', но запрос приходит с другим purchaseToken
+    const sig = makeYandexSignature(samplePayload, 'test-secret-123')
+    const result = verifier.verify('FAKE-TOKEN-999', sig)
+
+    expect(result.valid).toBe(false)
+    expect(result.error).toContain('не совпадает')
+  })
+
   it('извлекает product.id из подписанного payload', async () => {
     process.env.YANDEX_CLIENT_SECRET = 'test-secret-123'
     const verifier = await loadVerifier()

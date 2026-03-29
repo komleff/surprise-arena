@@ -119,6 +119,12 @@ export class YandexPaymentVerifier {
       // Подпись верна, но payload не парсится — пропускаем (не критично)
     }
 
+    // Проверяем что token в подписанном payload совпадает с purchaseToken из запроса
+    // Это предотвращает переиспользование одной подписи с разными purchaseToken
+    if (purchaseData?.token && purchaseData.token !== purchaseToken) {
+      return { valid: false, purchaseToken: null, error: 'purchaseToken не совпадает с token в подписи' }
+    }
+
     return { valid: true, purchaseToken, purchaseData }
   }
 }
