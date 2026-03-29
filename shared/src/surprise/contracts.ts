@@ -83,6 +83,11 @@ export interface BootstrapResponse {
   comeback: BootstrapComeback | null;
   /** Количество непрочитанных записей в журнале */
   unreadJournalCount: number;
+  /** Рекламные видео: счётчик за день */
+  rewardedAds?: {
+    claimsToday: number;
+    maxPerDay: number;
+  };
   /** Ежечасный приз */
   hourlyPrize: BootstrapHourlyPrize;
   /** Балансные параметры для клиентских подсказок */
@@ -91,6 +96,8 @@ export interface BootstrapResponse {
     lossPct: number;
     gainRatio: number;
     minWeight: number;
+    premiumGainBonus: number;
+    vipGainBonus: number;
   };
 }
 

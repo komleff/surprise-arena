@@ -16,6 +16,7 @@ import { shardWalletService } from './ShardWalletService'
 import { premiumService } from './PremiumService'
 import { leaderboardService } from './LeaderboardService'
 import { hourlyPrizeService } from './HourlyPrizeService'
+import { runtimeConfig } from '../../config/ConfigLoader'
 
 export class HomeAggregateService {
   // ---------------------------------------------------------------------------
@@ -28,18 +29,20 @@ export class HomeAggregateService {
    */
   async getHomeData(profileId: string): Promise<BootstrapResponse> {
     // Параллельно загружаем независимые данные
-    const [profile, tickets, shardBalance, premiumStatus, position] =
+    const [profile, tickets, shardBalance, premiumStatus, position, surprisePosition] =
       await Promise.all([
         eggProfileService.getById(profileId),
         ticketWalletService.getTickets(profileId),
         shardWalletService.getBalance(profileId),
         premiumService.getStatus(profileId),
         leaderboardService.getPosition(profileId),
+        leaderboardService.getSurprisePosition(profileId),
       ])
 
     if (!profile) {
       throw new NotFoundError(`Профиль ${profileId} не найден`)
     }
+
 
     // Количество непрочитанных записей в журнале
     const unreadJournalCount = await this.getUnreadJournalCount(profileId)
@@ -47,9 +50,10 @@ export class HomeAggregateService {
     // Comeback buff — lazy evaluation
     const comebackActive = eggProfileService.isComebackActive(profile)
 
-    // Ожидаемый приз на основе текущей позиции
-    const expectedPrize = position
-      ? hourlyPrizeService.getExpectedPrizeDescription(position)
+    // Ожидаемый приз на основе позиции в Surprise (или общей если не в Surprise)
+    const prizePosition = surprisePosition ?? position
+    const expectedPrize = prizePosition
+      ? hourlyPrizeService.getExpectedPrizeDescription(prizePosition)
       : null
 
     return {
@@ -86,9 +90,15 @@ export class HomeAggregateService {
           }
         : null,
       unreadJournalCount,
+      rewardedAds: {
+        claimsToday: profile.rewardedResetDate === new Date().toISOString().split('T')[0]
+          ? (profile.rewardedClaimsToday ?? 0)
+          : 0,
+        maxPerDay: runtimeConfig.economy.maxRewardedAdsPerDay,
+      },
       hourlyPrize: {
         nextAt: hourlyPrizeService.getNextPrizeTime(),
-        myPosition: position,
+        myPosition: surprisePosition ?? position,
         expectedPrize,
       },
     }

@@ -41,6 +41,14 @@ export interface DuelInput {
   defenderComebackActive: boolean
   attackerComebackMultiplier: number
   defenderComebackMultiplier: number
+  // Premium/VIP статус
+  attackerPremiumActive: boolean
+  attackerVipActive: boolean
+  defenderPremiumActive: boolean
+  defenderVipActive: boolean
+  // Бонусы из конфига
+  premiumGainBonus: number
+  vipGainBonus: number
 }
 
 /** Результат расчёта боя */
@@ -91,6 +99,8 @@ export interface DuelConfig {
   surpriseExitThreshold: number   // 300
   attackerChoiceTimeout: number   // 15 (секунды)
   responseTimeout: number         // 20 (секунды)
+  premiumGainBonus: number        // 0.5
+  vipGainBonus: number            // 0.5
 }
 
 // ---------------------------------------------------------------------------
@@ -119,6 +129,48 @@ export function resolve(
 
   // Бой: attack vs defend или attack vs attack
   return resolveCombat(input, config, roll, random)
+}
+
+// ---------------------------------------------------------------------------
+// Хелпер: расчёт gain с бонусами comeback + premium/VIP (GDD 7.6)
+// Формула: gain × (1 + comebackBonus + premiumBonus)
+// ---------------------------------------------------------------------------
+
+/**
+ * Применяет бонусы comeback и premium/VIP к базовому gain.
+ * Premium: +0.5 только в Лиге роста. VIP: +0.5 везде.
+ * Не работает против ботов.
+ */
+function applyGainBonuses(
+  baseGain: number,
+  winnerSide: 'attacker' | 'defender',
+  input: DuelInput,
+): number {
+  if (input.isBotDefender) return baseGain
+
+  const isAttackerWinner = winnerSide === 'attacker'
+  const comebackActive = isAttackerWinner ? input.attackerComebackActive : input.defenderComebackActive
+  const comebackMultiplier = isAttackerWinner ? input.attackerComebackMultiplier : input.defenderComebackMultiplier
+  const premiumActive = isAttackerWinner ? input.attackerPremiumActive : input.defenderPremiumActive
+  const vipActive = isAttackerWinner ? input.attackerVipActive : input.defenderVipActive
+  const winnerLeague = isAttackerWinner ? input.attackerLeague : input.defenderLeague
+
+  let bonusSum = 0
+
+  // Comeback: multiplier=2.0 означает +1.0 бонус
+  if (comebackActive) {
+    bonusSum += (comebackMultiplier - 1)
+  }
+
+  // Premium: бонус только в Лиге роста
+  if (vipActive) {
+    bonusSum += input.vipGainBonus
+  } else if (premiumActive && winnerLeague === League.Growth) {
+    bonusSum += input.premiumGainBonus
+  }
+
+  if (bonusSum === 0) return baseGain
+  return Math.round(baseGain * (1 + bonusSum))
 }
 
 // ---------------------------------------------------------------------------
@@ -178,11 +230,8 @@ function resolveFlee(
   const combatLoss = calcLoss(remainingWeight, config.lossPct, config.minWeight)
   let gain = calcGain(combatLoss, config.gainRatio)
 
-  // Усиление comeback для защитника-победителя (GDD 7.6)
-  // Не работает против ботов; при перехвате защитник — победитель
-  if (input.defenderComebackActive && !input.isBotDefender) {
-    gain = Math.round(gain * input.defenderComebackMultiplier)
-  }
+  // Бонусы gain для защитника-победителя (GDD 7.6: comeback + premium/VIP)
+  gain = applyGainBonuses(gain, 'defender', input)
 
   return {
     outcomeType: BattleOutcome.FleeIntercept,
@@ -256,9 +305,10 @@ function resolveCombat(
     outcome.isBreak = false
     outcome.breakSide = null
     outcome.figurineRarity = null
-    // Награда нападающему: обычный gain (не от break), рассчитанный от честной потери цели
+    // Награда нападающему: обычный gain (не от break) + бонусы premium/VIP
     const riggedLoss = calcLoss(input.defenderWeight, config.lossPct, config.minWeight)
-    outcome.attackerWeightDelta = calcGain(riggedLoss, config.gainRatio)
+    const riggedBaseGain = calcGain(riggedLoss, config.gainRatio)
+    outcome.attackerWeightDelta = applyGainBonuses(riggedBaseGain, 'attacker', input)
   }
 
   return outcome
@@ -293,10 +343,8 @@ function resolveCombatVsDefend(
 
     let gain = calcGain(loss, config.gainRatio)
 
-    // Усиление comeback для нападающего-победителя (GDD 7.6)
-    if (input.attackerComebackActive && !input.isBotDefender) {
-      gain = Math.round(gain * input.attackerComebackMultiplier)
-    }
+    // Бонусы gain для нападающего-победителя (GDD 7.6: comeback + premium/VIP)
+    gain = applyGainBonuses(gain, 'attacker', input)
 
     return {
       outcomeType: BattleOutcome.DefendLose,
@@ -366,10 +414,8 @@ function resolveCombatVsAttack(
       const totalLoss = input.defenderWeight - config.minWeight
       let gain = calcGain(totalLoss, config.gainRatio)
 
-      // Усиление comeback (GDD 7.6)
-      if (input.attackerComebackActive && !input.isBotDefender) {
-        gain = Math.round(gain * input.attackerComebackMultiplier)
-      }
+      // Бонусы gain для нападающего-победителя (GDD 7.6: comeback + premium/VIP)
+      gain = applyGainBonuses(gain, 'attacker', input)
 
       return {
         outcomeType: BattleOutcome.DefenderBreak,
@@ -387,10 +433,8 @@ function resolveCombatVsAttack(
     const loss = calcLoss(input.defenderWeight, config.lossPct, config.minWeight)
     let gain = calcGain(loss, config.gainRatio)
 
-    // Усиление comeback (GDD 7.6)
-    if (input.attackerComebackActive && !input.isBotDefender) {
-      gain = Math.round(gain * input.attackerComebackMultiplier)
-    }
+    // Бонусы gain для нападающего-победителя (GDD 7.6: comeback + premium/VIP)
+    gain = applyGainBonuses(gain, 'attacker', input)
 
     return {
       outcomeType: BattleOutcome.DefenderLose,
@@ -412,10 +456,8 @@ function resolveCombatVsAttack(
     const totalLoss = input.attackerWeight - config.minWeight
     let gain = calcGain(totalLoss, config.gainRatio)
 
-    // Усиление comeback для защитника-победителя (GDD 7.6)
-    if (input.defenderComebackActive && !input.isBotDefender) {
-      gain = Math.round(gain * input.defenderComebackMultiplier)
-    }
+    // Бонусы gain для защитника-победителя (GDD 7.6: comeback + premium/VIP)
+    gain = applyGainBonuses(gain, 'defender', input)
 
     return {
       outcomeType: BattleOutcome.AttackerBreak,
@@ -433,10 +475,8 @@ function resolveCombatVsAttack(
   const loss = calcLoss(input.attackerWeight, config.lossPct, config.minWeight)
   let gain = calcGain(loss, config.gainRatio)
 
-  // Усиление comeback для защитника-победителя (GDD 7.6)
-  if (input.defenderComebackActive && !input.isBotDefender) {
-    gain = Math.round(gain * input.defenderComebackMultiplier)
-  }
+  // Бонусы gain для защитника-победителя (GDD 7.6: comeback + premium/VIP)
+  gain = applyGainBonuses(gain, 'defender', input)
 
   return {
     outcomeType: BattleOutcome.AttackerLose,

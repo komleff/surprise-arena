@@ -188,11 +188,11 @@ export class DuelSettlementService {
         }
       }
 
-      // Щит лидера (FR-12) — выдаётся НОВОМУ лидеру после смены #1
+      // Щит лидера (FR-12, GDD 9.4)
+      // Выдаётся когда игрок СТАЛ новым #1 в результате боя (повысил рейтинг до топ-1).
+      // Не выдаётся если лидер не менялся (уже был #1) или сменился пассивно (без участия).
       {
         const newLeader = await this.getTopPlayer(client)
-        // Щит только если лидер сменился И новый лидер участвовал в этом бою
-        // (F-08: без участия в бою щит не положен)
         const isParticipant = newLeader &&
           (newLeader.id === input.attackerId || newLeader.id === input.defenderId)
         if (
@@ -408,13 +408,15 @@ export class DuelSettlementService {
 
   /** Позиция игрока в рейтинге Лиги сюрпризов (для определения редкости фигурки) */
   private async getPlayerPosition(client: PoolClient, profileId: string): Promise<number> {
+    const { leaderboardInactivityHours } = runtimeConfig.leaderboard
     const { rows } = await client.query(
       `SELECT position FROM (
-         SELECT id, ROW_NUMBER() OVER (ORDER BY weight DESC) as position
+         SELECT id, ROW_NUMBER() OVER (ORDER BY weight DESC, created_at ASC) as position
          FROM surprise_egg_profiles
          WHERE league = 'surprise'
+           AND last_active_at > NOW() - INTERVAL '1 hour' * $2
        ) ranked WHERE id = $1`,
-      [profileId],
+      [profileId, leaderboardInactivityHours],
     )
     // Если игрок не в лиге сюрпризов (уже вылетел) — считаем последним
     return rows.length > 0 ? Number(rows[0].position) : 999
@@ -433,13 +435,16 @@ export class DuelSettlementService {
     return 'common'
   }
 
-  /** Получить текущего лидера по массе в Лиге сюрпризов */
+  /** Получить текущего лидера по массе в Лиге сюрпризов (только активные) */
   private async getTopPlayer(client: PoolClient): Promise<{ id: string, weight: number } | null> {
+    const { leaderboardInactivityHours } = runtimeConfig.leaderboard
     const { rows } = await client.query(
       `SELECT id, weight FROM surprise_egg_profiles
        WHERE league = 'surprise'
-       ORDER BY weight DESC
+         AND last_active_at > NOW() - INTERVAL '1 hour' * $1
+       ORDER BY weight DESC, created_at ASC
        LIMIT 1`,
+      [leaderboardInactivityHours],
     )
     if (rows.length === 0) return null
     return { id: rows[0].id as string, weight: rows[0].weight as number }

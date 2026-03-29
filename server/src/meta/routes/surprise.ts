@@ -46,6 +46,8 @@ function getDuelConfig(): DuelConfig {
     surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
     attackerChoiceTimeout: runtimeConfig.battle.attackerChoiceTimeout,
     responseTimeout: runtimeConfig.battle.responseTimeout,
+    premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
+    vipGainBonus: runtimeConfig.premium.vipGainBonus,
   }
 }
 
@@ -71,6 +73,8 @@ router.get('/bootstrap', async (req: Request, res: Response) => {
         lossPct: runtimeConfig.battle.lossPct,
         gainRatio: runtimeConfig.battle.gainRatio,
         minWeight: runtimeConfig.leagues.minWeight,
+        premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
+        vipGainBonus: runtimeConfig.premium.vipGainBonus,
       },
     })
   } catch (err) {
@@ -144,6 +148,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
 
     // Формируем участников боя (с comeback-баффами)
     const attackerComebackActive = eggProfileService.isComebackActive(profile)
+    const attackerPremium = eggProfileService.isPremium(profile)
+    const attackerVip = eggProfileService.isVip(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
       displayName: profile.displayName,
@@ -151,18 +157,24 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       league: profile.league,
       comebackActive: attackerComebackActive,
       comebackMultiplier: attackerComebackActive ? (profile.comebackMultiplier ?? 1) : 1,
+      premiumActive: attackerPremium,
+      vipActive: attackerVip,
     }
 
-    // Если цель — реальный игрок, подгружаем профиль для имени и comeback
+    // Если цель — реальный игрок, подгружаем профиль для имени и comeback/premium
     let targetDisplayName = matchResult.target.displayName
     let defenderComebackActive = false
     let defenderComebackMultiplier = 1
+    let defenderPremium = false
+    let defenderVip = false
     if (!matchResult.isBot && matchResult.target.id) {
       const targetProfile = await eggProfileService.getById(matchResult.target.id)
       if (targetProfile) {
         targetDisplayName = targetProfile.displayName
         defenderComebackActive = eggProfileService.isComebackActive(targetProfile)
         defenderComebackMultiplier = defenderComebackActive ? (targetProfile.comebackMultiplier ?? 1) : 1
+        defenderPremium = eggProfileService.isPremium(targetProfile)
+        defenderVip = eggProfileService.isVip(targetProfile)
       }
     }
 
@@ -174,6 +186,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       isBot: matchResult.isBot,
       comebackActive: defenderComebackActive,
       comebackMultiplier: defenderComebackMultiplier,
+      premiumActive: defenderPremium,
+      vipActive: defenderVip,
     }
 
     // Убираем обоих игроков из пула (они в бою)
@@ -210,14 +224,17 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
-    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
+      if (eggProfileService.isHidden(profile)) {
+        await hideService.stopHide(profileId)
+      }
     } catch (shieldErr) {
-      console.error('[surprise/hunt/start] Ошибка снятия щита (не фатально):', shieldErr)
+      console.error('[surprise/hunt/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -328,7 +345,7 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Формируем участников боя (с comeback-баффами)
+    // Формируем участников боя (с comeback + premium/VIP)
     const raidAttackerComeback = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
@@ -337,6 +354,8 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       league: profile.league,
       comebackActive: raidAttackerComeback,
       comebackMultiplier: raidAttackerComeback ? (profile.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(profile),
+      vipActive: eggProfileService.isVip(profile),
     }
 
     const raidDefenderComeback = eggProfileService.isComebackActive(target)
@@ -347,6 +366,8 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       league: target.league,
       comebackActive: raidDefenderComeback,
       comebackMultiplier: raidDefenderComeback ? (target.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(target),
+      vipActive: eggProfileService.isVip(target),
     }
 
     // Создаём комнату через DuelCoordinator
@@ -382,14 +403,17 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       )
     }
 
-    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
+      if (eggProfileService.isHidden(profile)) {
+        await hideService.stopHide(profileId)
+      }
     } catch (shieldErr) {
-      console.error('[surprise/raid/start] Ошибка снятия щита (не фатально):', shieldErr)
+      console.error('[surprise/raid/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -489,7 +513,7 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Формируем участников боя (с comeback-баффами)
+    // Формируем участников боя (с comeback + premium/VIP)
     const revengeAttackerComeback = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
@@ -498,6 +522,8 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       league: profile.league,
       comebackActive: revengeAttackerComeback,
       comebackMultiplier: revengeAttackerComeback ? (profile.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(profile),
+      vipActive: eggProfileService.isVip(profile),
     }
 
     const revengeDefenderComeback = eggProfileService.isComebackActive(target)
@@ -508,6 +534,8 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       league: target.league,
       comebackActive: revengeDefenderComeback,
       comebackMultiplier: revengeDefenderComeback ? (target.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(target),
+      vipActive: eggProfileService.isVip(target),
     }
 
     // Создаём комнату через DuelCoordinator (реванш обходит cooldown)
@@ -532,14 +560,17 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
-    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
+      if (eggProfileService.isHidden(profile)) {
+        await hideService.stopHide(profileId)
+      }
     } catch (shieldErr) {
-      console.error('[surprise/revenge/start] Ошибка снятия щита (не фатально):', shieldErr)
+      console.error('[surprise/revenge/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -1066,8 +1097,9 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
     // запроса с одним ключом не пройдут оба: первый резервирует ключ,
     // второй получает кэшированный результат.
     if (idempotencyKey) {
-      const cacheKey = `rewardedClaim:${idempotencyKey}`
-      const reserved = cache.setIfAbsent(cacheKey, 'pending', 300_000)
+      // Ключ привязан к profileId для изоляции между пользователями
+      const cacheKey = `rewardedClaim:${profileId}:${idempotencyKey}`
+      const reserved = cache.setIfAbsent(cacheKey, 'pending', 86_400_000) // 24 часа TTL
       if (!reserved) {
         // Ключ уже существует — возвращаем кэшированный результат
         const cached = cache.get<{ success: boolean }>(cacheKey)
@@ -1082,20 +1114,15 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       }
     }
 
-    // Верификация platformAdSignature — в production обязательна
-    if (process.env.NODE_ENV === 'production') {
-      // TODO: реализовать проверку подписи через Yandex Games / VK Bridge SDK
-      // До реализации — endpoint отклоняет запросы в production
-      return res.status(501).json({
-        error: 'not_implemented',
-        message: 'Верификация рекламного просмотра не реализована для production',
+    // platformAdSignature обязательна — доказательство просмотра рекламы
+    // В production без подписи — отклоняем (защита от прямых API-вызовов)
+    // TODO: криптографическая верификация подписи через Yandex/VK SDK
+    const isProduction = process.env.NODE_ENV === 'production'
+    if (!platformAdSignature && isProduction) {
+      return res.status(403).json({
+        error: 'ad_signature_required',
+        message: 'Необходимо доказательство просмотра рекламы',
       })
-    }
-    // В dev-режиме: принимаем без проверки с предупреждением
-    if (platformAdSignature) {
-      console.warn(
-        '[surprise/rewarded/claim] DEV: platformAdSignature не проверяется',
-      )
     }
 
     const result = await rewardedAdService.claimReward(
@@ -1104,10 +1131,12 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       runtimeConfig.economy.maxRewardedAdsPerDay,
     )
 
+    const resolvedCacheKey = idempotencyKey ? `rewardedClaim:${profileId}:${idempotencyKey}` : null
+
     if (!result.success) {
       // Удаляем зарезервированный ключ, чтобы повторная попытка прошла
-      if (idempotencyKey) {
-        cache.delete(`rewardedClaim:${idempotencyKey}`)
+      if (resolvedCacheKey) {
+        cache.delete(resolvedCacheKey)
       }
       return res.status(400).json({
         error: result.error ?? 'claim_failed',
@@ -1117,9 +1146,9 @@ router.post('/rewarded/claim', async (req: Request, res: Response) => {
       })
     }
 
-    // Обновляем ключ идемпотентности финальным результатом (TTL 300 секунд)
-    if (idempotencyKey) {
-      cache.set(`rewardedClaim:${idempotencyKey}`, { success: true }, 300_000)
+    // Обновляем ключ идемпотентности финальным результатом (TTL 24 часа)
+    if (resolvedCacheKey) {
+      cache.set(resolvedCacheKey, { success: true }, 86_400_000)
     }
 
     return res.json({ success: true })

@@ -225,6 +225,14 @@ export interface VipPackageConfig {
   durationHours: number;
 }
 
+/** Конфигурация Premium/VIP бонусов */
+export interface PremiumConfig {
+  /** Бонус к gain для Premium (0.5 = +50%, итого ×1.5) — только в Лиге роста */
+  premiumGainBonus: number;
+  /** Бонус к gain для VIP (0.5 = +50%, итого ×1.5) — во всех боях */
+  vipGainBonus: number;
+}
+
 /** Конфигурация магазина */
 export interface ShopConfig {
   /** Доступные пакеты осколков */
@@ -268,4 +276,6 @@ export interface RuntimeConfig {
   collection: CollectionConfig;
   /** Магазин */
   shop: ShopConfig;
+  /** Premium/VIP бонусы */
+  premium: PremiumConfig;
 }

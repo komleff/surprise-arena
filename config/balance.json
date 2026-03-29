@@ -72,6 +72,11 @@
     "comebackGainBonus": 2.0
   },
 
+  "premium": {
+    "premiumGainBonus": 0.5,
+    "vipGainBonus": 0.5
+  },
+
   "figurines": {
     "figurinesPerSeason": 24,
     "figurineDesignsPerRarity": 4,

@@ -347,7 +347,7 @@ function BottomNav({ screen }: { screen: ScreenType }) {
         <span class="nav-icon">🛒</span>
         <span>Магазин</span>
       </button>
-      <button class="nav-btn" disabled>
+      <button class="nav-btn" onClick={() => window.alert('Скоро! Эта функция появится в следующем обновлении.')}>
         <span class="nav-icon">🎨</span>
         <span>Скины</span>
       </button>

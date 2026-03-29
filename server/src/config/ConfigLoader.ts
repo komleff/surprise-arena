@@ -184,6 +184,12 @@ export function loadConfig(): RuntimeConfig {
     hideResetPriceShards: json.shop.hideResetPriceShards as number,
   }
 
+  // --- premium (Premium/VIP бонусы к gain) ---
+  const premium = {
+    premiumGainBonus: json.premium.premiumGainBonus as number,
+    vipGainBonus: json.premium.vipGainBonus as number,
+  }
+
   return {
     leagues,
     battle,
@@ -196,6 +202,7 @@ export function loadConfig(): RuntimeConfig {
     prizes,
     collection,
     shop,
+    premium,
   }
 }
 

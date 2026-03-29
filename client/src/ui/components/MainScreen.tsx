@@ -16,6 +16,7 @@ import {
 import { metaClient } from '../../api/metaClient'
 import { connect } from '../../services/DuelClient'
 import { shieldConfirmCallback } from './ShieldConfirmModal'
+import { platformManager } from '../../platform/PlatformManager'
 
 // ---------------------------------------------------------------------------
 // Стили
@@ -193,6 +194,28 @@ const styles = `
   .btn-hide {
     background: linear-gradient(135deg, #2563eb, #3b82f6);
     color: #fff;
+  }
+
+  .rewarded-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn-rewarded {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: #fff;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .rewarded-counter {
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: -4px;
   }
 
   .btn-cost {
@@ -374,11 +397,17 @@ export function MainScreen() {
     }
   }, [])
 
-  // Обработчик охоты — проверяем щит перед началом
+  // Обработчик охоты — проверяем укрытие и щит перед началом
   const handleHunt = useCallback(() => {
+    // Проверка укрытия — предупреждаем, что атака снимет укрытие
+    if (profileData.value?.profile?.isHidden) {
+      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
+        return
+      }
+    }
+    // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
-      // Щит активен — показываем модалку подтверждения
       shieldConfirmCallback.value = () => startHunt()
       openModal('shield-remove')
       return
@@ -394,6 +423,45 @@ export function MainScreen() {
   // Обработчик перехода к укрытию
   const handleHide = useCallback(() => {
     pushScreen('hide')
+  }, [])
+
+  // Обработчик просмотра рекламного видео
+  const handleRewardedAd = useCallback(async (rewardType: 'ticket' | 'mass_restore') => {
+    if (isLoading.value) return
+    const adsProvider = platformManager.getAdsProvider()
+    if (!adsProvider) {
+      errorMessage.value = 'Реклама недоступна'
+      return
+    }
+
+    isLoading.value = true
+    errorMessage.value = null
+    try {
+      // 1. Показываем рекламу через SDK платформы
+      const adResult = await adsProvider.showRewardedAd('daily_bonus')
+      if (adResult.status !== 'completed') {
+        if (adResult.status === 'error') {
+          errorMessage.value = adResult.errorMessage ?? 'Ошибка показа рекламы'
+        } else if (adResult.status === 'not_available') {
+          errorMessage.value = 'Реклама сейчас недоступна'
+        } else if (adResult.status === 'skipped') {
+          errorMessage.value = 'Просмотр не завершён'
+        }
+        // Пропущена или ошибка — не начисляем
+        return
+      }
+      // 2. Запрашиваем награду на сервере (передаём payload SDK как proof)
+      const idempotencyKey = `${Date.now()}_${Math.random().toString(36).slice(2)}`
+      const adSignature = adResult.providerPayload ? JSON.stringify(adResult.providerPayload) : 'sdk-completed'
+      await metaClient.claimReward(rewardType, idempotencyKey, adSignature)
+      // 3. Обновляем профиль
+      const bootstrap = await metaClient.bootstrap()
+      profileData.value = bootstrap
+    } catch (err) {
+      errorMessage.value = err instanceof Error ? err.message : 'Ошибка получения награды'
+    } finally {
+      isLoading.value = false
+    }
   }, [])
 
   const handleProfileClick = useCallback(() => pushScreen('profile'), [])
@@ -414,7 +482,7 @@ export function MainScreen() {
   const { profile, tickets, shards, comeback } = data
   const hasTickets = tickets.count > 0
   const isHidden = profile.isHidden
-  const canAct = hasTickets && !isHidden
+  const canAct = hasTickets
   const regenTime = regenCountdown.value
 
   // Прогресс для Лиги роста
@@ -504,7 +572,7 @@ export function MainScreen() {
         {/* Укрытие */}
         {isHidden && (
           <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
-            💤 Вы в укрытии — охота и рейд недоступны
+            💤 Вы в укрытии — атака снимет укрытие
           </div>
         )}
 
@@ -534,10 +602,33 @@ export function MainScreen() {
             💤 {profile.isHidden ? 'В укрытии' : 'Укрытие'}
           </button>
 
+          {/* Рекламные награды */}
+          {data.rewardedAds && data.rewardedAds.claimsToday < data.rewardedAds.maxPerDay && (
+            <div class="rewarded-buttons">
+              <button
+                class="btn btn-rewarded"
+                disabled={loading}
+                onClick={() => handleRewardedAd('ticket')}
+              >
+                🎬 +1 билет
+              </button>
+              <button
+                class="btn btn-rewarded"
+                disabled={loading}
+                onClick={() => handleRewardedAd('mass_restore')}
+              >
+                🎬 +100г массы
+              </button>
+              <div class="rewarded-counter">
+                {data.rewardedAds.claimsToday}/{data.rewardedAds.maxPerDay} сегодня
+              </div>
+            </div>
+          )}
+
           <button
             class="btn"
-            disabled
-            style={{ opacity: 0.4, cursor: 'not-allowed' }}
+            style={{ opacity: 0.6 }}
+            onClick={() => window.alert('Скоро! Эта функция появится в следующем обновлении.')}
           >
             🎖 Боевой пропуск
           </button>

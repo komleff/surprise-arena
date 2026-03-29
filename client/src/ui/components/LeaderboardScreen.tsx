@@ -154,12 +154,14 @@ const styles = `
   }
 
   .leaderboard-shield-badge {
+    padding: 5px 10px;
     font-size: 11px;
+    font-weight: 700;
     color: #94a3b8;
     white-space: nowrap;
-    padding: 4px 8px;
-    background: rgba(148, 163, 184, 0.1);
-    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.15);
+    border-radius: 8px;
+    text-align: center;
   }
 
   .leaderboard-error {
@@ -322,11 +324,17 @@ export function LeaderboardScreen() {
     }
   }, [])
 
-  // Обработчик рейда — проверяем щит перед началом
+  // Обработчик рейда — проверяем укрытие и щит перед началом
   const handleRaid = useCallback((targetId: string) => {
+    // Проверка укрытия
+    if (profileData.value?.profile?.isHidden) {
+      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
+        return
+      }
+    }
+    // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
-      // Щит активен — показываем модалку подтверждения
       shieldConfirmCallback.value = () => startRaid(targetId)
       openModal('shield-remove')
       return
@@ -353,7 +361,7 @@ export function LeaderboardScreen() {
   const myProfile = profileData.value?.profile
   const myId = myProfile?.id
   const myWeight = myProfile?.weight ?? 0
-  const canRaid = myWeight >= 300 && !myProfile?.isHidden
+  const canRaid = myWeight >= 300
 
   // Данные игрока для floating badge
   const myEntry = entries.find((e) => e.isSelf ?? e.profileId === myId)
@@ -461,11 +469,11 @@ export function LeaderboardScreen() {
               <div class="leaderboard-league-badge">{leagueBadge(entry.league)}</div>
               <div class="leaderboard-name">{entry.displayName}</div>
               <div class="leaderboard-weight">{formatWeight(entry.weight)}</div>
-              {!isMe && entry.isHidden && (
-                <span class="leaderboard-shield-badge">В укрытии</span>
+              {entry.isHidden && (
+                <span class="leaderboard-shield-badge">💤 Укрытие</span>
               )}
-              {!isMe && !entry.isHidden && entry.isShielded && (
-                <span class="leaderboard-shield-badge">Под щитом</span>
+              {!entry.isHidden && entry.isShielded && (
+                <span class="leaderboard-shield-badge">🛡️ Щит</span>
               )}
               {!isMe && !entry.isHidden && !entry.isShielded && entry.hasCooldown && (
                 <span class="leaderboard-cooldown-badge">⏳ Перезарядка</span>

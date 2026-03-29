@@ -132,6 +132,10 @@ export const metaClient = {
   buyVip: (skuId: string, purchaseToken: string, signature: string) =>
     request<void>('POST', '/surprise/shop/buy-vip', { skuId, platformTxId: purchaseToken, signature }),
 
+  /** Получить награду за рекламное видео */
+  claimReward: (rewardType: 'ticket' | 'mass_restore', idempotencyKey: string, platformAdSignature?: string) =>
+    request<{ success: boolean }>('POST', '/surprise/rewarded/claim', { rewardType, idempotencyKey, platformAdSignature }),
+
   /** Купить время в укрытии */
   buyHide: (hours: number) =>
     request<void>('POST', '/surprise/hide/buy', { hours }),
