@@ -46,6 +46,8 @@ function getDuelConfig(): DuelConfig {
     surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
     attackerChoiceTimeout: runtimeConfig.battle.attackerChoiceTimeout,
     responseTimeout: runtimeConfig.battle.responseTimeout,
+    premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
+    vipGainBonus: runtimeConfig.premium.vipGainBonus,
   }
 }
 
@@ -144,6 +146,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
 
     // Формируем участников боя (с comeback-баффами)
     const attackerComebackActive = eggProfileService.isComebackActive(profile)
+    const attackerPremium = eggProfileService.isPremium(profile)
+    const attackerVip = eggProfileService.isVip(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
       displayName: profile.displayName,
@@ -151,18 +155,24 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       league: profile.league,
       comebackActive: attackerComebackActive,
       comebackMultiplier: attackerComebackActive ? (profile.comebackMultiplier ?? 1) : 1,
+      premiumActive: attackerPremium,
+      vipActive: attackerVip,
     }
 
-    // Если цель — реальный игрок, подгружаем профиль для имени и comeback
+    // Если цель — реальный игрок, подгружаем профиль для имени и comeback/premium
     let targetDisplayName = matchResult.target.displayName
     let defenderComebackActive = false
     let defenderComebackMultiplier = 1
+    let defenderPremium = false
+    let defenderVip = false
     if (!matchResult.isBot && matchResult.target.id) {
       const targetProfile = await eggProfileService.getById(matchResult.target.id)
       if (targetProfile) {
         targetDisplayName = targetProfile.displayName
         defenderComebackActive = eggProfileService.isComebackActive(targetProfile)
         defenderComebackMultiplier = defenderComebackActive ? (targetProfile.comebackMultiplier ?? 1) : 1
+        defenderPremium = eggProfileService.isPremium(targetProfile)
+        defenderVip = eggProfileService.isVip(targetProfile)
       }
     }
 
@@ -174,6 +184,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       isBot: matchResult.isBot,
       comebackActive: defenderComebackActive,
       comebackMultiplier: defenderComebackMultiplier,
+      premiumActive: defenderPremium,
+      vipActive: defenderVip,
     }
 
     // Убираем обоих игроков из пула (они в бою)
@@ -328,7 +340,7 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Формируем участников боя (с comeback-баффами)
+    // Формируем участников боя (с comeback + premium/VIP)
     const raidAttackerComeback = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
@@ -337,6 +349,8 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       league: profile.league,
       comebackActive: raidAttackerComeback,
       comebackMultiplier: raidAttackerComeback ? (profile.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(profile),
+      vipActive: eggProfileService.isVip(profile),
     }
 
     const raidDefenderComeback = eggProfileService.isComebackActive(target)
@@ -347,6 +361,8 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       league: target.league,
       comebackActive: raidDefenderComeback,
       comebackMultiplier: raidDefenderComeback ? (target.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(target),
+      vipActive: eggProfileService.isVip(target),
     }
 
     // Создаём комнату через DuelCoordinator
@@ -489,7 +505,7 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Формируем участников боя (с comeback-баффами)
+    // Формируем участников боя (с comeback + premium/VIP)
     const revengeAttackerComeback = eggProfileService.isComebackActive(profile)
     const attacker: DuelParticipant = {
       id: profile.id,
@@ -498,6 +514,8 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       league: profile.league,
       comebackActive: revengeAttackerComeback,
       comebackMultiplier: revengeAttackerComeback ? (profile.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(profile),
+      vipActive: eggProfileService.isVip(profile),
     }
 
     const revengeDefenderComeback = eggProfileService.isComebackActive(target)
@@ -508,6 +526,8 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       league: target.league,
       comebackActive: revengeDefenderComeback,
       comebackMultiplier: revengeDefenderComeback ? (target.comebackMultiplier ?? 1) : 1,
+      premiumActive: eggProfileService.isPremium(target),
+      vipActive: eggProfileService.isVip(target),
     }
 
     // Создаём комнату через DuelCoordinator (реванш обходит cooldown)

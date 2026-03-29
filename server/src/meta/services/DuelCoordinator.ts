@@ -25,6 +25,10 @@ export interface DuelParticipant {
   comebackActive?: boolean
   /** Множитель comeback (обычно 2.0) */
   comebackMultiplier?: number
+  /** Активен ли Premium статус */
+  premiumActive?: boolean
+  /** Активен ли VIP статус */
+  vipActive?: boolean
 }
 
 /** Результат создания комнаты — данные для подключения нападающего */
@@ -150,6 +154,13 @@ export class DuelCoordinator {
       attackerComebackMultiplier: attacker.comebackMultiplier ?? 1,
       defenderComebackActive: defender.comebackActive ?? false,
       defenderComebackMultiplier: defender.comebackMultiplier ?? 1,
+      // Premium/VIP статус
+      attackerPremiumActive: attacker.premiumActive ?? false,
+      attackerVipActive: attacker.vipActive ?? false,
+      defenderPremiumActive: defender.premiumActive ?? false,
+      defenderVipActive: defender.vipActive ?? false,
+      premiumGainBonus: config.premiumGainBonus ?? 0,
+      vipGainBonus: config.vipGainBonus ?? 0,
       attackerJoinToken,
       defenderJoinToken,
     }

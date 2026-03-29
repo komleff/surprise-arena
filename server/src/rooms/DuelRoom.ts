@@ -54,6 +54,11 @@ export interface DuelRoomOptions {
   attackerComebackMultiplier?: number
   defenderComebackActive?: boolean
   defenderComebackMultiplier?: number
+  // Premium/VIP статус
+  attackerPremiumActive?: boolean
+  attackerVipActive?: boolean
+  defenderPremiumActive?: boolean
+  defenderVipActive?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -470,6 +475,13 @@ export class DuelRoom extends Room {
         attackerComebackMultiplier: this.opts.attackerComebackMultiplier ?? 1,
         defenderComebackActive: this.opts.defenderComebackActive ?? false,
         defenderComebackMultiplier: this.opts.defenderComebackMultiplier ?? 1,
+        // Premium/VIP статус
+        attackerPremiumActive: this.opts.attackerPremiumActive ?? false,
+        attackerVipActive: this.opts.attackerVipActive ?? false,
+        defenderPremiumActive: this.opts.defenderPremiumActive ?? false,
+        defenderVipActive: this.opts.defenderVipActive ?? false,
+        premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
+        vipGainBonus: runtimeConfig.premium.vipGainBonus,
       }
 
       // Строим DuelConfig из runtimeConfig (opts.config может не передаться через WS)
@@ -487,6 +499,8 @@ export class DuelRoom extends Room {
         surpriseExitThreshold: runtimeConfig.leagues.surpriseExitThreshold,
         attackerChoiceTimeout: runtimeConfig.battle.attackerChoiceTimeout,
         responseTimeout: runtimeConfig.battle.responseTimeout,
+        premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
+        vipGainBonus: runtimeConfig.premium.vipGainBonus,
       }
       const outcome: DuelOutcome = resolveOutcome(input, duelConfig)
 

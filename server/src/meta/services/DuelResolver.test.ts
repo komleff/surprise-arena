@@ -23,6 +23,8 @@ const DEFAULT_CONFIG: DuelConfig = {
   minWeight: 100,
   surpriseExitThreshold: 300,
   attackerChoiceTimeout: 15,
+  premiumGainBonus: 0.5,
+  vipGainBonus: 0.5,
   responseTimeout: 20,
 }
 
@@ -47,6 +49,12 @@ function baseInput(overrides: Partial<DuelInput> = {}): DuelInput {
     defenderComebackActive: false,
     attackerComebackMultiplier: 2.0,
     defenderComebackMultiplier: 2.0,
+    attackerPremiumActive: false,
+    attackerVipActive: false,
+    defenderPremiumActive: false,
+    defenderVipActive: false,
+    premiumGainBonus: 0.5,
+    vipGainBonus: 0.5,
     ...overrides,
   }
 }
@@ -462,6 +470,131 @@ describe('comeback bonus', () => {
 
     // Без comeback: round(175 * 0.90) = 158 (множитель не применяется)
     expect(result.attackerWeightDelta).toBe(158)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 12. Premium/VIP gain bonus (GDD 7.6, 11.4)
+// ---------------------------------------------------------------------------
+describe('premium/VIP gain bonus', () => {
+  it('Premium ×1.5 в Лиге роста', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 300,
+      defenderWeight: 300,
+      attackerLeague: League.Growth,
+      defenderLeague: League.Growth,
+      attackerPremiumActive: true,
+    })
+
+    // roll = 0.0 → нападающий побеждает
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // loss = floor(300 * 0.35) = 105
+    // baseGain = round(105 * 0.90) = 95 (если round(94.5) = 95)
+    // Правильно: round(105 * 0.9) = round(94.5) = 95
+    // С premium ×1.5: round(95 * 1.5) = round(142.5) = 143
+    expect(result.attackerWeightDelta).toBe(143)
+  })
+
+  it('Premium НЕ работает в Лиге сюрпризов', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 500,
+      defenderWeight: 500,
+      attackerLeague: League.Surprise,
+      defenderLeague: League.Surprise,
+      attackerPremiumActive: true,
+    })
+
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // calcDefendHold(500, 300, 0.35, 100): nominalLoss=175, maxByThreshold=200, maxByMinWeight=400
+    // actualLoss = floor(min(175, 200, 400)) = 175
+    // gain = round(175 * 0.90) = 158
+    // Premium не работает в Surprise → без бонуса
+    expect(result.attackerWeightDelta).toBe(158)
+  })
+
+  it('VIP ×1.5 во всех лигах (Surprise)', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 500,
+      defenderWeight: 500,
+      attackerLeague: League.Surprise,
+      defenderLeague: League.Surprise,
+      attackerVipActive: true,
+    })
+
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // loss = 175, baseGain = round(175 * 0.90) = 158
+    // С VIP: round(158 * 1.5) = round(237) = 237
+    expect(result.attackerWeightDelta).toBe(237)
+  })
+
+  it('VIP + Comeback = ×2.5 (аддитивный стак)', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Attack,
+      attackerWeight: 500,
+      defenderWeight: 500,
+      attackerLeague: League.Growth,
+      defenderLeague: League.Growth,
+      attackerVipActive: true,
+      attackerComebackActive: true,
+      attackerComebackMultiplier: 2.0,
+    })
+
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // loss = 175, baseGain = round(175 * 0.90) = 158
+    // bonusSum = (2.0 - 1) + 0.5 = 1.5 → multiplier = 2.5
+    // gain = round(158 * 2.5) = round(395) = 395
+    expect(result.attackerWeightDelta).toBe(395)
+  })
+
+  it('Premium + Comeback = ×2.5 в Growth', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 300,
+      defenderWeight: 300,
+      attackerLeague: League.Growth,
+      defenderLeague: League.Growth,
+      attackerPremiumActive: true,
+      attackerComebackActive: true,
+      attackerComebackMultiplier: 2.0,
+    })
+
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // loss = 105, baseGain = 95
+    // bonusSum = 1.0 + 0.5 = 1.5 → multiplier = 2.5
+    // gain = round(95 * 2.5) = round(237.5) = 238
+    expect(result.attackerWeightDelta).toBe(238)
+  })
+
+  it('НЕ работает против ботов', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 300,
+      defenderWeight: 300,
+      attackerLeague: League.Growth,
+      defenderLeague: League.Growth,
+      isBotDefender: true,
+      attackerVipActive: true,
+    })
+
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // Против ботов бонусы не применяются
+    // loss = 105, gain = round(105 * 0.90) = 95
+    expect(result.attackerWeightDelta).toBe(95)
   })
 })
 

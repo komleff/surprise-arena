@@ -108,6 +108,12 @@ function buildDuelInput(overrides: Partial<DuelInput> = {}): DuelInput {
     defenderComebackActive: false,
     attackerComebackMultiplier: 1.0,
     defenderComebackMultiplier: 1.0,
+    attackerPremiumActive: false,
+    attackerVipActive: false,
+    defenderPremiumActive: false,
+    defenderVipActive: false,
+    premiumGainBonus: 0.5,
+    vipGainBonus: 0.5,
     ...overrides,
   }
 }
