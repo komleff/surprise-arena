@@ -91,9 +91,15 @@ export class HomeAggregateService {
         : null,
       unreadJournalCount,
       rewardedAds: {
-        claimsToday: profile.rewardedResetDate === new Date().toISOString().split('T')[0]
-          ? (profile.rewardedClaimsToday ?? 0)
-          : 0,
+        claimsToday: (() => {
+          const today = new Date().toISOString().split('T')[0]
+          const raw = profile.rewardedResetDate
+          // pg может вернуть Date или string для DATE — нормализуем
+          const resetDate = raw && typeof raw === 'object' && 'toISOString' in (raw as object)
+            ? (raw as unknown as Date).toISOString().split('T')[0]
+            : String(raw ?? '')
+          return resetDate === today ? (profile.rewardedClaimsToday ?? 0) : 0
+        })(),
         maxPerDay: runtimeConfig.economy.maxRewardedAdsPerDay,
       },
       hourlyPrize: {

@@ -5,56 +5,47 @@
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.1.0
-- Ветка: sprint5/manual-testing (PR #20 → master)
-- Фаза: **Sprint 5 — VIP/Premium + rewarded video + багфиксы, ожидает merge**
+- Ветка: master (PR #20 merged, PR #21 ожидает merge)
+- Фаза: **Sprint 5 complete — ручное тестирование завершено**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Деплой
 
 - VPS: 72.56.235.153 (Ubuntu 22.04, 2 ГБ RAM)
 - Домены: surprise-arena.overmobile.space, surprise-arena.u2game.space
-- SSH: root@72.56.235.153, ключ ~/.ssh/deploy_key (ai@fractal-xl)
-- Стек: PM2 (1 процесс Express+Colyseus), nginx, PostgreSQL 14
 
-## Sprint 5 (PR #20) — 16 коммитов, 3 раунда ревью
+## Sprint 5 (PR #20, merged) + Sprint 5.1 (PR #21)
 
-### Phase 0: Manual testing fixes
-- [x] Guest JWT platformType: 'standalone' (5tp)
-- [x] getSurprisePosition + Number() bigint fix (at1)
-- [x] Shield: only when leader changes + inactivity + tiebreaker (ypv)
-- [x] Leaderboard badges for own entry
+### PR #20 (merged): VIP/Premium + Rewarded video + багфиксы
+- VIP/Premium gain multiplier (×1.5, additive с comeback)
+- Rewarded video UI + daily counter
+- Manual testing fixes (rarity position, guest JWT, shield, leaderboard)
+- UX: shelter confirm, "Coming soon", profile badges
+- GDD v1.0.2
 
-### Phase 1: VIP/Premium gain multiplier
-- [x] applyGainBonuses(): gain × (1 + comebackBonus + premiumBonus)
-- [x] Premium ×1.5 Growth, VIP ×1.5 everywhere, stack ×2.5
-- [x] All 8 gain branches + rigged
-- [x] 6 new tests
-- [x] UI hint on attack button + profile badges (01h, hy9)
+### PR #21: Manual testing round 2
+- Shelter exploit fix (unconditional stopHide)
+- Rewarded ads daily limit fix (DATE comparison)
+- Hunt matchmaker: exclude threshold targets (gain=0)
+- VIP upgrade chance 15% → 20%
+- UI polish (button text, icons)
 
-### Phase 2: Rewarded video UI
-- [x] MainScreen buttons (+1 ticket / +100g), daily counter
-- [x] metaClient.claimReward() with platformAdSignature
-- [x] production: 403 without signature
+## Открытые issues (17)
 
-### Phase 3: UX fixes
-- [x] Shelter confirm on all 4 attack paths (hunt/raid/revenge)
-- [x] Server: hideService.stopHide() in hunt/raid/revenge
-- [x] "Coming soon" alerts for Battle Pass / Skins
+### P2 (7):
+- 5u7: кнопка «Войти» в профиле гостя
+- n40: defender incoming reactive flow
+- pzh: server-side consume + reconcile
+- yrg: время действия VIP/Premium/Comeback в профиле
+- ujl: hide/buy 500 → 400 (fixed in PR #21)
+- dy1: UX укрытия — показывать статус вместо ошибки
+- udn: в журнале показывать фигурку при поражении
 
-### Phase 4: Documentation
-- [x] GDD v1.0.2: VIP/Premium, bots 67/33, rigged matchmaking
+### P3 (8):
+- 1sm: collection mobile width (Galaxy S25)
+- 452, 4c1, 70z, 85n, 9xk, wfq
+- mcn: Date-нормализация helper
+- pwn: regression-тесты для shelter/ads/matchmaker
 
-### Ревью
-- 3 раунда: Claude Opus (APPROVED), GPT-5.4, GPT-5 Codex
-- Accepted risk: rewarded ad crypto verification (deferred, daily limit as mitigation)
-
-## Открытые issues (11)
-
-- P2: 5u7 (login button), n40 (defender incoming), pzh (consume reconcile)
-- P3: 1sm (collection mobile), 452, 4c1, 70z, 85n, 9xk, wfq
-- P4: n90
-
-## Sprint 6 (запланирован)
-
-- Yandex OAuth для standalone-веба
-- Rewarded ad crypto verification (surprise-arena-bi5)
+### P4 (1):
+- n90: PlatformAdapter notify-методы

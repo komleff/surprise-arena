@@ -584,7 +584,7 @@ export function MainScreen() {
             onClick={handleHunt}
           >
             ⚔ Охота
-            <span class="btn-cost">1 билет</span>
+            <span class="btn-cost">1 🎫</span>
           </button>
 
           <button
@@ -617,7 +617,7 @@ export function MainScreen() {
                 disabled={loading}
                 onClick={() => handleRewardedAd('mass_restore')}
               >
-                🎬 +100г массы
+                🎬 +100г
               </button>
               <div class="rewarded-counter">
                 {data.rewardedAds.claimsToday}/{data.rewardedAds.maxPerDay} сегодня
@@ -627,8 +627,8 @@ export function MainScreen() {
 
           <button
             class="btn"
-            style={{ opacity: 0.6 }}
-            onClick={() => window.alert('Скоро! Эта функция появится в следующем обновлении.')}
+            disabled
+            style={{ opacity: 0.4, cursor: 'not-allowed' }}
           >
             🎖 Боевой пропуск
           </button>

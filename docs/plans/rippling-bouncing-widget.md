@@ -1,150 +1,107 @@
-# Sprint 4 Plan (29.03 — 05.04.2026)
+# Sprint 5 Plan (29.03 вечер — 04.04.2026)
 
 ## Context
 
-Surprise Arena v0.1 задеплоен на production. Накопилось 20 open issues (18 из прошлых спринтов + 2 новых бага). Build lock 05.04. Спринт фокусируется на P0-P1 багфиксах существующего функционала. Новые фичи (Yandex OAuth) отложены до Sprint 5.
+Sprint 4 merged (PR #19). Ручное тестирование выявило 6 багов — 3 уже исправлены (не закоммичены). VIP продаётся, но не даёт игровых бонусов (кроме figurine upgrade). До build lock 6 дней. Приоритет — монетизация работает end-to-end.
 
-## Scope: 7 задач
+## Phase 0: Коммит фиксов из ручного тестирования (~30 мин)
 
-| # | ID | P | Задача | Оценка |
-|---|-----|---|--------|--------|
-| 1 | surprise-arena-3w6 | P1 | Rigged matchmaking срабатывает при рейде и Surprise-лиге | 0.5d |
-| 2 | surprise-arena-4jz | P1 | Flee — подключать защищающегося перед resolving | 0.5d |
-| 3 | surprise-arena-8h6 | P1 | Comeback x2 не применяется к массе в Лиге Сюрпризов | 0.5d |
-| 4 | surprise-arena-2lq | P1 | Щит не снимается при рейде + нет предупреждения | 0.5d |
-| 5 | surprise-arena-flt | P1 | Редкость награды не совпадает с обещанной + upgrade chance | 0.5d |
-| 6 | surprise-arena-yw1 | P0 | Монетизация — валидация платежа через платформенный SDK | 1.5d |
-| 7 | — | — | Интеграционное тестирование + деплой | 1.0d |
+6 незакоммиченных файлов на ветке `sprint5/manual-testing`:
 
-**Итого: ~5 дней работы + 1 день тестирования = 6 дней до build lock (1 день буфер).**
+| Файл | Фикс | Issue |
+|------|------|-------|
+| `server/src/meta/routes/auth.ts` | Guest JWT → `platformType: 'standalone'` | 5tp |
+| `server/src/meta/services/DuelSettlementService.ts` | Щит: только при смене лидера + inactivity filter | ypv |
+| `server/src/meta/services/LeaderboardService.ts` | `getSurprisePosition()` + `Number()` bigint fix | at1 (closed) |
+| `server/src/meta/services/HomeAggregateService.ts` | `surprisePosition` для `myPosition` | at1 |
+| `client/src/ui/components/BattleAttackerScreen.tsx` | `Number(position)` в `getRarityByPosition` | at1 |
+| `client/src/ui/components/LeaderboardScreen.tsx` | Щит/укрытие badge для своей записи + стили | UX |
 
-## Deferred
+## Phase 1: VIP/Premium gain multiplier (P0, ~8h)
 
-**Sprint 5 (новые фичи):**
-- Yandex OAuth для standalone-веба (адаптация из slime-arena)
+**Проблема:** Игрок покупает VIP — но кроме 15% шанса upgrade фигурки никакого эффекта нет.
 
-**Бэклог (P2-P4):**
-surprise-arena-01h, 3ea, bav, n40, qav (P2) — косметика/документация.
-surprise-arena-452, 4c1, 5o1, 70z, 85n, 9xk, b3w, wfq (P3), n90 (P4) — пострелиз.
+**Решение:** По ГДД 7.6: `gain × (1 + comebackBonus + premiumBonus)`
 
----
+| Статус | В Лиге роста | В Лиге сюрпризов |
+|--------|-------------|-----------------|
+| Без статуса | ×1 | ×1 |
+| Premium (топ-3 ежечасная награда) | ×1.5 | ×1 |
+| VIP (покупка) | ×1.5 | ×1.5 |
+| Comeback | ×2 | ×2 |
+| Premium + Comeback | ×2.5 | ×2 |
+| VIP + Comeback | ×2.5 | ×2.5 |
 
-## Зависимости
+**Реализация:**
 
-```
-[3w6] rigged matchmaking ──┐
-[8h6] comeback x2 ─────────┤── оба в DuelResolver.ts, делать 3w6 первым
-                            │
-[4jz] flee defender ────────┤── DuelRoom.ts, независим
-[2lq] щит при рейде ────────┤── shield логика, независим
-[flt] редкость награды ─────┘── figurine/reward логика, независим
+1. **balance.json** — добавить `premium.premiumGainBonus: 0.5`, `premium.vipGainBonus: 0.5`
+2. **shared/config.ts** — `PremiumConfig` интерфейс
+3. **DuelInput** — добавить `attackerPremiumActive`, `attackerVipActive` (и для defender)
+4. **DuelResolver.ts** — во всех 8 ветках gain заменить:
+   ```
+   // Было: gain = Math.round(gain * comebackMultiplier)
+   // Стало: gain = Math.round(baseGain * (1 + comebackBonus + premiumBonus))
+   ```
+   Где `comebackBonus = comebackActive ? (multiplier - 1) : 0`, `premiumBonus` зависит от статуса и лиги
+5. **DuelCoordinator.ts** — `DuelParticipant` + `premiumActive`, `vipActive`
+6. **surprise.ts routes** — hunt/raid/revenge передают premium статус
+7. **DuelResolver.test.ts** — тесты на premium gain в Growth, VIP everywhere, стак с comeback
+8. **BattleAttackerScreen.tsx** — хинт множителя с учётом premium/VIP (issue 01h)
+9. **ProfileScreen.tsx** — бейджи Premium/VIP/Comeback (issue hy9)
+10. **HomeAggregateService** — `premiumGainBonus`/`vipGainBonus` в `balanceHints`
 
-[yw1] платежи ──────────────── ShopService + новые верификаторы, независим
+**Issues:** 5o1 (close), 01h (close), hy9 (close)
 
-[Yandex OAuth] ─────────────── auth.ts + новые файлы, полностью независим
-```
+## Phase 2: Rewarded video UI (P2, ~6h)
 
----
+**Проблема:** Backend `/rewarded/claim` готов. Провайдеры рекламы (Yandex/VK/Mock) готовы. Нет UI.
 
-## Детали реализации
+**Реализация:**
 
-### 1. surprise-arena-3w6 — Rigged matchmaking fix
+1. **MainScreen.tsx** — кнопка «Смотреть рекламу» с выбором награды (билет / восстановление массы)
+2. **contracts.ts** — `rewardedAds: { claimsToday, maxPerDay }` в bootstrap
+3. **HomeAggregateService** — добавить rewarded claims в bootstrap
+4. **metaClient.ts** — `claimReward(rewardType, idempotencyKey)`
+5. **RewardedAdFlow** — flow: кнопка → показ рекламы (IAdsProvider) → claim на сервере → refresh
+6. **Production:** убрать блокировку `501` в route, оставить daily limit как защиту
 
-**Проблема:** `getRiggedWinChance()` в `DuelResolver.ts` проверяет только `attackerWeight`, игнорируя режим и лигу. Rigged wins срабатывают в рейде и против Surprise-лиги.
+**Issue:** qav (close)
 
-**Фикс:** Добавить guard conditions — rigged matchmaking только при `mode === Hunt` и `league === Growth`.
+## Phase 3: UX-фиксы из тестирования (~4h)
 
-**Файлы:**
-- `server/src/meta/services/DuelResolver.ts` — добавить проверки mode/league
-- Тесты — кейсы для рейда и Surprise-лиги
+| # | Issue | Что | Оценка |
+|---|-------|-----|--------|
+| 1 | zg6 | Укрытие: кнопки активны + предупреждение (как щит) | 1h |
+| 2 | 8dx | Comeback хинт: показывать реальный множитель | 0.5h |
+| 3 | 5u7 | Кнопка «Войти» в профиле гостя | 1h |
+| 4 | b3w | «Скоро!» popup для неактивных кнопок | 0.5h |
+| 5 | 1sm | Collection screen mobile width (Galaxy S25) | 0.5h |
 
-### 2. surprise-arena-4jz — Flee defender connect
+## Phase 4: Документация + build prep (~3h)
 
-**Проблема:** В `DuelRoom.ts` при flee против реального игрока код сразу ставит `defenderAction = Defend` и переходит в Resolving, не давая защитнику выбора.
+| # | Issue | Что |
+|---|-------|-----|
+| 1 | 3ea | GDD v1.0.2: VIP/Premium multipliers, rewarded video |
+| 2 | bav | GDD: боты 67/33 defend/attack |
 
-**Фикс:** При flee против реального игрока переходить в `DefenderWaitConnect` вместо немедленного resolving. Существующая логика `resolveFlee()` уже поддерживает flee vs attack.
+## Deferred (после релиза)
 
-**Файлы:**
-- `server/src/rooms/DuelRoom.ts` — изменить flow в `handleAttackerChoice()` для flee
-
-### 3. surprise-arena-8h6 — Comeback x2 в Лиге Сюрпризов
-
-**Проблема:** `comebackMultiplier` применяется только к gain, но не к массе в Surprise League.
-
-**Фикс:** Проверить GDD 7.6 и трейс через `DuelSettlementService`. Применить множитель к weight-delta перед clamping.
-
-**Файлы:**
-- `server/src/meta/services/DuelResolver.ts` или `DuelSettlementService.ts`
-- Тесты
-
-### 4. surprise-arena-2lq — Щит при рейде
-
-**Проблема:** При рейде щит лидера не снимается. Нет предупреждения о щите/укрытии перед атакой (как в охоте).
-
-**Фикс:**
-- Серверная сторона: снимать щит при рейде так же как при охоте
-- Клиентская сторона: добавить предупреждение перед атакой рейдом о наличии щита/укрытия у цели
-
-**Файлы:**
-- Серверная логика щита (shield removal при рейде)
-- Клиентский UI — предупреждение перед рейд-атакой
-
-### 5. surprise-arena-flt — Редкость награды
-
-**Проблема:** В Лиге Сюрпризов фактическая редкость коллекционной награды ниже обещанной (кроме мифической). Шанс повышения уровня награды (5% базовый, 10% Премиум, 15% ВИП — по ГДД) ни разу не сработал.
-
-**Фикс:**
-
-- Проверить логику определения редкости: промис на UI vs фактическая выдача на сервере
-- Проверить код upgrade chance — базовый 5%, с Премиум 10%, с ВИП 15%
-- Убедиться что статус Premium/VIP корректно учитывается при расчёте upgrade chance
-
-**Файлы:**
-
-- Логика выдачи наград (figurine/reward service)
-- Клиентский UI обещания редкости
-
-### 6. surprise-arena-yw1 — Валидация платежей (P0)
-
-**Проблема:** `ShopService.buyShards()` принимает `platformTxId` без проверки через SDK. Любой клиент может отправить фейковый ID.
-
-**Фикс:**
-1. Новый `server/src/meta/platform/YandexPaymentVerifier.ts` — вызов Yandex Games Payments API
-2. Новый `server/src/meta/platform/VKPaymentVerifier.ts` (или stub)
-3. Интерфейс `PlatformPaymentVerifier` с `verifyPurchase(txId, expectedSku)`
-4. Модификация `ShopService.buyShards()` — верификация перед выдачей
-
-**Файлы:**
-- `server/src/meta/services/ShopService.ts`
-- Новые: `YandexPaymentVerifier.ts`, `VKPaymentVerifier.ts`
-
----
+n40 (defender incoming), pzh (server-side consume — fallback на клиентский retry), 452, 4c1, 70z, 85n, 9xk, wfq, n90
 
 ## Расписание
 
 | День | Дата | Задачи |
 |------|------|--------|
-| 1 | 29.03 | 3w6 (rigged matchmaking) + 4jz (flee defender) |
-| 2 | 30.03 | 8h6 (comeback x2) + 2lq (щит при рейде) |
-| 3 | 31.03 | flt (редкость наград) + yw1 (платежи) start |
-| 4 | 01.04 | yw1 finish + тесты |
-| 5 | 02.04 | Буфер / доработки по результатам тестов |
-| 6 | 03.04 | Интеграционное тестирование + деплой |
-| — | 05.04 | **BUILD LOCK** |
-
----
-
-## Верификация
-
-1. **Баги (3w6, 4jz, 8h6, 2lq, flt):** `npm run test` — unit-тесты для каждого фикса
-2. **Платежи (yw1):** тест с sandbox Yandex/VK Payments API
-3. **Регрессия:** полный battle flow (hunt, raid, flee, comeback), shop purchase, auth
-4. **Деплой:** `npm run build` → deploy на 72.56.235.153
-
----
+| 0 | 29.03 вечер | Phase 0: коммит фиксов тестирования |
+| 1 | 30.03 | Phase 1: VIP/Premium multiplier (config + DuelResolver + routes) |
+| 2 | 31.03 | Phase 1 finish (tests + UI hints) + Phase 2 start (rewarded video) |
+| 3 | 01.04 | Phase 2 finish + Phase 3 (UX-фиксы) |
+| 4 | 02.04 | Phase 3 finish + Phase 4 (docs) |
+| 5 | 03.04 | Тестирование + баг-фиксы + ревью |
+| Lock | 04.04 | Build lock. Merge. |
 
 ## Риски
 
-1. **yw1 (платежи):** API-ключи для Yandex/VK Payments могут потребовать отдельной регистрации → начинать на день 3
-2. **4jz (flee):** изменение phase machine может сломать таймауты → использовать существующий DefenderWaitConnect
-3. **8h6 (comeback):** неоднозначность "applied to mass" → уточнить по GDD перед реализацией
+1. **VIP multiplier в 8 ветках** — много точек изменения в DuelResolver. Митигация: comprehensive тесты.
+2. **Rewarded video production** — нет серверной верификации рекламы. Митигация: daily limit (5/день) как защита.
+3. **pzh (consume reconcile) отложен** — если consume падает, покупка зависает. Митигация: клиентский retry при bootstrap.
