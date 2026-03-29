@@ -49,9 +49,10 @@ export class HomeAggregateService {
     // Comeback buff — lazy evaluation
     const comebackActive = eggProfileService.isComebackActive(profile)
 
-    // Ожидаемый приз на основе текущей позиции
-    const expectedPrize = position
-      ? hourlyPrizeService.getExpectedPrizeDescription(position)
+    // Ожидаемый приз на основе позиции в Surprise (или общей если не в Surprise)
+    const prizePosition = surprisePosition ?? position
+    const expectedPrize = prizePosition
+      ? hourlyPrizeService.getExpectedPrizeDescription(prizePosition)
       : null
 
     return {

@@ -411,7 +411,7 @@ export class DuelSettlementService {
     const { leaderboardInactivityHours } = runtimeConfig.leaderboard
     const { rows } = await client.query(
       `SELECT position FROM (
-         SELECT id, ROW_NUMBER() OVER (ORDER BY weight DESC) as position
+         SELECT id, ROW_NUMBER() OVER (ORDER BY weight DESC, created_at ASC) as position
          FROM surprise_egg_profiles
          WHERE league = 'surprise'
            AND last_active_at > NOW() - INTERVAL '1 hour' * $2
@@ -435,13 +435,16 @@ export class DuelSettlementService {
     return 'common'
   }
 
-  /** Получить текущего лидера по массе в Лиге сюрпризов */
+  /** Получить текущего лидера по массе в Лиге сюрпризов (только активные) */
   private async getTopPlayer(client: PoolClient): Promise<{ id: string, weight: number } | null> {
+    const { leaderboardInactivityHours } = runtimeConfig.leaderboard
     const { rows } = await client.query(
       `SELECT id, weight FROM surprise_egg_profiles
        WHERE league = 'surprise'
-       ORDER BY weight DESC
+         AND last_active_at > NOW() - INTERVAL '1 hour' * $1
+       ORDER BY weight DESC, created_at ASC
        LIMIT 1`,
+      [leaderboardInactivityHours],
     )
     if (rows.length === 0) return null
     return { id: rows[0].id as string, weight: rows[0].weight as number }
