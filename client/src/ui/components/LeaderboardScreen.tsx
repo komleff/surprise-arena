@@ -324,11 +324,17 @@ export function LeaderboardScreen() {
     }
   }, [])
 
-  // Обработчик рейда — проверяем щит перед началом
+  // Обработчик рейда — проверяем укрытие и щит перед началом
   const handleRaid = useCallback((targetId: string) => {
+    // Проверка укрытия
+    if (profileData.value?.profile?.isHidden) {
+      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
+        return
+      }
+    }
+    // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
-      // Щит активен — показываем модалку подтверждения
       shieldConfirmCallback.value = () => startRaid(targetId)
       openModal('shield-remove')
       return
@@ -355,7 +361,7 @@ export function LeaderboardScreen() {
   const myProfile = profileData.value?.profile
   const myId = myProfile?.id
   const myWeight = myProfile?.weight ?? 0
-  const canRaid = myWeight >= 300 && !myProfile?.isHidden
+  const canRaid = myWeight >= 300
 
   // Данные игрока для floating badge
   const myEntry = entries.find((e) => e.isSelf ?? e.profileId === myId)

@@ -368,9 +368,15 @@ export function ProfileScreen() {
 
   // Обработчик рейда — проверяем щит перед началом
   const handleRaid = useCallback((targetId: string) => {
+    // Проверка укрытия
+    if (profileData.value?.profile?.isHidden) {
+      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
+        return
+      }
+    }
+    // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
-      // Щит активен — показываем модалку подтверждения
       shieldConfirmCallback.value = () => startRaid(targetId)
       openModal('shield-remove')
       return
