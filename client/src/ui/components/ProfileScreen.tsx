@@ -423,7 +423,7 @@ export function ProfileScreen() {
 
   // Проверка возможности рейда (свой профиль — нельзя)
   const myWeight = myProfile?.weight ?? 0
-  const canDoRaid = !isOwnProfile && canRaid && myWeight >= 300 && !myProfile?.isHidden
+  const canDoRaid = !isOwnProfile && canRaid && myWeight >= 300
 
   // Загрузка чужого профиля
   if (!isOwnProfile && !otherProfile.value && loading) {
