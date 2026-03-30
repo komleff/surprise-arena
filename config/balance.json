@@ -69,12 +69,13 @@
   "comeback": {
     "comebackFights": 5,
     "comebackTimeoutMinutes": 30,
-    "comebackGainBonus": 2.0
+    "comebackGainBonus": 2.0,
+    "comebackInSurpriseLeague": true
   },
 
   "premium": {
     "premiumGainBonus": 0.5,
-    "vipGainBonus": 0.5
+    "vipGainBonus": 1.0
   },
 
   "figurines": {

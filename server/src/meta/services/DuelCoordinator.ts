@@ -46,8 +46,11 @@ export interface DuelCreationResult {
 // Ключ блокировки активного боя
 // ---------------------------------------------------------------------------
 
-/** TTL блокировки одновременного боя (мс) — 120 секунд */
-const ACTIVE_DUEL_TTL_MS = 120_000
+/** TTL блокировки одновременного боя (мс) — 60 секунд (макс. бой ~47с + запас) */
+const ACTIVE_DUEL_TTL_MS = 60_000
+
+/** Задержка safety-таймера (мс) — если комната не создана за 15с, снимаем lock */
+const SAFETY_TIMER_MS = 15_000
 
 /** Формирует ключ кэша для блокировки активного боя */
 function activeDuelKey(profileId: string): string {
@@ -72,8 +75,9 @@ export class DuelCoordinator {
     attacker: DuelParticipant,
     defender: DuelParticipant,
     config: DuelConfig,
+    ticketCost?: number,
   ): Promise<DuelCreationResult> {
-    return this.createDuel(attacker, defender, DuelMode.Hunt, config)
+    return this.createDuel(attacker, defender, DuelMode.Hunt, config, ticketCost)
   }
 
   /**
@@ -89,8 +93,9 @@ export class DuelCoordinator {
     attacker: DuelParticipant,
     defender: DuelParticipant,
     config: DuelConfig,
+    ticketCost?: number,
   ): Promise<DuelCreationResult> {
-    return this.createDuel(attacker, defender, DuelMode.Raid, config)
+    return this.createDuel(attacker, defender, DuelMode.Raid, config, ticketCost)
   }
 
   /**
@@ -106,8 +111,9 @@ export class DuelCoordinator {
     attacker: DuelParticipant,
     defender: DuelParticipant,
     config: DuelConfig,
+    ticketCost?: number,
   ): Promise<DuelCreationResult> {
-    return this.createDuel(attacker, defender, DuelMode.Revenge, config)
+    return this.createDuel(attacker, defender, DuelMode.Revenge, config, ticketCost)
   }
 
   // -------------------------------------------------------------------------
@@ -124,6 +130,7 @@ export class DuelCoordinator {
     defender: DuelParticipant,
     mode: DuelMode,
     config: DuelConfig,
+    ticketCost?: number,
   ): Promise<DuelCreationResult> {
     // Проверка: один бой одновременно для нападающего
     if (cache.has(activeDuelKey(attacker.id))) {
@@ -161,6 +168,7 @@ export class DuelCoordinator {
       defenderVipActive: defender.vipActive ?? false,
       premiumGainBonus: config.premiumGainBonus ?? 0,
       vipGainBonus: config.vipGainBonus ?? 0,
+      ticketCost: ticketCost ?? 0,
       attackerJoinToken,
       defenderJoinToken,
     }
@@ -178,6 +186,16 @@ export class DuelCoordinator {
 
     // Сохраняем roomOptions в кэш — DuelRoom прочитает по duelId
     cache.set(`duelOptions:${duelId}`, roomOptions, 60_000)
+
+    // Safety-таймер: если DuelRoom не создалась за 15с (duelOptions ещё в кэше),
+    // снимаем lock — предотвращает вечную блокировку при сетевом сбое (BUG-1)
+    setTimeout(() => {
+      if (cache.has(`duelOptions:${duelId}`)) {
+        console.warn(`[DuelCoordinator] Safety-таймер: комната duelId=${duelId} не создана за ${SAFETY_TIMER_MS}мс, снимаем lock`)
+        cache.delete(`duelOptions:${duelId}`)
+        DuelCoordinator.clearActiveDuel(attacker.id, defender.isBot ? null : defender.id, duelId)
+      }
+    }, SAFETY_TIMER_MS)
 
     return {
       duelId,
