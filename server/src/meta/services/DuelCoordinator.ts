@@ -80,8 +80,9 @@ export class DuelCoordinator {
     defender: DuelParticipant,
     config: DuelConfig,
     ticketCost?: number,
+    defenderFromOnlinePool?: boolean,
   ): Promise<DuelCreationResult> {
-    return this.createDuel(attacker, defender, DuelMode.Hunt, config, ticketCost)
+    return this.createDuel(attacker, defender, DuelMode.Hunt, config, ticketCost, defenderFromOnlinePool)
   }
 
   /**
@@ -135,6 +136,7 @@ export class DuelCoordinator {
     mode: DuelMode,
     config: DuelConfig,
     ticketCost?: number,
+    defenderFromOnlinePool?: boolean,
   ): Promise<DuelCreationResult> {
     // Проверка: один бой одновременно для нападающего
     if (cache.has(activeDuelKey(attacker.id))) {
@@ -204,10 +206,10 @@ export class DuelCoordinator {
             console.error(`[DuelCoordinator] Ошибка refund при safety-таймере duelId=${duelId}:`, err)
           })
         }
-        // Восстанавливаем участников в matchmaker pool (для hunt — цель была убрана из пула)
+        // Восстанавливаем участников в matchmaker pool (только реально удалённых из online pool)
         if (mode === DuelMode.Hunt) {
           huntMatchmaker.registerOnline({ id: attacker.id, weight: attacker.weight, league: attacker.league })
-          if (!defender.isBot) {
+          if (defenderFromOnlinePool && !defender.isBot) {
             huntMatchmaker.registerOnline({ id: defender.id, weight: defender.weight, league: defender.league })
           }
         }

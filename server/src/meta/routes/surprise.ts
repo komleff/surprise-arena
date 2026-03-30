@@ -191,13 +191,13 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       vipActive: defenderVip,
     }
 
-    // Убираем обоих игроков из пула (они в бою)
+    // Убираем игроков из пула только если они там были (online pool, не DB fallback)
     huntMatchmaker.unregisterOnline(profile.id)
-    if (!matchResult.isBot && matchResult.target.id) {
+    if (matchResult.fromOnlinePool && !matchResult.isBot && matchResult.target.id) {
       huntMatchmaker.unregisterOnline(matchResult.target.id)
     }
 
-    // Создаём комнату через DuelCoordinator
+    // Создаём комнату через DuelCoordinator (передаём fromOnlinePool для safety-компенсации)
     let duelResult
     try {
       duelResult = await duelCoordinator.startHunt(
@@ -205,14 +205,15 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
         defender,
         getDuelConfig(),
         huntCost,
+        matchResult.fromOnlinePool,
       )
     } catch (duelErr) {
       // Если не удалось создать бой — возвращаем билеты и восстанавливаем в пуле
       await ticketWalletService.refund(profileId, huntCost)
       huntMatchmaker.registerOnline(profile)
-      // Не восстанавливаем защитника если он уже в бою (DEFENDER_IN_DUEL)
+      // Восстанавливаем защитника только если он был из online pool
       const errMsg = duelErr instanceof Error ? duelErr.message : ''
-      if (errMsg !== 'DEFENDER_IN_DUEL' && !matchResult.isBot && matchResult.target.id) {
+      if (matchResult.fromOnlinePool && errMsg !== 'DEFENDER_IN_DUEL' && !matchResult.isBot && matchResult.target.id) {
         huntMatchmaker.registerOnline(matchResult.target as Parameters<typeof huntMatchmaker.registerOnline>[0])
       }
 
