@@ -1,6 +1,6 @@
 # Архитектура — Арена Сюрпризов
 
-**Версия:** 1.0.1
+**Версия:** 1.0.2
 **Дата:** 26.03.2026
 **Автор:** Виктор Коротких
 **Релиз:** 12.04.2026 (фиксация билда — 05.04)
@@ -185,17 +185,17 @@
 
 1. Игрок нажимает «Охота» на клиенте.
 2. Клиент отправляет `POST /api/v1/surprise/hunt/start`.
-3. `DuelCoordinator` проверяет: игрок не в активном бою как нападающий.
-4. Server атомарно проверяет и списывает `huntCost` из `TicketWallet`.
-5. `HuntMatchmaker` ищет цель: ±30% (3 сек) → ±60% (5 сек) → бот (только Лига роста).
-6. `DuelCoordinator` создаёт `DuelRoom`, подключает нападающего, фиксирует `snapshotWeight` цели.
+3. Server атомарно проверяет и списывает `huntCost` из `TicketWallet` (**reserve**).
+4. `HuntMatchmaker` ищет цель: online pool ±30%/±60% → DB fallback (офлайн) → бот (Лига роста). Возвращает `fromOnlinePool` для safety-компенсации.
+5. `DuelCoordinator` проверяет: игрок не в активном бою. Фиксирует `snapshotWeight`, создаёт `DuelRoom`.
+6. **Safety-таймер 20с:** если клиент не подключился к WS → refund билетов, снятие lock, re-register в matchmaker pool (только для online pool целей).
 7. Нападающий видит экран боя, выбирает `attack` или `flee` за 15 сек.
 8. **Независимо от выбора нападающего** — Colyseus пытается подключить защищающегося.
-9. Защищающийся отвечает `defend` / `attack` за 20 сек, или получает автоматическую защиту.
+9. Защищающийся отвечает `defend` / `attack` за 20 сек, или получает автоматическую защиту (1-2с для ботов/офлайн).
 10. `DuelResolver` рассчитывает исход по `snapshotWeight` и паре действий.
 11. `DuelSettlementService` применяет результат в одной транзакции: обновляет `EggProfile`, записывает в `BattleLog`, начисляет фигурку и усиление при разбивании, обновляет `LeaderboardService`, проверяет смену лидера и выдаёт щит при необходимости.
-12. Оба игрока получают экран результата.
-13. Комната закрывается.
+12. Оба игрока получают экран результата. При disconnect — REST fallback `GET /duel/result/:duelId` с retry.
+13. Комната закрывается. При fatal error — **refund** билетов через `handleResolveFatalError`.
 
 ### 3.2. Рейд
 
@@ -459,7 +459,7 @@ PK: `(attacker_id, defender_id)`.
 
 | Ключ | TTL | Назначение |
 |------|-----|-----------|
-| `activeDuel:{profileId}` | 120s | Блокировка «один бой как нападающий» |
+| `activeDuel:{profileId}` | 60s | Блокировка «один бой одновременно» (safety-таймер 20с + refund) |
 | `matchmakerQueue` | — | Очередь матчмейкинга (Map, сортировка по массе) |
 | `hourlyPrizeDone:{hourBucket}` | 2h | Идемпотентность ежечасного приза |
 | `duelResult:{duelId}` | 300s | Кэш результата боя для reconnect (NFR-08) |
@@ -492,6 +492,7 @@ PK: `(attacker_id, defender_id)`.
 | `/api/v1/surprise/hunt/start` | POST | Начать охоту | — | `duelId`, `roomId`, `joinToken`, данные цели |
 | `/api/v1/surprise/raid/start` | POST | Начать рейд | `targetPlayerId` | `duelId`, `roomId`, `joinToken`, данные цели |
 | `/api/v1/surprise/revenge/start` | POST | Ответный рейд | `logEntryId` | `duelId`, `roomId`, `joinToken` (cooldown bypass) |
+| `/api/v1/surprise/duel/result/:duelId` | GET | Результат завершённого боя (reconnect-safety) | `duelId` (path) | `DuelSnapshot` (проверка участия через WHERE) |
 | `/api/v1/surprise/leaderboard` | GET | Рейтинг (неактивные отфильтрованы) | `scope`, `limit`, `cursor` | Список игроков с массой и рангом |
 | `/api/v1/surprise/profile/:id` | GET | Профиль игрока | — | Публичные данные + стоимость рейда + коллекция фигурок |
 | `/api/v1/surprise/journal` | GET | Журнал | `cursor` | Последние 50 записей |
