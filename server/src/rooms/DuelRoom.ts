@@ -25,6 +25,7 @@ import { resolve as resolveOutcome } from '../meta/services/DuelResolver'
 import type { DuelConfig, DuelInput, DuelOutcome } from '../meta/services/DuelResolver'
 import { duelSettlementService } from '../meta/services/DuelSettlementService'
 import { DuelCoordinator } from '../meta/services/DuelCoordinator'
+import { ticketWalletService } from '../meta/services/TicketWalletService'
 import { runtimeConfig } from '../config/ConfigLoader'
 import { cache } from '../db/cache'
 
@@ -46,6 +47,8 @@ export interface DuelRoomOptions {
   isBotDefender: boolean
   mode: DuelMode
   config: DuelConfig
+  /** Стоимость боя в билетах (списывается при settle) */
+  ticketCost?: number
   /** Токены верификации подключения — по одному на участника (FR-ebc) */
   attackerJoinToken?: string
   defenderJoinToken?: string
@@ -407,9 +410,9 @@ export class DuelRoom extends Room {
     }
 
     // v1: только авто-защита — живой защитник не реализован (нет push-уведомлений).
-    // Таймер стартует с 10с для клиента, но через 2-3с «противник отвечает досрочно».
-    // Рандомизация задержки 2000-3000мс для естественности.
-    const fakeResponseDelay = 2000 + Math.floor(Math.random() * 1000)
+    // Таймер стартует с 10с для клиента, но через 1-2с «противник отвечает досрочно» (BUG-5).
+    // Рандомизация задержки 1000-2000мс для естественности.
+    const fakeResponseDelay = 1000 + Math.floor(Math.random() * 1000)
     this.activeTimer = setTimeout(() => {
       this.handleAutoDefend('offline')
     }, fakeResponseDelay)
@@ -501,6 +504,7 @@ export class DuelRoom extends Room {
         responseTimeout: runtimeConfig.battle.responseTimeout,
         premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
         vipGainBonus: runtimeConfig.premium.vipGainBonus,
+        comebackInSurpriseLeague: runtimeConfig.comeback.comebackInSurpriseLeague ?? true,
       }
       const outcome: DuelOutcome = resolveOutcome(input, duelConfig)
 
@@ -528,7 +532,7 @@ export class DuelRoom extends Room {
       try {
         DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
       } catch {
-        // Не критично — TTL 120s сработает как fallback
+        // Не критично — TTL 60s сработает как fallback
       }
 
       // Формируем снимок результата для клиентов
@@ -572,6 +576,13 @@ export class DuelRoom extends Room {
 
     // Освобождаем блокировку activeDuel для обоих участников
     DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
+
+    // Возвращаем билеты — бой не состоялся из-за ошибки (reserve/refund паттерн)
+    if (this.opts.ticketCost && this.opts.ticketCost > 0) {
+      ticketWalletService.refund(this.opts.attackerId, this.opts.ticketCost).catch((err) => {
+        console.error('[DuelRoom] Ошибка refund при fatal error:', err)
+      })
+    }
 
     const errorMsg: DuelMsg_Error = {
       code: 'SETTLEMENT_FAILED',

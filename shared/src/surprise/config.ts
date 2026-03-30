@@ -107,6 +107,8 @@ export interface ComebackConfig {
   comebackGainBonus: number;
   /** Время жизни усиления (мин) */
   comebackTimeout: number;
+  /** Comeback работает в Лиге сюрпризов (по умолчанию true) */
+  comebackInSurpriseLeague?: boolean;
 }
 
 /** Рейтинг и неактивность */

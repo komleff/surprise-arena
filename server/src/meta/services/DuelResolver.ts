@@ -100,7 +100,8 @@ export interface DuelConfig {
   attackerChoiceTimeout: number   // 15 (секунды)
   responseTimeout: number         // 20 (секунды)
   premiumGainBonus: number        // 0.5
-  vipGainBonus: number            // 0.5
+  vipGainBonus: number            // 1.0
+  comebackInSurpriseLeague?: boolean  // true — comeback работает во всех лигах
 }
 
 // ---------------------------------------------------------------------------
@@ -138,13 +139,15 @@ export function resolve(
 
 /**
  * Применяет бонусы comeback и premium/VIP к базовому gain.
- * Premium: +0.5 только в Лиге роста. VIP: +0.5 везде.
+ * Premium: +0.5 только в Лиге роста. VIP: +1.0 везде.
+ * Comeback: по умолчанию везде; если comebackInSurpriseLeague=false — только Growth.
  * Не работает против ботов.
  */
 function applyGainBonuses(
   baseGain: number,
   winnerSide: 'attacker' | 'defender',
   input: DuelInput,
+  config?: DuelConfig,
 ): number {
   if (input.isBotDefender) return baseGain
 
@@ -157,8 +160,13 @@ function applyGainBonuses(
 
   let bonusSum = 0
 
-  // Comeback: multiplier=2.0 означает +1.0 бонус
-  if (comebackActive) {
+  // Comeback: multiplier=2.0 означает +1.0 бонус (BUG-7)
+  // Если comebackInSurpriseLeague=false — только в Growth
+  const comebackAllowed = comebackActive && (
+    winnerLeague === League.Growth ||
+    (config?.comebackInSurpriseLeague ?? true)
+  )
+  if (comebackAllowed) {
     bonusSum += (comebackMultiplier - 1)
   }
 
@@ -231,7 +239,7 @@ function resolveFlee(
   let gain = calcGain(combatLoss, config.gainRatio)
 
   // Бонусы gain для защитника-победителя (GDD 7.6: comeback + premium/VIP)
-  gain = applyGainBonuses(gain, 'defender', input)
+  gain = applyGainBonuses(gain, 'defender', input, config)
 
   return {
     outcomeType: BattleOutcome.FleeIntercept,
@@ -308,7 +316,7 @@ function resolveCombat(
     // Награда нападающему: обычный gain (не от break) + бонусы premium/VIP
     const riggedLoss = calcLoss(input.defenderWeight, config.lossPct, config.minWeight)
     const riggedBaseGain = calcGain(riggedLoss, config.gainRatio)
-    outcome.attackerWeightDelta = applyGainBonuses(riggedBaseGain, 'attacker', input)
+    outcome.attackerWeightDelta = applyGainBonuses(riggedBaseGain, 'attacker', input, config)
   }
 
   return outcome
@@ -344,7 +352,7 @@ function resolveCombatVsDefend(
     let gain = calcGain(loss, config.gainRatio)
 
     // Бонусы gain для нападающего-победителя (GDD 7.6: comeback + premium/VIP)
-    gain = applyGainBonuses(gain, 'attacker', input)
+    gain = applyGainBonuses(gain, 'attacker', input, config)
 
     return {
       outcomeType: BattleOutcome.DefendLose,
@@ -415,7 +423,7 @@ function resolveCombatVsAttack(
       let gain = calcGain(totalLoss, config.gainRatio)
 
       // Бонусы gain для нападающего-победителя (GDD 7.6: comeback + premium/VIP)
-      gain = applyGainBonuses(gain, 'attacker', input)
+      gain = applyGainBonuses(gain, 'attacker', input, config)
 
       return {
         outcomeType: BattleOutcome.DefenderBreak,
@@ -434,7 +442,7 @@ function resolveCombatVsAttack(
     let gain = calcGain(loss, config.gainRatio)
 
     // Бонусы gain для нападающего-победителя (GDD 7.6: comeback + premium/VIP)
-    gain = applyGainBonuses(gain, 'attacker', input)
+    gain = applyGainBonuses(gain, 'attacker', input, config)
 
     return {
       outcomeType: BattleOutcome.DefenderLose,
@@ -457,7 +465,7 @@ function resolveCombatVsAttack(
     let gain = calcGain(totalLoss, config.gainRatio)
 
     // Бонусы gain для защитника-победителя (GDD 7.6: comeback + premium/VIP)
-    gain = applyGainBonuses(gain, 'defender', input)
+    gain = applyGainBonuses(gain, 'defender', input, config)
 
     return {
       outcomeType: BattleOutcome.AttackerBreak,
@@ -476,7 +484,7 @@ function resolveCombatVsAttack(
   let gain = calcGain(loss, config.gainRatio)
 
   // Бонусы gain для защитника-победителя (GDD 7.6: comeback + premium/VIP)
-  gain = applyGainBonuses(gain, 'defender', input)
+  gain = applyGainBonuses(gain, 'defender', input, config)
 
   return {
     outcomeType: BattleOutcome.AttackerLose,

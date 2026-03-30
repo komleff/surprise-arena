@@ -53,6 +53,8 @@ export const autoAction = signal<DuelMsg_AutoAction | null>(null)
 
 let client: Client | null = null
 let room: Room | null = null
+/** Текущий duelId для фильтрации результатов (BUG-3) */
+let currentDuelId: string | null = null
 
 // ---------------------------------------------------------------------------
 // Публичный API
@@ -67,6 +69,7 @@ export async function connect(duelId: string, joinToken: string): Promise<void> 
   disconnect()
   // Сброс предыдущего состояния
   resetSignals()
+  currentDuelId = duelId
 
   // Определяем адрес Colyseus — протокол ws/wss в зависимости от страницы
   // В production WS проксируется через nginx /ws/, в dev — напрямую на порт 2567
@@ -102,6 +105,11 @@ export async function connect(duelId: string, joinToken: string): Promise<void> 
   })
 
   room.onMessage(DUEL_MSG.RESULT, (data: DuelMsg_Result) => {
+    // Фильтрация по duelId — игнорируем результаты чужих боёв (BUG-3)
+    if (data.duelId && currentDuelId && data.duelId !== currentDuelId) {
+      console.warn('[DuelClient] Получен RESULT для чужого боя:', data.duelId, 'ожидался:', currentDuelId)
+      return
+    }
     console.log('[DuelClient] Получен RESULT:', data.outcomeType)
     duelResult.value = data
   })
@@ -122,13 +130,19 @@ export async function connect(duelId: string, joinToken: string): Promise<void> 
     autoAction.value = data
   })
 
-  // Обработка отключения
-  room.onLeave((code) => {
+  // Обработка отключения — REST fallback для получения результата (BUG-4)
+  room.onLeave(async (code) => {
     console.log('[DuelClient] Отключён от комнаты, код:', code)
-    if (!duelResult.value && !duelError.value) {
-      duelError.value = 'Соединение с боем прервано'
-    }
     room = null
+    if (!duelResult.value && !duelError.value && currentDuelId) {
+      // Пробуем получить результат через REST с retry + backoff
+      const result = await fetchDuelResultWithRetry(currentDuelId)
+      if (result) {
+        duelResult.value = result
+      } else {
+        duelError.value = 'Соединение с боем прервано'
+      }
+    }
   })
 }
 
@@ -159,6 +173,8 @@ export function sendSkip(): void {
 
 /** Отключиться от боевой комнаты */
 export function disconnect(): void {
+  // Обнуляем duelId ДО room.leave() — иначе onLeave запустит бесполезный REST fallback
+  currentDuelId = null
   if (room) {
     room.leave()
     room = null
@@ -185,4 +201,47 @@ function resetSignals(): void {
   defenderAction.value = null
   duelError.value = null
   autoAction.value = null
+  currentDuelId = null
+}
+
+/**
+ * REST fallback — запросить результат боя после disconnect (BUG-4).
+ * Retry с backoff: 2с, 4с, 8с — бой может ещё не завершиться к моменту запроса.
+ */
+async function fetchDuelResultWithRetry(duelId: string, maxRetries = 3): Promise<DuelSnapshot | null> {
+  const baseUrl = '/api/v1'
+  const token = localStorage.getItem('sa_token')
+  if (!token) return null
+
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    const delay = 2000 * Math.pow(2, attempt)
+    await new Promise(r => setTimeout(r, delay))
+
+    try {
+      const res = await fetch(`${baseUrl}/surprise/duel/result/${duelId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      // Fast-fail при ошибках авторизации — retry бессмысленны
+      if (res.status === 401 || res.status === 403) return null
+      if (!res.ok) continue
+
+      const data = await res.json()
+      if (!data.settled) continue // Бой ещё не завершён
+
+      // REST-ответ содержит все поля DuelSnapshot
+      return {
+        duelId: data.duelId,
+        mode: data.mode,
+        outcomeType: data.outcomeType,
+        attacker: data.attacker,
+        defender: data.defender,
+        isBreak: data.isBreak,
+        figurine: data.figurine ?? null,
+        createdAt: data.createdAt,
+      } as DuelSnapshot
+    } catch {
+      continue
+    }
+  }
+  return null
 }

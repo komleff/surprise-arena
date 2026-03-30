@@ -65,6 +65,9 @@ export class DuelSettlementService {
 
       const { input, outcome, config } = settlement
 
+      // Билеты списываются в REST-endpoint при создании боя (reserve/refund паттерн).
+      // Safety-таймер в DuelCoordinator возвращает билеты если комната не создана.
+
       // Шаг 0+1: атомарный INSERT сессии с захватом (settled=FALSE).
       // ON CONFLICT → проверяем settled. Если TRUE — дубликат, пропускаем.
       // Это решает race condition: только один из конкурентных вызовов успешно вставит строку.

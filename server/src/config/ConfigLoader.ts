@@ -96,6 +96,7 @@ export function loadConfig(): RuntimeConfig {
     comebackFights: json.comeback.comebackFights as number,
     comebackGainBonus: json.comeback.comebackGainBonus as number,
     comebackTimeout: json.comeback.comebackTimeoutMinutes as number,
+    comebackInSurpriseLeague: (json.comeback.comebackInSurpriseLeague as boolean) ?? true,
   }
 
   // --- leaderboard ---

@@ -4,9 +4,10 @@
 // ============================================================================
 
 import { v4 as uuid } from 'uuid'
-import { matchMaker } from 'colyseus'
 import { DuelMode, League } from '@surprise-arena/shared'
 import { cache } from '../../db/cache'
+import { ticketWalletService } from './TicketWalletService'
+import { huntMatchmaker } from './HuntMatchmaker'
 import type { DuelConfig } from './DuelResolver'
 
 // ---------------------------------------------------------------------------
@@ -46,8 +47,14 @@ export interface DuelCreationResult {
 // Ключ блокировки активного боя
 // ---------------------------------------------------------------------------
 
-/** TTL блокировки одновременного боя (мс) — 120 секунд */
-const ACTIVE_DUEL_TTL_MS = 120_000
+/** TTL блокировки одновременного боя (мс) — 60 секунд (макс. бой ~47с + запас) */
+const ACTIVE_DUEL_TTL_MS = 60_000
+
+/** Задержка safety-таймера (мс) — если комната не создана за 20с, снимаем lock.
+ *  20с даёт запас для event loop lag (onCreate приоритетнее setTimeout в Node.js,
+ *  но при перегрузке timer может сработать с задержкой — 20с гарантирует
+ *  что onCreate успеет отработать даже при 5с лага). */
+const SAFETY_TIMER_MS = 20_000
 
 /** Формирует ключ кэша для блокировки активного боя */
 function activeDuelKey(profileId: string): string {
@@ -72,8 +79,10 @@ export class DuelCoordinator {
     attacker: DuelParticipant,
     defender: DuelParticipant,
     config: DuelConfig,
+    ticketCost?: number,
+    defenderFromOnlinePool?: boolean,
   ): Promise<DuelCreationResult> {
-    return this.createDuel(attacker, defender, DuelMode.Hunt, config)
+    return this.createDuel(attacker, defender, DuelMode.Hunt, config, ticketCost, defenderFromOnlinePool)
   }
 
   /**
@@ -89,8 +98,9 @@ export class DuelCoordinator {
     attacker: DuelParticipant,
     defender: DuelParticipant,
     config: DuelConfig,
+    ticketCost?: number,
   ): Promise<DuelCreationResult> {
-    return this.createDuel(attacker, defender, DuelMode.Raid, config)
+    return this.createDuel(attacker, defender, DuelMode.Raid, config, ticketCost)
   }
 
   /**
@@ -106,8 +116,9 @@ export class DuelCoordinator {
     attacker: DuelParticipant,
     defender: DuelParticipant,
     config: DuelConfig,
+    ticketCost?: number,
   ): Promise<DuelCreationResult> {
-    return this.createDuel(attacker, defender, DuelMode.Revenge, config)
+    return this.createDuel(attacker, defender, DuelMode.Revenge, config, ticketCost)
   }
 
   // -------------------------------------------------------------------------
@@ -124,6 +135,8 @@ export class DuelCoordinator {
     defender: DuelParticipant,
     mode: DuelMode,
     config: DuelConfig,
+    ticketCost?: number,
+    defenderFromOnlinePool?: boolean,
   ): Promise<DuelCreationResult> {
     // Проверка: один бой одновременно для нападающего
     if (cache.has(activeDuelKey(attacker.id))) {
@@ -161,6 +174,7 @@ export class DuelCoordinator {
       defenderVipActive: defender.vipActive ?? false,
       premiumGainBonus: config.premiumGainBonus ?? 0,
       vipGainBonus: config.vipGainBonus ?? 0,
+      ticketCost: ticketCost ?? 0,
       attackerJoinToken,
       defenderJoinToken,
     }
@@ -178,6 +192,29 @@ export class DuelCoordinator {
 
     // Сохраняем roomOptions в кэш — DuelRoom прочитает по duelId
     cache.set(`duelOptions:${duelId}`, roomOptions, 60_000)
+
+    // Safety-таймер: если DuelRoom не создалась за 20с (duelOptions ещё в кэше),
+    // полная компенсация: lock + билеты + matchmaker pool (BUG-1 + BUG-2)
+    setTimeout(() => {
+      if (cache.has(`duelOptions:${duelId}`)) {
+        console.warn(`[DuelCoordinator] Safety-таймер: комната duelId=${duelId} не создана за ${SAFETY_TIMER_MS}мс — полная компенсация`)
+        cache.delete(`duelOptions:${duelId}`)
+        DuelCoordinator.clearActiveDuel(attacker.id, defender.isBot ? null : defender.id, duelId)
+        // Возвращаем билеты — бой не состоялся (reserve/refund паттерн)
+        if (ticketCost && ticketCost > 0) {
+          ticketWalletService.refund(attacker.id, ticketCost).catch((err) => {
+            console.error(`[DuelCoordinator] Ошибка refund при safety-таймере duelId=${duelId}:`, err)
+          })
+        }
+        // Восстанавливаем участников в matchmaker pool (только реально удалённых из online pool)
+        if (mode === DuelMode.Hunt) {
+          huntMatchmaker.registerOnline({ id: attacker.id, weight: attacker.weight, league: attacker.league })
+          if (defenderFromOnlinePool && !defender.isBot) {
+            huntMatchmaker.registerOnline({ id: defender.id, weight: defender.weight, league: defender.league })
+          }
+        }
+      }
+    }, SAFETY_TIMER_MS)
 
     return {
       duelId,
