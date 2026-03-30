@@ -25,6 +25,7 @@ import { resolve as resolveOutcome } from '../meta/services/DuelResolver'
 import type { DuelConfig, DuelInput, DuelOutcome } from '../meta/services/DuelResolver'
 import { duelSettlementService } from '../meta/services/DuelSettlementService'
 import { DuelCoordinator } from '../meta/services/DuelCoordinator'
+import { ticketWalletService } from '../meta/services/TicketWalletService'
 import { runtimeConfig } from '../config/ConfigLoader'
 import { cache } from '../db/cache'
 
@@ -507,12 +508,11 @@ export class DuelRoom extends Room {
       }
       const outcome: DuelOutcome = resolveOutcome(input, duelConfig)
 
-      // Применяем результат боя в БД (атомарная транзакция, включая списание билетов)
+      // Применяем результат боя в БД (атомарная транзакция)
       const settlementResult = await duelSettlementService.settle({
         duelId: this.opts.duelId,
         input,
         outcome,
-        ticketCost: this.opts.ticketCost,
         config: {
           minWeight: runtimeConfig.leagues.minWeight,
           surpriseEnterThreshold: runtimeConfig.leagues.surpriseEnterThreshold,
@@ -576,6 +576,13 @@ export class DuelRoom extends Room {
 
     // Освобождаем блокировку activeDuel для обоих участников
     DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
+
+    // Возвращаем билеты — бой не состоялся из-за ошибки (reserve/refund паттерн)
+    if (this.opts.ticketCost && this.opts.ticketCost > 0) {
+      ticketWalletService.refund(this.opts.attackerId, this.opts.ticketCost).catch((err) => {
+        console.error('[DuelRoom] Ошибка refund при fatal error:', err)
+      })
+    }
 
     const errorMsg: DuelMsg_Error = {
       code: 'SETTLEMENT_FAILED',

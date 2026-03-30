@@ -1,7 +1,7 @@
 // TicketWalletService — управление боевыми билетами (Architecture 4.1)
 // Lazy-регенерация, атомарное списание, покупки сверх максимума
 
-import { Pool, PoolClient } from 'pg'
+import { Pool } from 'pg'
 import { getPostgresPool } from '../../db/pool'
 import { runtimeConfig } from '../../config/ConfigLoader'
 
@@ -83,45 +83,6 @@ export class TicketWalletService {
     await this.getTickets(profileId)
 
     const { rows } = await this.pool.query(
-      `UPDATE surprise_ticket_wallets
-       SET count = count - $2
-       WHERE profile_id = $1 AND count >= $2
-       RETURNING count`,
-      [profileId, cost],
-    )
-
-    return rows.length > 0
-  }
-
-  /**
-   * Атомарное списание билетов внутри существующей PG-транзакции.
-   * Используется в DuelSettlementService.settle() для списания в одной транзакции с результатом боя.
-   * Lazy-регенерацию выполняет через переданный client (в рамках той же транзакции).
-   */
-  async deductTx(client: PoolClient, profileId: string, cost: number): Promise<boolean> {
-    const { maxTickets, ticketRegenMinutes } = runtimeConfig.economy
-
-    // Lazy-регенерация через транзакционный client
-    await client.query(
-      `UPDATE surprise_ticket_wallets
-       SET
-         count = LEAST(
-           count + FLOOR(
-             EXTRACT(EPOCH FROM (NOW() - last_regen_at)) / ($2 * 60)
-           )::int,
-           GREATEST(count, $3)
-         ),
-         last_regen_at = last_regen_at + (
-           FLOOR(
-             EXTRACT(EPOCH FROM (NOW() - last_regen_at)) / ($2 * 60)
-           )::int * INTERVAL '1 minute' * $2
-         )
-       WHERE profile_id = $1`,
-      [profileId, ticketRegenMinutes, maxTickets],
-    )
-
-    // Атомарное списание
-    const { rows } = await client.query(
       `UPDATE surprise_ticket_wallets
        SET count = count - $2
        WHERE profile_id = $1 AND count >= $2

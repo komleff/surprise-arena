@@ -37,8 +37,6 @@ export interface SettlementInput {
   input: DuelInput
   outcome: DuelOutcome
   config: SettlementConfig
-  /** Стоимость боя в билетах (списывается первым шагом транзакции) */
-  ticketCost?: number
 }
 
 // ---------------------------------------------------------------------------
