@@ -6,11 +6,9 @@
 
 ## Инициализация (ОБЯЗАТЕЛЬНО перед началом работы)
 
-1. Прочитай `.memory_bank/activeContext.md` — текущее состояние проекта
+1. Прочитай `.memory_bank/status.md` — текущее состояние проекта
 2. Прочитай `.memory_bank/systemPatterns.md` — архитектурные паттерны
-3. Прочитай `.memory_bank/techContext.md` — технологический стек
-4. Прочитай `CLAUDE.md` и `CLAUDE-core.md` — правила проекта
-5. Прочитай архитектурный документ: `docs/architecture/Architecture-SurpriseArena-v1_0.md`
+3. Прочитай архитектурный документ: `docs/architecture/Architecture-SurpriseArena-v1_0.md`
 
 ---
 
