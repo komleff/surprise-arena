@@ -4,9 +4,9 @@
 // ============================================================================
 
 import { v4 as uuid } from 'uuid'
-import { matchMaker } from 'colyseus'
 import { DuelMode, League } from '@surprise-arena/shared'
 import { cache } from '../../db/cache'
+import { ticketWalletService } from './TicketWalletService'
 import type { DuelConfig } from './DuelResolver'
 
 // ---------------------------------------------------------------------------
@@ -188,12 +188,19 @@ export class DuelCoordinator {
     cache.set(`duelOptions:${duelId}`, roomOptions, 60_000)
 
     // Safety-таймер: если DuelRoom не создалась за 15с (duelOptions ещё в кэше),
-    // снимаем lock — предотвращает вечную блокировку при сетевом сбое (BUG-1)
+    // снимаем lock и возвращаем билеты — предотвращает вечную блокировку и потерю
+    // билетов при сетевом сбое (BUG-1 + BUG-2)
     setTimeout(() => {
       if (cache.has(`duelOptions:${duelId}`)) {
         console.warn(`[DuelCoordinator] Safety-таймер: комната duelId=${duelId} не создана за ${SAFETY_TIMER_MS}мс, снимаем lock`)
         cache.delete(`duelOptions:${duelId}`)
         DuelCoordinator.clearActiveDuel(attacker.id, defender.isBot ? null : defender.id, duelId)
+        // Возвращаем билеты — бой не состоялся (reserve/refund паттерн)
+        if (ticketCost && ticketCost > 0) {
+          ticketWalletService.refund(attacker.id, ticketCost).catch((err) => {
+            console.error(`[DuelCoordinator] Ошибка refund при safety-таймере duelId=${duelId}:`, err)
+          })
+        }
       }
     }, SAFETY_TIMER_MS)
 

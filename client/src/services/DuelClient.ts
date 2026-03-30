@@ -221,6 +221,8 @@ async function fetchDuelResultWithRetry(duelId: string, maxRetries = 3): Promise
       const res = await fetch(`${baseUrl}/surprise/duel/result/${duelId}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
+      // Fast-fail при ошибках авторизации — retry бессмысленны
+      if (res.status === 401 || res.status === 403) return null
       if (!res.ok) continue
 
       const data = await res.json()

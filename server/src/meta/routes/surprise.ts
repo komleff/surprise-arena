@@ -22,6 +22,7 @@ import { yandexPaymentVerifier } from '../platform/YandexPaymentVerifier'
 import type { DuelConfig } from '../services/DuelResolver'
 import type { DuelParticipant } from '../services/DuelCoordinator'
 import { runtimeConfig } from '../../config/ConfigLoader'
+import { getPostgresPool } from '../../db/pool'
 import { cache } from '../../db/cache'
 
 const router = Router()
@@ -136,8 +137,15 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Билеты списываются атомарно в DuelSettlementService.settle() (BUG-2)
-    // Pre-check баланса уже выполнен выше
+    // Списываем билеты атомарно (reserve — refund при safety-таймере если WS не создастся)
+    const deducted = await ticketWalletService.deduct(profileId, huntCost)
+    if (!deducted) {
+      huntMatchmaker.unregisterOnline(profileId)
+      return res.status(400).json({
+        error: 'insufficient_tickets',
+        message: 'Недостаточно билетов для охоты',
+      })
+    }
 
     // Формируем участников боя (с comeback-баффами)
     const attackerComebackActive = eggProfileService.isComebackActive(profile)
@@ -199,7 +207,8 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
         huntCost,
       )
     } catch (duelErr) {
-      // Если не удалось создать бой — восстанавливаем в пуле (билеты не списаны)
+      // Если не удалось создать бой — возвращаем билеты и восстанавливаем в пуле
+      await ticketWalletService.refund(profileId, huntCost)
       huntMatchmaker.registerOnline(profile)
       // Не восстанавливаем защитника если он уже в бою (DEFENDER_IN_DUEL)
       const errMsg = duelErr instanceof Error ? duelErr.message : ''
@@ -328,10 +337,9 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Билеты списываются атомарно в DuelSettlementService.settle() (BUG-2)
-    // Pre-check баланса
-    const ticketBalance = await ticketWalletService.getTickets(profileId)
-    if (ticketBalance.count < raidCost) {
+    // Списываем билеты атомарно (reserve — refund при safety-таймере если WS не создастся)
+    const deducted = await ticketWalletService.deduct(profileId, raidCost)
+    if (!deducted) {
       return res.status(400).json({
         error: 'insufficient_tickets',
         message: `Недостаточно билетов для рейда (нужно ${raidCost})`,
@@ -373,7 +381,8 @@ router.post('/raid/start', async (req: Request, res: Response) => {
         raidCost,
       )
     } catch (duelErr) {
-      // Если не удалось создать бой — билеты не списаны (списание в settle)
+      // Если не удалось создать бой — возвращаем билеты
+      await ticketWalletService.refund(profileId, raidCost)
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
       if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
@@ -495,10 +504,9 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
     const targetPosition = await leaderboardService.getPosition(revengeInfo.opponentId)
     const raidCost = raidService.getRaidCost(targetPosition ?? Infinity)
 
-    // Билеты списываются атомарно в DuelSettlementService.settle() (BUG-2)
-    // Pre-check баланса
-    const revengeTicketBalance = await ticketWalletService.getTickets(profileId)
-    if (revengeTicketBalance.count < raidCost) {
+    // Списываем билеты атомарно (reserve — refund при safety-таймере если WS не создастся)
+    const deducted = await ticketWalletService.deduct(profileId, raidCost)
+    if (!deducted) {
       return res.status(400).json({
         error: 'insufficient_tickets',
         message: `Недостаточно билетов для ответного рейда (нужно ${raidCost})`,
@@ -540,7 +548,8 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
         raidCost,
       )
     } catch (duelErr) {
-      // Если не удалось создать бой — билеты не списаны (списание в settle)
+      // Если не удалось создать бой — возвращаем билеты
+      await ticketWalletService.refund(profileId, raidCost)
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
       if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
@@ -601,7 +610,7 @@ router.get('/duel/result/:duelId', async (req: Request, res: Response) => {
 
     // Запрос результата с проверкой участия (замечание A5 архитектора)
     // JOIN с profiles для displayName (необходим для DuelSnapshot)
-    const pool = (await import('../../db/pool')).getPostgresPool()
+    const pool = getPostgresPool()
     const { rows } = await pool.query(
       `SELECT d.id, d.attacker_id, d.defender_id, d.mode,
               d.attacker_snapshot_weight, d.defender_snapshot_weight,

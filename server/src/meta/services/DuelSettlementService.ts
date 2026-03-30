@@ -10,7 +10,6 @@ import { getPostgresPool } from '../../db/pool'
 import { League, BattleOutcome, JournalEntryType, Rarity, tryUpgradeRarity } from '@surprise-arena/shared'
 import type { DuelInput, DuelOutcome } from './DuelResolver'
 import { comebackBuffService } from './ComebackBuffService'
-import { ticketWalletService } from './TicketWalletService'
 import { runtimeConfig } from '../../config/ConfigLoader'
 
 // ---------------------------------------------------------------------------
@@ -68,19 +67,8 @@ export class DuelSettlementService {
 
       const { input, outcome, config } = settlement
 
-      // Шаг 0: списание билетов внутри транзакции (BUG-2)
-      // Если ticketCost > 0, списываем атомарно. При нехватке — ROLLBACK.
-      if (settlement.ticketCost && settlement.ticketCost > 0) {
-        const deducted = await ticketWalletService.deductTx(
-          client,
-          input.attackerId,
-          settlement.ticketCost,
-        )
-        if (!deducted) {
-          await client.query('ROLLBACK')
-          throw new Error('INSUFFICIENT_TICKETS')
-        }
-      }
+      // Билеты списываются в REST-endpoint при создании боя (reserve/refund паттерн).
+      // Safety-таймер в DuelCoordinator возвращает билеты если комната не создана.
 
       // Шаг 0+1: атомарный INSERT сессии с захватом (settled=FALSE).
       // ON CONFLICT → проверяем settled. Если TRUE — дубликат, пропускаем.

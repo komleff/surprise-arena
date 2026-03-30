@@ -563,20 +563,6 @@ export class DuelRoom extends Room {
       this.broadcast(DUEL_MSG.RESULT, result)
       this.setPhase(DuelPhase.Resolved)
     } catch (err: any) {
-      // Нехватка билетов при settle — не фатальная ошибка, бой аннулируется (BUG-2)
-      if (err?.message === 'INSUFFICIENT_TICKETS') {
-        console.warn(`[DuelRoom] Недостаточно билетов при settle: duelId=${this.opts.duelId}`)
-        DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
-        const errorMsg: DuelMsg_Error = {
-          code: 'INSUFFICIENT_TICKETS',
-          message: 'Недостаточно билетов — бой аннулирован',
-        }
-        this.broadcast(DUEL_MSG.ERROR, errorMsg)
-        this.duelState.phase = DuelPhase.Closing
-        this.clearActiveTimer()
-        setTimeout(() => this.disconnect(), 500)
-        return
-      }
       console.error('[DuelRoom] Ошибка resolving/settlement:', err?.message, err?.code, err?.detail)
       console.error('[DuelRoom] Stack:', err?.stack?.split('\n').slice(0,5).join('\n'))
       this.handleResolveFatalError()
