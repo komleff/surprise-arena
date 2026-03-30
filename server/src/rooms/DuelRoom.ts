@@ -532,7 +532,7 @@ export class DuelRoom extends Room {
       try {
         DuelCoordinator.clearActiveDuel(this.opts.attackerId, this.opts.defenderId, this.opts.duelId)
       } catch {
-        // Не критично — TTL 120s сработает как fallback
+        // Не критично — TTL 60s сработает как fallback
       }
 
       // Формируем снимок результата для клиентов

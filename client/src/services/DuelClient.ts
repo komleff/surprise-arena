@@ -173,6 +173,8 @@ export function sendSkip(): void {
 
 /** Отключиться от боевой комнаты */
 export function disconnect(): void {
+  // Обнуляем duelId ДО room.leave() — иначе onLeave запустит бесполезный REST fallback
+  currentDuelId = null
   if (room) {
     room.leave()
     room = null
@@ -224,13 +226,15 @@ async function fetchDuelResultWithRetry(duelId: string, maxRetries = 3): Promise
       const data = await res.json()
       if (!data.settled) continue // Бой ещё не завершён
 
-      // Формируем DuelSnapshot из REST-ответа
+      // REST-ответ содержит все поля DuelSnapshot
       return {
         duelId: data.duelId,
+        mode: data.mode,
         outcomeType: data.outcomeType,
         attacker: data.attacker,
         defender: data.defender,
         isBreak: data.isBreak,
+        figurine: data.figurine ?? null,
         createdAt: data.createdAt,
       } as DuelSnapshot
     } catch {

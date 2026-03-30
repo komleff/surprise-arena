@@ -600,14 +600,20 @@ router.get('/duel/result/:duelId', async (req: Request, res: Response) => {
     }
 
     // Запрос результата с проверкой участия (замечание A5 архитектора)
-    const { rows } = await (await import('../../db/pool')).getPostgresPool().query(
-      `SELECT id, attacker_id, defender_id, mode,
-              attacker_snapshot_weight, defender_snapshot_weight,
-              attacker_action, defender_action,
-              outcome_type, weight_delta_attacker, weight_delta_defender,
-              is_break, is_bot_defender, settled, created_at
-       FROM surprise_duel_sessions
-       WHERE id = $1 AND (attacker_id = $2 OR defender_id = $2)`,
+    // JOIN с profiles для displayName (необходим для DuelSnapshot)
+    const pool = (await import('../../db/pool')).getPostgresPool()
+    const { rows } = await pool.query(
+      `SELECT d.id, d.attacker_id, d.defender_id, d.mode,
+              d.attacker_snapshot_weight, d.defender_snapshot_weight,
+              d.attacker_action, d.defender_action,
+              d.outcome_type, d.weight_delta_attacker, d.weight_delta_defender,
+              d.is_break, d.is_bot_defender, d.settled, d.created_at,
+              a.display_name AS attacker_name,
+              def.display_name AS defender_name
+       FROM surprise_duel_sessions d
+       LEFT JOIN surprise_egg_profiles a ON a.id = d.attacker_id
+       LEFT JOIN surprise_egg_profiles def ON def.id = d.defender_id
+       WHERE d.id = $1 AND (d.attacker_id = $2 OR d.defender_id = $2)`,
       [duelId, profileId],
     )
 
@@ -622,20 +628,24 @@ router.get('/duel/result/:duelId', async (req: Request, res: Response) => {
     return res.json({
       duelId: session.id,
       settled: session.settled,
+      mode: session.mode,
       outcomeType: session.outcome_type,
       attacker: {
         id: session.attacker_id,
+        displayName: session.attacker_name ?? 'Нападающий',
         weight: session.attacker_snapshot_weight,
         weightDelta: session.weight_delta_attacker,
         action: session.attacker_action,
       },
       defender: {
         id: session.defender_id,
+        displayName: session.is_bot_defender ? 'Бот' : (session.defender_name ?? 'Защитник'),
         weight: session.defender_snapshot_weight,
         weightDelta: session.weight_delta_defender,
         action: session.defender_action,
       },
       isBreak: session.is_break,
+      figurine: null,
       isBotDefender: session.is_bot_defender,
       createdAt: session.created_at,
     })
