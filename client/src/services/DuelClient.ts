@@ -209,8 +209,8 @@ function resetSignals(): void {
  * Retry с backoff: 2с, 4с, 8с — бой может ещё не завершиться к моменту запроса.
  */
 async function fetchDuelResultWithRetry(duelId: string, maxRetries = 3): Promise<DuelSnapshot | null> {
-  const baseUrl = import.meta.env.VITE_API_URL || ''
-  const token = localStorage.getItem('jwt')
+  const baseUrl = '/api/v1'
+  const token = localStorage.getItem('sa_token')
   if (!token) return null
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {

@@ -647,7 +647,7 @@ router.get('/duel/result/:duelId', async (req: Request, res: Response) => {
         action: session.attacker_action,
       },
       defender: {
-        id: session.defender_id,
+        id: session.defender_id ?? 'bot',
         displayName: session.is_bot_defender ? 'Бот' : (session.defender_name ?? 'Защитник'),
         weight: session.defender_snapshot_weight,
         weightDelta: session.weight_delta_defender,
