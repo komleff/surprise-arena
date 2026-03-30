@@ -341,7 +341,7 @@ export function BattleAttackerScreen() {
           ⚔ АТАКОВАТЬ
           <span class="battle-btn-hint">
             Награда за победу: +{formatWeight(estimatedGain)}
-            {totalMultiplier > 1 && ` (×${totalMultiplier})`}
+            {totalMultiplier > 1 && ` (${formatWeight(baseGain)} ×${totalMultiplier})`}
             {gainIsZero && ' (Цель на пороге лиги)'}
           </span>
         </button>
