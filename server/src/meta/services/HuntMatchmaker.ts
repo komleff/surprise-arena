@@ -83,7 +83,7 @@ export class HuntMatchmaker {
    */
   async findTarget(
     attackerProfile: { id: string; weight: number; league: League },
-  ): Promise<{ target: MatchTarget | null; isBot: boolean }> {
+  ): Promise<{ target: MatchTarget | null; isBot: boolean; fromOnlinePool: boolean }> {
     const { id, weight, league } = attackerProfile
 
     // Собираем кандидатов (исключаем самого нападающего)
@@ -129,6 +129,7 @@ export class HuntMatchmaker {
           isBot: false,
         },
         isBot: false,
+        fromOnlinePool: true,
       }
     }
 
@@ -150,6 +151,7 @@ export class HuntMatchmaker {
           isBot: false,
         },
         isBot: false,
+        fromOnlinePool: true,
       }
     }
 
@@ -157,7 +159,7 @@ export class HuntMatchmaker {
     try {
       const dbTarget = await this.findTargetFromDb(id, weight, league)
       if (dbTarget && dbTarget.id && !DuelCoordinator.isInDuel(dbTarget.id)) {
-        return { target: dbTarget, isBot: false }
+        return { target: dbTarget, isBot: false, fromOnlinePool: false }
       }
     } catch (err) {
       console.error('[HuntMatchmaker] Ошибка поиска в БД:', err)
@@ -166,11 +168,11 @@ export class HuntMatchmaker {
     // Фолбек: генерация бота (только в Лиге роста)
     if (league === League.Growth) {
       const bot = this.generateBot(weight)
-      return { target: bot, isBot: true }
+      return { target: bot, isBot: true, fromOnlinePool: false }
     }
 
     // В Лиге сюрпризов без соперника — возвращаем null
-    return { target: null, isBot: false }
+    return { target: null, isBot: false, fromOnlinePool: false }
   }
 
   // ---------------------------------------------------------------------------

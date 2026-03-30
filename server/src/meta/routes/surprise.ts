@@ -22,6 +22,7 @@ import { yandexPaymentVerifier } from '../platform/YandexPaymentVerifier'
 import type { DuelConfig } from '../services/DuelResolver'
 import type { DuelParticipant } from '../services/DuelCoordinator'
 import { runtimeConfig } from '../../config/ConfigLoader'
+import { getPostgresPool } from '../../db/pool'
 import { cache } from '../../db/cache'
 
 const router = Router()
@@ -48,6 +49,7 @@ function getDuelConfig(): DuelConfig {
     responseTimeout: runtimeConfig.battle.responseTimeout,
     premiumGainBonus: runtimeConfig.premium.premiumGainBonus,
     vipGainBonus: runtimeConfig.premium.vipGainBonus,
+    comebackInSurpriseLeague: runtimeConfig.comeback.comebackInSurpriseLeague ?? true,
   }
 }
 
@@ -135,10 +137,9 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Списываем билеты (атомарно)
+    // Списываем билеты атомарно (reserve — refund при safety-таймере если WS не создастся)
     const deducted = await ticketWalletService.deduct(profileId, huntCost)
     if (!deducted) {
-      // Не удалось списать билеты — убираем игрока из пула
       huntMatchmaker.unregisterOnline(profileId)
       return res.status(400).json({
         error: 'insufficient_tickets',
@@ -190,27 +191,29 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       vipActive: defenderVip,
     }
 
-    // Убираем обоих игроков из пула (они в бою)
+    // Убираем игроков из пула только если они там были (online pool, не DB fallback)
     huntMatchmaker.unregisterOnline(profile.id)
-    if (!matchResult.isBot && matchResult.target.id) {
+    if (matchResult.fromOnlinePool && !matchResult.isBot && matchResult.target.id) {
       huntMatchmaker.unregisterOnline(matchResult.target.id)
     }
 
-    // Создаём комнату через DuelCoordinator
+    // Создаём комнату через DuelCoordinator (передаём fromOnlinePool для safety-компенсации)
     let duelResult
     try {
       duelResult = await duelCoordinator.startHunt(
         attacker,
         defender,
         getDuelConfig(),
+        huntCost,
+        matchResult.fromOnlinePool,
       )
     } catch (duelErr) {
       // Если не удалось создать бой — возвращаем билеты и восстанавливаем в пуле
       await ticketWalletService.refund(profileId, huntCost)
       huntMatchmaker.registerOnline(profile)
-      // Не восстанавливаем защитника если он уже в бою (DEFENDER_IN_DUEL)
+      // Восстанавливаем защитника только если он был из online pool
       const errMsg = duelErr instanceof Error ? duelErr.message : ''
-      if (errMsg !== 'DEFENDER_IN_DUEL' && !matchResult.isBot && matchResult.target.id) {
+      if (matchResult.fromOnlinePool && errMsg !== 'DEFENDER_IN_DUEL' && !matchResult.isBot && matchResult.target.id) {
         huntMatchmaker.registerOnline(matchResult.target as Parameters<typeof huntMatchmaker.registerOnline>[0])
       }
 
@@ -335,7 +338,7 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       })
     }
 
-    // Списываем билеты (атомарно)
+    // Списываем билеты атомарно (reserve — refund при safety-таймере если WS не создастся)
     const deducted = await ticketWalletService.deduct(profileId, raidCost)
     if (!deducted) {
       return res.status(400).json({
@@ -376,11 +379,11 @@ router.post('/raid/start', async (req: Request, res: Response) => {
         attacker,
         defender,
         getDuelConfig(),
+        raidCost,
       )
     } catch (duelErr) {
       // Если не удалось создать бой — возвращаем билеты
       await ticketWalletService.refund(profileId, raidCost)
-
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
       if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
@@ -502,7 +505,7 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
     const targetPosition = await leaderboardService.getPosition(revengeInfo.opponentId)
     const raidCost = raidService.getRaidCost(targetPosition ?? Infinity)
 
-    // Списываем билеты (атомарно)
+    // Списываем билеты атомарно (reserve — refund при safety-таймере если WS не создастся)
     const deducted = await ticketWalletService.deduct(profileId, raidCost)
     if (!deducted) {
       return res.status(400).json({
@@ -543,11 +546,11 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
         attacker,
         defender,
         getDuelConfig(),
+        raidCost,
       )
     } catch (duelErr) {
       // Если не удалось создать бой — возвращаем билеты
       await ticketWalletService.refund(profileId, raidCost)
-
       const message = duelErr instanceof Error ? duelErr.message : 'Ошибка создания боя'
       if (message === 'ALREADY_IN_DUEL' || message === 'DEFENDER_IN_DUEL') {
         return res.status(409).json({
@@ -586,6 +589,81 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
     return res.status(500).json({
       error: 'internal_error',
       message: 'Ошибка начала ответного рейда',
+    })
+  }
+})
+
+// ---------------------------------------------------------------------------
+// GET /duel/result/:duelId — результат завершённого боя (BUG-4, Reconnect-Safety)
+// ---------------------------------------------------------------------------
+
+router.get('/duel/result/:duelId', async (req: Request, res: Response) => {
+  try {
+    const profileId = (req as AuthRequest).profileId
+    const { duelId } = req.params
+
+    if (!duelId) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: 'Параметр duelId обязателен',
+      })
+    }
+
+    // Запрос результата с проверкой участия (замечание A5 архитектора)
+    // JOIN с profiles для displayName (необходим для DuelSnapshot)
+    const pool = getPostgresPool()
+    const { rows } = await pool.query(
+      `SELECT d.id, d.attacker_id, d.defender_id, d.mode,
+              d.attacker_snapshot_weight, d.defender_snapshot_weight,
+              d.attacker_action, d.defender_action,
+              d.outcome_type, d.weight_delta_attacker, d.weight_delta_defender,
+              d.is_break, d.is_bot_defender, d.settled, d.created_at,
+              a.display_name AS attacker_name,
+              def.display_name AS defender_name
+       FROM surprise_duel_sessions d
+       LEFT JOIN surprise_egg_profiles a ON a.id = d.attacker_id
+       LEFT JOIN surprise_egg_profiles def ON def.id = d.defender_id
+       WHERE d.id = $1 AND (d.attacker_id = $2 OR d.defender_id = $2)`,
+      [duelId, profileId],
+    )
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Результат боя не найден или вы не участник',
+      })
+    }
+
+    const session = rows[0]
+    return res.json({
+      duelId: session.id,
+      settled: session.settled,
+      mode: session.mode,
+      outcomeType: session.outcome_type,
+      attacker: {
+        id: session.attacker_id,
+        displayName: session.attacker_name ?? 'Нападающий',
+        weight: session.attacker_snapshot_weight,
+        weightDelta: session.weight_delta_attacker,
+        action: session.attacker_action,
+      },
+      defender: {
+        id: session.defender_id ?? 'bot',
+        displayName: session.is_bot_defender ? 'Бот' : (session.defender_name ?? 'Защитник'),
+        weight: session.defender_snapshot_weight,
+        weightDelta: session.weight_delta_defender,
+        action: session.defender_action,
+      },
+      isBreak: session.is_break,
+      figurine: null,
+      isBotDefender: session.is_bot_defender,
+      createdAt: session.created_at,
+    })
+  } catch (err) {
+    console.error('[surprise/duel/result] Ошибка:', err)
+    return res.status(500).json({
+      error: 'internal_error',
+      message: 'Ошибка получения результата боя',
     })
   }
 })

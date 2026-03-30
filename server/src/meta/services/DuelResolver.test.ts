@@ -24,7 +24,7 @@ const DEFAULT_CONFIG: DuelConfig = {
   surpriseExitThreshold: 300,
   attackerChoiceTimeout: 15,
   premiumGainBonus: 0.5,
-  vipGainBonus: 0.5,
+  vipGainBonus: 1.0,
   responseTimeout: 20,
 }
 
@@ -54,7 +54,7 @@ function baseInput(overrides: Partial<DuelInput> = {}): DuelInput {
     defenderPremiumActive: false,
     defenderVipActive: false,
     premiumGainBonus: 0.5,
-    vipGainBonus: 0.5,
+    vipGainBonus: 1.0,
     ...overrides,
   }
 }
@@ -518,7 +518,7 @@ describe('premium/VIP gain bonus', () => {
     expect(result.attackerWeightDelta).toBe(158)
   })
 
-  it('VIP ×1.5 во всех лигах (Surprise)', () => {
+  it('VIP ×2 во всех лигах (Surprise)', () => {
     const input = baseInput({
       attackerAction: Action.Attack,
       defenderAction: Action.Defend,
@@ -532,11 +532,11 @@ describe('premium/VIP gain bonus', () => {
     const result = resolve(input, DEFAULT_CONFIG, 0.0)
 
     // loss = 175, baseGain = round(175 * 0.90) = 158
-    // С VIP: round(158 * 1.5) = round(237) = 237
-    expect(result.attackerWeightDelta).toBe(237)
+    // С VIP (vipGainBonus=1.0): round(158 * 2.0) = 316
+    expect(result.attackerWeightDelta).toBe(316)
   })
 
-  it('VIP + Comeback = ×2.5 (аддитивный стак)', () => {
+  it('VIP + Comeback = ×3.0 (аддитивный стак)', () => {
     const input = baseInput({
       attackerAction: Action.Attack,
       defenderAction: Action.Attack,
@@ -552,9 +552,9 @@ describe('premium/VIP gain bonus', () => {
     const result = resolve(input, DEFAULT_CONFIG, 0.0)
 
     // loss = 175, baseGain = round(175 * 0.90) = 158
-    // bonusSum = (2.0 - 1) + 0.5 = 1.5 → multiplier = 2.5
-    // gain = round(158 * 2.5) = round(395) = 395
-    expect(result.attackerWeightDelta).toBe(395)
+    // bonusSum = (2.0 - 1) + 1.0 = 2.0 → multiplier = 3.0
+    // gain = round(158 * 3.0) = 474
+    expect(result.attackerWeightDelta).toBe(474)
   })
 
   it('Premium + Comeback = ×2.5 в Growth', () => {
@@ -599,7 +599,84 @@ describe('premium/VIP gain bonus', () => {
 })
 
 // ---------------------------------------------------------------------------
-// 12. Минимальная масса: не ниже 100 г (balance.json)
+// 12b. comebackInSurpriseLeague — конфиг-флаг (BUG-7)
+// ---------------------------------------------------------------------------
+describe('comebackInSurpriseLeague конфиг-флаг', () => {
+  it('comeback работает в Surprise при comebackInSurpriseLeague=true', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 500,
+      defenderWeight: 500,
+      attackerLeague: League.Surprise,
+      defenderLeague: League.Surprise,
+      attackerComebackActive: true,
+      attackerComebackMultiplier: 2.0,
+    })
+    const config = { ...DEFAULT_CONFIG, comebackInSurpriseLeague: true }
+    const result = resolve(input, config, 0.0)
+
+    // baseGain = 158, comeback ×2: round(158 * 2.0) = 316
+    expect(result.attackerWeightDelta).toBe(316)
+  })
+
+  it('comeback НЕ работает в Surprise при comebackInSurpriseLeague=false', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 500,
+      defenderWeight: 500,
+      attackerLeague: League.Surprise,
+      defenderLeague: League.Surprise,
+      attackerComebackActive: true,
+      attackerComebackMultiplier: 2.0,
+    })
+    const config = { ...DEFAULT_CONFIG, comebackInSurpriseLeague: false }
+    const result = resolve(input, config, 0.0)
+
+    // baseGain = 158, comeback отключён в Surprise → без бонуса
+    expect(result.attackerWeightDelta).toBe(158)
+  })
+
+  it('comeback работает в Growth даже при comebackInSurpriseLeague=false', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 300,
+      defenderWeight: 300,
+      attackerLeague: League.Growth,
+      defenderLeague: League.Growth,
+      attackerComebackActive: true,
+      attackerComebackMultiplier: 2.0,
+    })
+    const config = { ...DEFAULT_CONFIG, comebackInSurpriseLeague: false }
+    const result = resolve(input, config, 0.0)
+
+    // loss = 105, baseGain = 95, comeback ×2: round(95 * 2.0) = 190
+    expect(result.attackerWeightDelta).toBe(190)
+  })
+
+  it('VIP приоритет над Premium при одновременной активности (BUG-8)', () => {
+    const input = baseInput({
+      attackerAction: Action.Attack,
+      defenderAction: Action.Defend,
+      attackerWeight: 500,
+      defenderWeight: 500,
+      attackerLeague: League.Surprise,
+      defenderLeague: League.Surprise,
+      attackerVipActive: true,
+      attackerPremiumActive: true,
+    })
+    const result = resolve(input, DEFAULT_CONFIG, 0.0)
+
+    // VIP (×2) должен применяться, а не Premium (×1.5)
+    // baseGain = 158, VIP: round(158 * 2.0) = 316
+    expect(result.attackerWeightDelta).toBe(316)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 13. Минимальная масса: не ниже 100 г (balance.json)
 // ---------------------------------------------------------------------------
 describe('минимальная масса — не ниже minWeight', () => {
   it('при массе на минимуме потеря = 0', () => {

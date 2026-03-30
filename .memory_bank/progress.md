@@ -21,14 +21,15 @@
 | 2026-03-29 | Sprint 4: P0 payment verification + 5 P1 bugfixes | PR #19 |
 | 2026-03-30 | Sprint 5: VIP/Premium multiplier + rewarded video + manual testing | PR #20 |
 | 2026-03-30 | Sprint 5.1: shelter exploit, ads limit, matchmaker, VIP 20% | PR #21 |
+| 2026-03-31 | Sprint 6: sync bugs + bonus system (8 bugs, 3 rounds review) | PR #22 |
 
 ## Метрики
 
 | Метрика | Значение |
 |---------|----------|
-| Тесты | 91 (54 server + 37 shared) |
-| PRs | 21 (19 merged, 2 pending) |
-| Beads closed | 92 |
+| Тесты | 95 (58 server + 37 shared) |
+| PRs | 22 (19 merged, 3 pending) |
+| Beads closed | 102 |
 | Beads open | 17 |
 
 ## Ключевые даты
