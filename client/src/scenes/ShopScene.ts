@@ -322,7 +322,8 @@ export class ShopScene extends BaseScene {
       if (!adsProvider) throw new Error('Рекламный провайдер недоступен')
       const adResult = await adsProvider.showRewardedAd('daily_bonus')
       if (adResult.status !== 'completed') return
-      const idempotencyKey = crypto.randomUUID()
+      const { generateUUID } = await import('../utils/uuid')
+      const idempotencyKey = generateUUID()
       const signature = adResult.providerPayload ? JSON.stringify(adResult.providerPayload) : undefined
       await metaClient.claimReward('ticket', idempotencyKey, signature)
       // Обновляем профиль и каталог

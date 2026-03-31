@@ -64,7 +64,7 @@ export const metaClient = {
   buyHide: (hours: number) => request<void>('POST', '/surprise/hide/buy', { hours }),
   stopHide: () => request<void>('POST', '/surprise/hide/stop'),
   getCollection: () => request<{ items: CollectionItem[]; stats: { total: number; unique: number } }>('GET', '/surprise/collection'),
-  guestLogin: () => request<{ token: string; profile: BootstrapResponse }>('POST', '/auth/guest'),
-  platformLogin: (platformType: string, platformToken: string, displayName?: string) => request<{ token: string; profile: BootstrapResponse }>('POST', '/auth/platform', { platformType, platformToken, displayName }),
+  guestLogin: () => request<{ token: string; profile: { id: string; displayName: string } }>('POST', '/auth/guest'),
+  platformLogin: (platformType: string, platformToken: string, displayName?: string) => request<{ token: string; profile: { id: string; displayName: string } }>('POST', '/auth/platform', { platformType, platformToken, displayName }),
   getMe: () => request<{ profile: { id: string; displayName: string } }>('GET', '/auth/me'),
 }

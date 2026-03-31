@@ -211,10 +211,10 @@ export class AuthScene extends BaseScene {
     }
   }
 
-  /** Завершить процесс входа — сохранить токен и перейти на главный экран */
+  /** Завершить процесс входа — сохранить токен, загрузить bootstrap, перейти на главный экран */
   private async completeLogin(
     token: string,
-    bootstrapData: import('@surprise-arena/shared').BootstrapResponse,
+    _shortProfile: { id: string; displayName: string },
   ): Promise<void> {
     // Сохраняем токен
     localStorage.setItem('sa_token', token)
@@ -222,8 +222,9 @@ export class AuthScene extends BaseScene {
     metaAuthToken.value = token
     isAuthenticated.value = true
 
-    // Сохраняем данные профиля
-    profileData.value = bootstrapData
+    // Загружаем полный bootstrap (auth-ответ содержит только короткий профиль)
+    const data = await metaClient.bootstrap()
+    profileData.value = data
 
     this.setLoading(false)
 

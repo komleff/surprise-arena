@@ -58,7 +58,7 @@ export class Button extends Container {
 
     this.on('pointerdown', this._onPointerDown, this)
     this.on('pointerup', this._onPointerUp, this)
-    this.on('pointerupoutside', this._onPointerUp, this)
+    this.on('pointerupoutside', this._onPointerCancel, this)
   }
 
   /** Перерисовка фона кнопки */
@@ -75,13 +75,18 @@ export class Button extends Container {
     this.scale.set(0.95)
   }
 
-  /** Отпускание — возвращаем масштаб, вызываем коллбэк */
+  /** Отпускание внутри кнопки — возвращаем масштаб, вызываем коллбэк */
   private _onPointerUp(e: FederatedPointerEvent): void {
     if (this._disabled) return
     this.scale.set(1)
     if (this._pressCallback) {
       this._pressCallback(e)
     }
+  }
+
+  /** Отпускание вне кнопки — только возвращаем масштаб, без коллбэка */
+  private _onPointerCancel(_e: FederatedPointerEvent): void {
+    this.scale.set(1)
   }
 
   /** Установить текст кнопки */
