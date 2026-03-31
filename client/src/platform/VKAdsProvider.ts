@@ -73,7 +73,7 @@ export class VKAdsProvider implements IAdsProvider {
 
       if (success) {
         console.log('[VKAdsProvider] Реклама успешно просмотрена');
-        return { status: 'completed' };
+        return { status: 'completed', providerPayload: { platform: 'vk', placement, timestamp: Date.now() } };
       }
 
       console.log('[VKAdsProvider] Реклама пропущена');

@@ -145,7 +145,7 @@ export class App {
 
     // Игровой цикл
     this.pixiApp.ticker.add((ticker) => {
-      this.sceneManager.update(ticker.deltaMS)
+      this.sceneManager.update(ticker.deltaMS / 1000)
     })
   }
 

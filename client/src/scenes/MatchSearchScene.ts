@@ -57,12 +57,8 @@ export class MatchSearchScene extends BaseScene {
   }
 
   override update(dt: number): void {
-    // dt от PixiJS Ticker — в секундах (или долях секунды в зависимости от настройки)
-    // Нормализуем: если dt > 1, считаем что это миллисекунды-фреймы
-    const deltaSec = dt > 5 ? dt / 60 : dt
-
-    // Обновляем таймер поиска
-    this.searchTime += deltaSec
+    // Обновляем таймер поиска (dt в секундах, конвертируется в App.ts)
+    this.searchTime += dt
     const totalSec = Math.floor(this.searchTime)
     const minutes = Math.floor(totalSec / 60)
     const seconds = totalSec % 60
@@ -71,7 +67,7 @@ export class MatchSearchScene extends BaseScene {
     )
 
     // Пульсация яйца
-    this.pulseTime += deltaSec * 3
+    this.pulseTime += dt * 3
     const scale = 1 + Math.sin(this.pulseTime) * 0.15
     this.eggContainer.scale.set(scale)
 

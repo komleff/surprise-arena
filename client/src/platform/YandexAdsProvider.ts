@@ -81,7 +81,7 @@ export class YandexAdsProvider implements IAdsProvider {
             resolved = true;
             clearTimeout(timeout);
             if (rewarded) {
-              resolve({ status: 'completed' });
+              resolve({ status: 'completed', providerPayload: { platform: 'yandex', placement, timestamp: Date.now() } });
             } else if (wasShown) {
               resolve({ status: 'skipped' });
             } else {
