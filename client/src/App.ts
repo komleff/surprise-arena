@@ -8,9 +8,11 @@ import { Spacing, Colors, DESIGN_WIDTH, DESIGN_HEIGHT, ASPECT_RATIO } from './ui
 import {
   currentScreen,
   activeOverlay,
+  activeModal,
   navigateTo,
   type ScreenType,
 } from './state/GameState'
+import { ConfirmDialog } from './ui/ConfirmDialog'
 
 // Импорт фабрик сцен
 import { AuthScene } from './scenes/AuthScene'
@@ -40,6 +42,7 @@ export class App {
   private gameContainer!: Container
   private htmlContainer!: HTMLElement
   private leaderboardOverlay!: LeaderboardOverlay
+  private confirmDialog!: ConfirmDialog
   private blurFilter!: BlurFilter
 
   async init(container: HTMLElement): Promise<void> {
@@ -87,6 +90,20 @@ export class App {
     this.blurFilter = new BlurFilter({ strength: 8, quality: 4 })
     this.leaderboardOverlay = new LeaderboardOverlay()
     this.gameContainer.addChild(this.leaderboardOverlay)
+
+    // Модальный слой (поверх всего)
+    this.confirmDialog = new ConfirmDialog()
+    this.gameContainer.addChild(this.confirmDialog)
+
+    // Подписка на модалки
+    activeModal.subscribe(() => {
+      const modal = activeModal.value
+      if (!modal) {
+        this.confirmDialog.hide()
+        return
+      }
+      // Конкретные модалки обрабатываются через confirmDialog.open() из вызывающего кода
+    })
 
     // Подписка на оверлей — размытие фона
     activeOverlay.subscribe(() => {

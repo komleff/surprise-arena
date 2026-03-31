@@ -6,6 +6,7 @@ import { Label } from '../ui/Label'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
 import { popScreen, pushScreen, profileData, selectedProfileId, isLoading } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
+import * as DuelClient from '../services/DuelClient'
 import { League } from '@surprise-arena/shared'
 import type { ProfilePublic } from '@surprise-arena/shared'
 
@@ -206,8 +207,9 @@ export class ProfileScene extends BaseScene {
   private async _startRaid(targetId: string): Promise<void> {
     isLoading.value = true
     try {
-      await metaClient.startRaid(targetId)
-      pushScreen('battle-attacker')
+      const result = await metaClient.startRaid(targetId)
+      await DuelClient.connect(result.duelId, result.joinToken)
+      pushScreen('hunt-search')
     } catch (err) {
       console.error('[ProfileScene] Ошибка запуска рейда:', err)
     } finally {

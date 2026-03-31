@@ -5,9 +5,9 @@ import { Panel } from '../ui/Panel'
 import { Label } from '../ui/Label'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
-import { navigateTo, pushScreen } from '../state/GameState'
+import { navigateTo, pushScreen, profileData } from '../state/GameState'
 import * as DuelClient from '../services/DuelClient'
-import { Action, DuelPhase } from '@surprise-arena/shared'
+import { Action, DuelPhase, calcWinChance } from '@surprise-arena/shared'
 
 /** Ширина контента (с отступами от краёв) */
 const CONTENT_WIDTH = 872
@@ -23,6 +23,7 @@ export class BattleDefenderScene extends BaseScene {
   private opponentWeightLabel!: Label
   private opponentLeagueLabel!: Label
   private attackerActionLabel!: Label
+  private winChanceLabel!: Label
 
   /** Состояние таймера */
   private elapsed = 0
@@ -93,6 +94,17 @@ export class BattleDefenderScene extends BaseScene {
     // Заполняем данные из сигнала
     this.updateOpponentInfo()
 
+    // Шансы на победу (подсказка)
+    this.winChanceLabel = new Label('', {
+      fontSize: Fonts.size.md,
+      color: Colors.yellow,
+      align: 'center',
+    })
+    this.winChanceLabel.x = cx - CONTENT_WIDTH / 2
+    this.winChanceLabel.y = panel.y + panelHeight + Spacing.md
+    this.addChild(this.winChanceLabel)
+    this.updateWinChance()
+
     // --- Действие нападающего (если известно) ---
     this.attackerActionLabel = new Label('', {
       fontSize: Fonts.size.md,
@@ -161,9 +173,12 @@ export class BattleDefenderScene extends BaseScene {
       DuelClient.targetInfo.subscribe(() => this.updateOpponentInfo()),
     )
 
-    // Обновление действия нападающего
+    // Обновление действия нападающего и пересчёт шансов
     this.unsubs.push(
-      DuelClient.attackerAction.subscribe(() => this.updateAttackerAction()),
+      DuelClient.attackerAction.subscribe(() => {
+        this.updateAttackerAction()
+        this.updateWinChance()
+      }),
     )
 
     // Переход при смене фазы (Resolving / Resolved)
@@ -222,6 +237,20 @@ export class BattleDefenderScene extends BaseScene {
 
     const leagueText = info.league === 'growth' ? 'Лига роста' : 'Лига сюрпризов'
     this.opponentLeagueLabel.setText(leagueText + (info.isBot ? ' • Бот' : ''))
+  }
+
+  /** Пересчитать подсказку шансов на победу (defend vs attack) */
+  private updateWinChance(): void {
+    const info = DuelClient.targetInfo.value
+    const myWeight = profileData.value?.profile?.weight ?? 0
+    if (!info || myWeight <= 0 || info.weight <= 0) return
+
+    // Защитник: шанс зависит от выбора действия, показываем для defend (actionShiftAD = -0.30)
+    // Считаем шанс нападающего и инвертируем
+    const attackerChance = calcWinChance(info.weight, myWeight, -0.30, 0.025, 1.0)
+    const defenderChance = 1 - attackerChance
+    const pct = Math.round(defenderChance * 100)
+    this.winChanceLabel.setText(`Шанс при защите: ${pct}%`)
   }
 
   /** Обновить отображение действия нападающего */

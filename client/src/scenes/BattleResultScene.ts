@@ -15,13 +15,20 @@ import { metaClient } from '../api/metaClient'
 /** Ширина контента (с отступами от краёв) */
 const CONTENT_WIDTH = 872
 
-/** Исходы, считающиеся победой для текущего игрока */
+/** Исходы, считающиеся победой для нападающего */
 const ATTACKER_WIN_OUTCOMES = new Set([
   BattleOutcome.AttackerWin,
+  BattleOutcome.DefenderLose,
+  BattleOutcome.DefenderBreak,
+  BattleOutcome.DefendLose,
 ])
+/** Исходы, считающиеся победой для защитника */
 const DEFENDER_WIN_OUTCOMES = new Set([
   BattleOutcome.DefenderWin,
+  BattleOutcome.AttackerLose,
+  BattleOutcome.AttackerBreak,
   BattleOutcome.DefendHold,
+  BattleOutcome.FleeIntercept,
 ])
 const BREAK_OUTCOMES = new Set([
   BattleOutcome.AttackerBreak,

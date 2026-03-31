@@ -8,6 +8,7 @@ import { ScrollableList } from '../ui/ScrollableList'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
 import { popScreen, pushScreen, isLoading } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
+import * as DuelClient from '../services/DuelClient'
 import type { JournalEntry } from '@surprise-arena/shared'
 import { JournalEntryType } from '@surprise-arena/shared'
 
@@ -170,8 +171,9 @@ export class JournalScene extends BaseScene {
   private async _startRevenge(logEntryId: string): Promise<void> {
     isLoading.value = true
     try {
-      await metaClient.startRevenge(logEntryId)
-      pushScreen('battle-attacker')
+      const result = await metaClient.startRevenge(logEntryId)
+      await DuelClient.connect(result.duelId, result.joinToken)
+      pushScreen('hunt-search')
     } catch (err) {
       console.error('[JournalScene] Ошибка запуска реванша:', err)
     } finally {

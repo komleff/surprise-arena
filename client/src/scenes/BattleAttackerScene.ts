@@ -5,9 +5,9 @@ import { Panel } from '../ui/Panel'
 import { Label } from '../ui/Label'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
-import { navigateTo, pushScreen } from '../state/GameState'
+import { navigateTo, pushScreen, profileData } from '../state/GameState'
 import * as DuelClient from '../services/DuelClient'
-import { Action, DuelPhase } from '@surprise-arena/shared'
+import { Action, DuelPhase, calcWinChance } from '@surprise-arena/shared'
 
 /** Ширина контента (с отступами от краёв) */
 const CONTENT_WIDTH = 872
@@ -22,6 +22,7 @@ export class BattleAttackerScene extends BaseScene {
   private opponentNameLabel!: Label
   private opponentWeightLabel!: Label
   private opponentLeagueLabel!: Label
+  private winChanceLabel!: Label
 
   /** Состояние таймера */
   private elapsed = 0
@@ -88,6 +89,16 @@ export class BattleAttackerScene extends BaseScene {
     this.opponentLeagueLabel.x = Spacing.md
     this.opponentLeagueLabel.y = Spacing.md + 205
     panel.addChild(this.opponentLeagueLabel)
+
+    // Шансы на победу
+    this.winChanceLabel = new Label('', {
+      fontSize: Fonts.size.md,
+      color: Colors.yellow,
+      align: 'center',
+    })
+    this.winChanceLabel.x = cx - CONTENT_WIDTH / 2
+    this.winChanceLabel.y = panel.y + panelHeight + Spacing.md
+    this.addChild(this.winChanceLabel)
 
     // Заполняем данные из сигнала
     this.updateOpponentInfo()
@@ -211,6 +222,14 @@ export class BattleAttackerScene extends BaseScene {
 
     const leagueText = info.league === 'growth' ? 'Лига роста' : 'Лига сюрпризов'
     this.opponentLeagueLabel.setText(leagueText + (info.isBot ? ' • Бот' : ''))
+
+    // Подсказка шансов (hint — не авторитетный расчёт)
+    const myWeight = profileData.value?.profile?.weight ?? 0
+    if (myWeight > 0 && info.weight > 0) {
+      const chance = calcWinChance(myWeight, info.weight, 0, 0.025, 1.0)
+      const pct = Math.round(chance * 100)
+      this.winChanceLabel.setText(`Шанс победы: ${pct}%`)
+    }
   }
 
   /** Форматирование оставшегося времени */
