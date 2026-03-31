@@ -4,9 +4,9 @@
 
 ## Текущее состояние
 
-- Проект: Surprise Arena v0.2.0
-- Ветка: master (PR #22 merged, PR #23 ожидает merge)
-- Фаза: **Sprint 6 complete — Sprint Final review APPROVED**
+- Проект: Surprise Arena v0.3.0
+- Ветка: master (PR #24 ожидает merge)
+- Фаза: **v0.3.0 released — deployed to production**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Деплой
@@ -81,6 +81,7 @@
 | 2026-03-30 | Sprint 5.1: shelter exploit, ads limit, matchmaker, VIP 20% | PR #21 |
 | 2026-03-31 | Sprint 6: синхронизация боёв + бонусы + reconnect-safety | PR #22 |
 | 2026-03-31 | Pipeline v1.1: скилл, оптимизация контекста | PR #23 |
+| 2026-03-31 | Release v0.3.0: deploy + testing + docs + VIP dev button | PR #24 |
 
 ## Метрики
 
