@@ -1,10 +1,8 @@
 // UUID v4 генерация с fallback для webview без crypto.randomUUID (Яндекс Игры)
-
 export function generateUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
-  // Fallback через crypto.getRandomValues
   const bytes = new Uint8Array(16)
   crypto.getRandomValues(bytes)
   bytes[6] = (bytes[6] & 0x0f) | 0x40

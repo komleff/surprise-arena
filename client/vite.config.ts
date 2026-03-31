@@ -32,8 +32,6 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        'react': 'preact/compat',
-        'react-dom': 'preact/compat',
         '@surprise-arena/shared': path.resolve(__dirname, '../shared/src/surprise/index')
       }
     }

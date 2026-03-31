@@ -61,7 +61,7 @@ services:
 
   client:
     image: node:20-alpine
-    working_dir: /app/client_v2
+    working_dir: /app/client
     volumes:
       - .:/app
     ports:

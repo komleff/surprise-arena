@@ -2,7 +2,7 @@
 // Управляет WebSocket-соединением и обновляет сигналы состояния боя
 
 import { Client, Room } from 'colyseus.js'
-import { signal } from '@preact/signals'
+import { Signal } from '../state/GameState'
 import {
   DuelPhase,
   Action,
@@ -24,28 +24,28 @@ import type {
 // ---------------------------------------------------------------------------
 
 /** Текущая фаза боя */
-export const duelPhase = signal<DuelPhase>(DuelPhase.Created)
+export const duelPhase = new Signal<DuelPhase>(DuelPhase.Created)
 
 /** Снимок результата боя (null до получения RESULT) */
-export const duelResult = signal<DuelSnapshot | null>(null)
+export const duelResult = new Signal<DuelSnapshot | null>(null)
 
 /** Информация о цели (противнике) */
-export const targetInfo = signal<DuelMsg_TargetInfo | null>(null)
+export const targetInfo = new Signal<DuelMsg_TargetInfo | null>(null)
 
 /** Таймаут текущей фазы (мс) */
-export const timeoutMs = signal<number>(0)
+export const timeoutMs = new Signal<number>(0)
 
 /** Выбор нападающего (для отображения на экране ожидания) */
-export const attackerAction = signal<Action | null>(null)
+export const attackerAction = new Signal<Action | null>(null)
 
 /** Выбор защищающегося (для уведомления нападающему) */
-export const defenderAction = signal<Action | null>(null)
+export const defenderAction = new Signal<Action | null>(null)
 
 /** Ошибка в ходе боя */
-export const duelError = signal<string | null>(null)
+export const duelError = new Signal<string | null>(null)
 
 /** Автоматическое действие (таймаут / оффлайн) */
-export const autoAction = signal<DuelMsg_AutoAction | null>(null)
+export const autoAction = new Signal<DuelMsg_AutoAction | null>(null)
 
 // ---------------------------------------------------------------------------
 // Внутреннее состояние соединения
