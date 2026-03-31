@@ -15,8 +15,18 @@ export default defineConfig(({ mode }) => {
       allowedHosts: true,
       proxy: {
         '/api': {
-          target: 'http://localhost:3000',
+          target: process.env.API_PROXY_TARGET || 'http://localhost:3000',
           changeOrigin: true
+        },
+        '/matchmake': {
+          target: process.env.COLYSEUS_PROXY_TARGET || 'http://localhost:2567',
+          changeOrigin: true
+        },
+        '/ws': {
+          target: process.env.COLYSEUS_PROXY_TARGET || 'http://localhost:2567',
+          changeOrigin: true,
+          ws: true,
+          rewrite: (p: string) => p.replace(/^\/ws/, '')
         }
       }
     },

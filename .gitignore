@@ -24,3 +24,13 @@ client/public/assets/
 .claude/settings.local.json
 .review-pr7
 .review-playtesting
+.DS_Store
+
+.agents
+.beads
+.claude
+.github
+.review-sprint-3.2
+.review-sprint-3.3
+.review-sprint-3.4
+.vscode

@@ -1,7 +1,0 @@
-{
-  "database": "dolt",
-  "backend": "dolt",
-  "dolt_mode": "server",
-  "dolt_database": "surprise_arena",
-  "project_id": "3c7edf48-b1c2-4020-bd8f-1c723353dea7"
-}

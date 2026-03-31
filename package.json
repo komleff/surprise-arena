@@ -4,6 +4,7 @@
   "private": true,
   "workspaces": [
     "client",
+    "client_v2",
     "server",
     "shared"
   ],

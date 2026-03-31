@@ -29,38 +29,46 @@ const styles = `
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    background: linear-gradient(180deg, #0a0e17 0%, #111827 100%);
+    background: linear-gradient(180deg, #0b1628 0%, #0d2137 40%, #0a1a2e 100%);
     color: #e6f3ff;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    padding: 16px;
     box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
   }
 
+  .main-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 12px 16px 70px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* === Шапка: имя + ресурсы === */
   .main-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
 
   .player-name {
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 700;
-    color: #60a5fa;
+    color: #ffffff;
     cursor: pointer;
     text-decoration: none;
     border: none;
     background: none;
-    padding: 0;
-  }
-
-  .player-name:hover {
-    text-decoration: underline;
+    padding: 4px 0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
   }
 
   .resource-bar {
     display: flex;
-    gap: 16px;
+    gap: 14px;
     align-items: center;
   }
 
@@ -68,72 +76,52 @@ const styles = `
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
-    color: #94a3b8;
-  }
-
-  .resource-value {
+    font-size: 15px;
     font-weight: 700;
-    color: #e6f3ff;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
   }
 
-  .egg-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin: 24px 0;
-  }
-
-  .egg-icon {
-    font-size: 72px;
-    margin-bottom: 8px;
-  }
-
-  .egg-weight {
-    font-size: 28px;
-    font-weight: 800;
-    color: #fbbf24;
-  }
-
-  .egg-weight-unit {
-    font-size: 16px;
-    font-weight: 400;
-    color: #94a3b8;
-    margin-left: 4px;
-  }
-
+  /* === Виджет лиги === */
   .league-widget {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 16px;
+    text-align: center;
+    margin-bottom: 4px;
   }
 
   .league-title {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
     margin-bottom: 8px;
   }
 
   .progress-bar-bg {
-    height: 8px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
+    height: 32px;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 16px;
     overflow: hidden;
-    margin: 8px 0;
+    position: relative;
+    border: 2px solid rgba(255,255,255,0.15);
   }
 
   .progress-bar-fill {
     height: 100%;
     background: linear-gradient(90deg, #22c55e, #4ade80);
-    border-radius: 4px;
+    border-radius: 14px;
     transition: width 300ms ease;
   }
 
-  .league-hint {
-    font-size: 12px;
-    color: #94a3b8;
+  .progress-bar-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.7);
   }
 
   .league-rank {
@@ -142,143 +130,202 @@ const styles = `
     color: #fbbf24;
   }
 
-  .comeback-banner {
-    background: linear-gradient(90deg, rgba(251, 146, 60, 0.15), rgba(251, 146, 60, 0.05));
-    border: 1px solid rgba(251, 146, 60, 0.3);
-    border-radius: 8px;
-    padding: 8px 12px;
-    margin-bottom: 16px;
-    font-size: 13px;
-    color: #fb923c;
-    font-weight: 600;
+  .league-hint {
+    font-size: 12px;
+    color: #94a3b8;
   }
 
-  .action-buttons {
+  /* === Бафф === */
+  .comeback-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #facc15;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+  }
+
+  .comeback-badge {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #000;
+    font-weight: 900;
+    font-size: 14px;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  /* === Секция яйца === */
+  .egg-section {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-bottom: 16px;
+    align-items: center;
+    flex: 1;
+    justify-content: center;
+    position: relative;
+    margin: 8px 0;
+    min-height: 200px;
   }
 
-  .btn {
-    padding: 14px 20px;
-    border: none;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: opacity 150ms, transform 100ms;
+  .egg-pedestal {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .egg-icon {
+    font-size: 120px;
+    filter: drop-shadow(0 8px 24px rgba(0,0,0,0.6));
+    line-height: 1;
+    margin-bottom: -8px;
+  }
+
+  .pedestal {
+    width: 80px;
+    height: 30px;
+    background: linear-gradient(180deg, #4a5568, #2d3748, #1a202c);
+    border-radius: 4px 4px 8px 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  .pedestal::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: -8px;
+    right: -8px;
+    height: 10px;
+    background: linear-gradient(180deg, #718096, #4a5568);
+    border-radius: 4px 4px 0 0;
+  }
+
+  .egg-weight {
+    font-size: 42px;
+    font-weight: 900;
+    color: #22d3ee;
+    text-shadow: 0 0 20px rgba(34,211,238,0.4), 0 2px 8px rgba(0,0,0,0.5);
+    margin-top: 8px;
+  }
+
+  .egg-progress-hint {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-top: 4px;
     text-align: center;
   }
 
-  .btn:active {
-    transform: scale(0.97);
+  /* === Уведомление об укрытии === */
+  .hidden-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: #60a5fa;
+    font-weight: 600;
   }
 
-  .btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    transform: none;
+  /* === Кнопки действий (ряд: Укрытие | Охота | Рейд) === */
+  .action-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 8px;
   }
 
-  .btn-hunt {
-    background: linear-gradient(135deg, #dc2626, #ef4444);
+  .btn-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 64px;
+    padding: 10px 4px;
+    border: none;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 150ms, transform 100ms;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-side:active { transform: scale(0.95); }
+  .btn-side:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-side-icon {
+    font-size: 24px;
+  }
+
+  .btn-hide {
+    background: linear-gradient(180deg, #f97316, #ea580c);
     color: #fff;
   }
 
   .btn-raid {
-    background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+    background: linear-gradient(180deg, #a855f7, #7c3aed);
     color: #fff;
   }
 
-  .btn-hide {
-    background: linear-gradient(135deg, #2563eb, #3b82f6);
-    color: #fff;
-  }
-
-  .rewarded-buttons {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .btn-rewarded {
-    background: linear-gradient(135deg, #d97706, #f59e0b);
-    color: #fff;
+  .btn-hunt {
     flex: 1;
-    min-width: 120px;
-  }
-
-  .rewarded-counter {
-    width: 100%;
-    text-align: center;
-    font-size: 12px;
-    color: #94a3b8;
-    margin-top: -4px;
-  }
-
-  .btn-cost {
-    font-size: 12px;
-    font-weight: 400;
-    opacity: 0.8;
-    margin-left: 8px;
-  }
-
-  .bottom-nav {
     display: flex;
-    justify-content: space-around;
     align-items: center;
-    background: rgba(0, 0, 0, 0.6);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 8px 0;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-  }
-
-  .nav-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    background: none;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px 20px;
     border: none;
-    color: #6b7280;
-    font-size: 10px;
-    cursor: pointer;
-    padding: 4px 12px;
-    transition: color 150ms;
-  }
-
-  .nav-btn:hover {
-    color: #e6f3ff;
-  }
-
-  .nav-btn.active {
-    color: #60a5fa;
-  }
-
-  .nav-btn:disabled {
-    color: #374151;
-    cursor: not-allowed;
-  }
-
-  .nav-icon {
+    border-radius: 14px;
     font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    background: linear-gradient(180deg, #22c55e, #16a34a);
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 12px rgba(34,197,94,0.4);
+    transition: opacity 150ms, transform 100ms;
   }
 
+  .btn-hunt:active { transform: scale(0.97); }
+  .btn-hunt:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-hunt-cost {
+    font-size: 16px;
+    opacity: 0.9;
+  }
+
+  /* === Инфо о билетах === */
+  .ticket-info {
+    text-align: center;
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+  }
+
+  .ticket-regen {
+    color: #6b7280;
+  }
+
+  /* === Ошибка === */
   .error-banner {
     background: rgba(220, 38, 38, 0.2);
     border: 1px solid rgba(220, 38, 38, 0.5);
     border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
     color: #fca5a5;
     font-size: 13px;
+    text-align: center;
   }
 
+  /* === Загрузка === */
   .loading-overlay {
     position: fixed;
     inset: 0;
@@ -291,17 +338,38 @@ const styles = `
     font-size: 18px;
   }
 
-  .ticket-timer {
-    font-size: 11px;
-    color: #6b7280;
+  /* === Рекламные кнопки === */
+  .rewarded-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 12px;
   }
 
-  .spacer {
+  .btn-rewarded {
     flex: 1;
+    min-width: 120px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: #fff;
+    transition: opacity 150ms, transform 100ms;
   }
 
-  .main-content {
-    padding-bottom: 60px;
+  .btn-rewarded:active { transform: scale(0.97); }
+  .btn-rewarded:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .rewarded-counter {
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: -2px;
   }
 `
 
@@ -492,159 +560,145 @@ export function MainScreen() {
   return (
     <div class="main-screen">
       <div class="main-content">
-        {/* Заголовок: имя + ресурсы */}
+        {/* Шапка: имя + ресурсы */}
         <div class="main-header">
           <button class="player-name" onClick={handleProfileClick}>
             {profile.displayName}
           </button>
           <div class="resource-bar">
             <div class="resource-item">
-              <span>🎫</span>
-              <span class="resource-value">{tickets.count}</span>
-              <span>/{tickets.maxTickets}</span>
+              <span>🎫</span> {tickets.count}
             </div>
-            {regenTime && (
-              <span class="ticket-timer">{regenTime}</span>
-            )}
             <div class="resource-item">
-              <span>💎</span>
-              <span class="resource-value">{shards.balance}</span>
+              <span>💎</span> {shards.balance}
             </div>
           </div>
         </div>
 
         {/* Ошибка */}
-        {error && (
-          <div class="error-banner">{error}</div>
-        )}
-
-        {/* Яйцо */}
-        <div class="egg-section">
-          <div class="egg-icon">{profile.league === League.Surprise ? '🥚' : '🥚'}</div>
-          <div class="egg-weight">
-            {formatWeight(profile.weight)}
-            <span class="egg-weight-unit">
-              {profile.league === League.Surprise ? '⭐' : '🌱'}
-            </span>
-          </div>
-        </div>
+        {error && <div class="error-banner">{error}</div>}
 
         {/* Виджет лиги */}
         <div class="league-widget">
           {profile.league === League.Growth ? (
             <>
-              <div class="league-title">🌱 Лига роста</div>
+              <div class="league-title">Лига роста</div>
               <div class="progress-bar-bg">
                 <div
                   class="progress-bar-fill"
                   style={{ width: `${progressToSurprise}%` }}
                 />
-              </div>
-              <div class="league-hint">
-                {gramsLeft > 50
-                  ? `Ещё ${gramsLeft} г до Лиги сюрпризов`
-                  : 'Почти на месте!'}
+                <div class="progress-bar-text">
+                  {Math.round(profile.weight)}гр/{500}гр
+                </div>
               </div>
             </>
           ) : (
             <>
-              <div class="league-title">⭐ Лига сюрпризов</div>
+              <div class="league-title">Лига сюрпризов</div>
               <div class="league-rank">
                 #{data.hourlyPrize.myPosition ?? '—'}
               </div>
               {profile.weight < 500 && profile.weight >= 300 && (
                 <div class="league-hint" style={{ color: '#fb923c' }}>
-                  Внимание: ниже порога входа. При выходе — заново 500 г
+                  Внимание: ниже порога. При выходе — заново 500 г
                 </div>
               )}
             </>
           )}
         </div>
 
-        {/* Бафф усиления с таймером обратного отсчёта */}
+        {/* Бафф усиления */}
         {comeback && comeback.active && (
           <div class="comeback-banner">
-            🔥 ×{comeback.multiplier ?? 2} ещё {comeback.winsLeft ?? 0} побед
-            {comebackTimeLeft && ` · ${comebackTimeLeft}`}
+            <span class="comeback-badge">x{comeback.multiplier ?? 2}</span>
+            <span>на {comeback.winsLeft ?? 0} побед!</span>
+            {comebackTimeLeft && <span>{comebackTimeLeft}</span>}
           </div>
         )}
+
+        {/* Яйцо на постаменте */}
+        <div class="egg-section">
+          <div class="egg-pedestal">
+            <div class="egg-icon">🥚</div>
+            <div class="pedestal" />
+          </div>
+          <div class="egg-weight">{Math.round(profile.weight)}гр</div>
+          {profile.league === League.Growth && gramsLeft > 0 && (
+            <div class="egg-progress-hint">
+              Ещё {gramsLeft} гр. до лиги сюрпризов!
+            </div>
+          )}
+        </div>
 
         {/* Укрытие */}
         {isHidden && (
-          <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
-            💤 Вы в укрытии — атака снимет укрытие
+          <div class="hidden-banner">
+            💤 Вы в укрытии — атака снимет его
           </div>
         )}
 
-        {/* Кнопки действий */}
-        <div class="action-buttons">
+        {/* Кнопки действий: Укрытие | Охота | Рейд */}
+        <div class="action-row">
+          <button class="btn-side btn-hide" onClick={handleHide}>
+            <span class="btn-side-icon">🏠</span>
+            Укрытие
+          </button>
+
           <button
-            class="btn btn-hunt"
+            class="btn-hunt"
             disabled={!canAct || loading}
             onClick={handleHunt}
           >
-            ⚔ Охота
-            <span class="btn-cost">1 🎫</span>
+            Охота <span class="btn-hunt-cost">🎫1</span>
           </button>
 
-          <button
-            class="btn btn-raid"
-            onClick={handleRaid}
-          >
-            🏆 Рейтинг
-          </button>
-
-          {/* Кнопка укрытия — если уже в укрытии, показываем статус */}
-          <button
-            class="btn btn-hide"
-            onClick={handleHide}
-          >
-            💤 {profile.isHidden ? 'В укрытии' : 'Укрытие'}
-          </button>
-
-          {/* Рекламные награды */}
-          {data.rewardedAds && data.rewardedAds.claimsToday < data.rewardedAds.maxPerDay && (
-            <div class="rewarded-buttons">
-              <button
-                class="btn btn-rewarded"
-                disabled={loading}
-                onClick={() => handleRewardedAd('ticket')}
-              >
-                🎬 +1 билет
-              </button>
-              <button
-                class="btn btn-rewarded"
-                disabled={loading}
-                onClick={() => handleRewardedAd('mass_restore')}
-              >
-                🎬 +100г
-              </button>
-              <div class="rewarded-counter">
-                {data.rewardedAds.claimsToday}/{data.rewardedAds.maxPerDay} сегодня
-              </div>
-            </div>
-          )}
-
-          <button
-            class="btn"
-            disabled
-            style={{ opacity: 0.4, cursor: 'not-allowed' }}
-          >
-            🎖 Боевой пропуск
+          <button class="btn-side btn-raid" onClick={handleRaid}>
+            <span class="btn-side-icon">🏆</span>
+            Рейд
           </button>
         </div>
-      </div>
 
-      {/* Нижняя навигация вынесена в ScreenManager (euu) */}
+        {/* Инфо о билетах */}
+        <div class="ticket-info">
+          {tickets.count}/{tickets.maxTickets}
+          {regenTime && (
+            <span class="ticket-regen"> (+1 через {regenTime})</span>
+          )}
+        </div>
+
+        {/* Рекламные награды */}
+        {data.rewardedAds && data.rewardedAds.claimsToday < data.rewardedAds.maxPerDay && (
+          <div class="rewarded-buttons">
+            <button
+              class="btn-rewarded"
+              disabled={loading}
+              onClick={() => handleRewardedAd('ticket')}
+            >
+              🎬 +1 билет
+            </button>
+            <button
+              class="btn-rewarded"
+              disabled={loading}
+              onClick={() => handleRewardedAd('mass_restore')}
+            >
+              🎬 +100г
+            </button>
+            <div class="rewarded-counter">
+              {data.rewardedAds.claimsToday}/{data.rewardedAds.maxPerDay} сегодня
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Dev-панель (только Standalone) */}
       {__PLATFORM__ === 'standalone' && (
         <div style={{
-          marginTop: '16px', padding: '12px', background: 'rgba(250,204,21,0.1)',
-          border: '1px solid rgba(250,204,21,0.3)', borderRadius: '8px',
+          margin: '0 16px 16px', padding: '12px', background: 'rgba(250,204,21,0.1)',
+          border: '1px solid rgba(250,204,21,0.3)', borderRadius: '8px', position: 'relative', zIndex: 1,
         }}>
           <div style={{ fontSize: '11px', color: '#facc15', marginBottom: '8px' }}>
-            🛠 DEV: Standalone
+            DEV: Standalone
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button style={devBtnStyle} onClick={async () => {
@@ -670,7 +724,7 @@ export function MainScreen() {
                 body: JSON.stringify({ weight: 500 }),
               })
               profileData.value = await metaClient.bootstrap()
-            }}>Масса → 500г</button>
+            }}>500г</button>
             <button style={devBtnStyle} onClick={async () => {
               await fetch('/api/v1/dev/clear-lock', {
                 method: 'POST',

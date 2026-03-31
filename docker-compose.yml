@@ -1,0 +1,79 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: surprise_arena
+      POSTGRES_USER: surprise
+      POSTGRES_PASSWORD: surprise_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U surprise -d surprise_arena"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # Установка зависимостей + сборка shared-пакета (workspace-симлинки остаются в bind mount)
+  install:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "npm install && npm run build --workspace=shared"
+
+  migrate:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      install:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://surprise:surprise_dev@postgres:5432/surprise_arena
+    command: npx tsx server/src/db/migrate.ts
+
+  server:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - "3000:3000"
+      - "2567:2567"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://surprise:surprise_dev@postgres:5432/surprise_arena
+      META_PORT: "3000"
+      META_HOST: "0.0.0.0"
+      MATCH_PORT: "2567"
+      MATCH_HOST: "0.0.0.0"
+      JWT_SECRET: docker-dev-secret
+      ENABLE_DEV_API: "true"
+    command: npx tsx watch server/src/meta/server.ts
+
+  client:
+    image: node:20-alpine
+    working_dir: /app/client_v2
+    volumes:
+      - .:/app
+    ports:
+      - "5173:5173"
+    depends_on:
+      - server
+    environment:
+      VITE_PLATFORM: standalone
+      VITE_COLYSEUS_URL: ws://localhost:5173/ws
+      API_PROXY_TARGET: http://server:3000
+      COLYSEUS_PROXY_TARGET: http://server:2567
+    command: npx vite --host 0.0.0.0 --port 5173
+
+volumes:
+  pgdata:

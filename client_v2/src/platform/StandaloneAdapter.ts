@@ -1,0 +1,136 @@
+/**
+ * Адаптер авторизации для Standalone режима (dev, iframe).
+ * Использует localStorage для хранения userId и nickname.
+ */
+
+import type { IAuthAdapter, IPaymentAdapter, PlatformCredentials, PlatformType, PurchaseResult } from './IAuthAdapter';
+
+const STORAGE_KEY_USER_ID = 'standalone_user_id';
+const STORAGE_KEY_NICKNAME = 'standalone_nickname';
+const DEFAULT_NICKNAME = 'Player';
+
+export class StandaloneAdapter implements IAuthAdapter, IPaymentAdapter {
+  private userId: string;
+  private nickname: string | null;
+
+  constructor() {
+    // Загружаем или генерируем userId (с защитой от incognito/iframe)
+    let storedUserId: string | null = null;
+    try {
+      storedUserId = localStorage.getItem(STORAGE_KEY_USER_ID);
+    } catch (err) {
+      console.warn('[StandaloneAdapter] localStorage недоступен:', err);
+    }
+
+    if (!storedUserId) {
+      storedUserId = this.generateUserId();
+      try {
+        localStorage.setItem(STORAGE_KEY_USER_ID, storedUserId);
+      } catch (err) {
+        console.warn('[StandaloneAdapter] Не удалось сохранить userId:', err);
+      }
+    }
+    this.userId = storedUserId;
+
+    // Загружаем nickname
+    try {
+      this.nickname = localStorage.getItem(STORAGE_KEY_NICKNAME);
+    } catch (err) {
+      console.warn('[StandaloneAdapter] Не удалось загрузить nickname:', err);
+      this.nickname = null;
+    }
+  }
+
+  getPlatformType(): PlatformType {
+    return 'standalone';
+  }
+
+  isAvailable(): boolean {
+    // Standalone всегда доступен как fallback
+    return true;
+  }
+
+  async getCredentials(): Promise<PlatformCredentials> {
+    // platformData = только userId (стабильный идентификатор, не зависит от ника)
+    const nickname = this.nickname?.trim() || DEFAULT_NICKNAME;
+
+    return {
+      platformType: 'standalone',
+      platformData: this.userId,
+      nickname,
+    };
+  }
+
+  getNickname(): string | null {
+    return this.nickname;
+  }
+
+  /**
+   * Установить nickname (сохраняется в localStorage).
+   */
+  setNickname(nickname: string): void {
+    this.nickname = nickname;
+    try {
+      localStorage.setItem(STORAGE_KEY_NICKNAME, nickname);
+    } catch (err) {
+      console.warn('[StandaloneAdapter] Не удалось сохранить nickname:', err);
+    }
+  }
+
+  /**
+   * Получить userId.
+   */
+  getUserId(): string {
+    return this.userId;
+  }
+
+  /**
+   * Сгенерировать уникальный userId.
+   */
+  private generateUserId(): string {
+    // Формат: standalone_<timestamp>_<random>
+    const timestamp = Date.now().toString(36);
+    const random = Math.random().toString(36).substring(2, 8);
+    return `standalone_${timestamp}_${random}`;
+  }
+
+  /**
+   * Сбросить данные пользователя (для тестирования).
+   */
+  reset(): void {
+    try {
+      localStorage.removeItem(STORAGE_KEY_USER_ID);
+      localStorage.removeItem(STORAGE_KEY_NICKNAME);
+    } catch (err) {
+      console.warn('[StandaloneAdapter] Не удалось очистить localStorage:', err);
+    }
+    this.userId = this.generateUserId();
+    try {
+      localStorage.setItem(STORAGE_KEY_USER_ID, this.userId);
+    } catch (err) {
+      console.warn('[StandaloneAdapter] Не удалось сохранить новый userId:', err);
+    }
+    this.nickname = null;
+  }
+
+  // --- IPaymentAdapter (dev stub) ---
+
+  supportsPayments(): boolean {
+    return true;
+  }
+
+  async purchase(skuId: string): Promise<PurchaseResult> {
+    // Dev-режим: фейковый токен, сервер примет без верификации
+    const timestamp = Date.now().toString(36);
+    const random = Math.random().toString(36).substring(2, 8);
+    return {
+      purchaseToken: `dev_${skuId}_${timestamp}_${random}`,
+      signature: 'dev-signature',
+      productID: skuId,
+    };
+  }
+
+  async consumePurchase(_purchaseToken: string): Promise<void> {
+    // Dev-режим: no-op
+  }
+}
