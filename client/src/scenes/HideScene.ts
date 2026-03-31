@@ -8,11 +8,12 @@ import { Colors, Fonts, Spacing } from '../ui/Theme'
 import { popScreen, profileData, isLoading } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 
-/** Шаги длительности укрытия (часы) */
+/** Шаги длительности укрытия (часы) — синхронизировать с balance.json hide.maxHideDurationHours */
 const HIDE_OPTIONS = [2, 4, 6, 8]
 
-/** Стоимость укрытия в билетах за час (базовая) */
-const HIDE_TICKET_COST_PER_HOUR = 1
+/** Блок укрытия и стоимость — синхронизировать с balance.json hide.hideStepHours/hideStepCost */
+const HIDE_STEP_HOURS = 2
+const HIDE_STEP_COST = 1
 
 export class HideScene extends BaseScene {
   private contentContainer: Container | null = null
@@ -161,7 +162,7 @@ export class HideScene extends BaseScene {
 
     // Варианты покупки
     for (const hours of HIDE_OPTIONS) {
-      const cost = hours * HIDE_TICKET_COST_PER_HOUR
+      const cost = Math.ceil(hours / HIDE_STEP_HOURS) * HIDE_STEP_COST
 
       const optionPanel = new Panel(cardWidth, 144, { color: Colors.bgPanel })
       optionPanel.x = cardX
