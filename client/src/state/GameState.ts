@@ -106,3 +106,13 @@ export const errorMessage = new Signal<string | null>(null)
 export const authToken = new Signal<string | null>(null)
 export const isAuthenticated = new Signal(false)
 export const selectedProfileId = new Signal<string | null>(null)
+
+// Глобальная ссылка на ConfirmDialog (устанавливается в App.ts)
+import type { ConfirmDialog } from '../ui/ConfirmDialog'
+let _confirmDialog: ConfirmDialog | null = null
+export function setConfirmDialog(dialog: ConfirmDialog): void {
+  _confirmDialog = dialog
+}
+export function getConfirmDialog(): ConfirmDialog | null {
+  return _confirmDialog
+}

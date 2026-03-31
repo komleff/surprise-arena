@@ -112,7 +112,7 @@ export class BattleDefenderScene extends BaseScene {
       align: 'center',
     })
     this.attackerActionLabel.x = cx - CONTENT_WIDTH / 2
-    this.attackerActionLabel.y = panel.y + panelHeight + Spacing.md
+    this.attackerActionLabel.y = panel.y + panelHeight + Spacing.md + Fonts.size.md + Spacing.sm
     this.addChild(this.attackerActionLabel)
     this.updateAttackerAction()
 

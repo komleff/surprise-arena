@@ -9,6 +9,7 @@ import {
   currentScreen,
   activeOverlay,
   activeModal,
+  setConfirmDialog,
   navigateTo,
   type ScreenType,
 } from './state/GameState'
@@ -94,6 +95,7 @@ export class App {
     // Модальный слой (поверх всего)
     this.confirmDialog = new ConfirmDialog()
     this.gameContainer.addChild(this.confirmDialog)
+    setConfirmDialog(this.confirmDialog)
 
     // Подписка на модалки
     activeModal.subscribe(() => {
