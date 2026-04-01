@@ -1,9 +1,10 @@
 // Точка входа клиента Surprise Arena (PixiJS)
-// Boot flow: загрузочный экран → проверка токена → bootstrap / auth → рендер
+// Boot flow: загрузочный экран → предзагрузка ассетов → проверка токена → bootstrap / auth → рендер
 
 // Регистрация Spine-расширений для PixiJS (загрузчики атласа, скелета, рендер-пайп)
 import '@pixi/spine-pixi'
 
+import { Assets } from 'pixi.js'
 import { App } from './App'
 import { LoadingScene } from './scenes/LoadingScene'
 import {
@@ -15,6 +16,7 @@ import {
   navigateTo,
 } from './state/GameState'
 import { authToken, ApiRequestError, metaClient } from './api/metaClient'
+import { ALL_GAME_ASSETS } from './assets/manifest'
 
 // ---------------------------------------------------------------------------
 // Boot flow с прогрессом
@@ -41,13 +43,37 @@ function clearToken(): void {
 }
 
 /**
+ * Предзагрузка всех игровых ассетов с обновлением прогресса.
+ * Прогресс 0.05..0.80 отведён под ассеты.
+ */
+async function preloadAssets(setProgress: (v: number) => void): Promise<void> {
+  const total = ALL_GAME_ASSETS.length
+  if (total === 0) return
+
+  const ASSET_START = 0.05
+  const ASSET_END = 0.80
+
+  let loaded = 0
+  const promises = ALL_GAME_ASSETS.map(async (url) => {
+    try {
+      await Assets.load(url)
+    } catch (err) {
+      console.warn('[Preload] Не удалось загрузить:', url, err)
+    }
+    loaded++
+    setProgress(ASSET_START + (ASSET_END - ASSET_START) * (loaded / total))
+  })
+
+  await Promise.all(promises)
+}
+
+/**
  * Boot flow с обновлением прогресса на загрузочном экране:
- *   0%  — старт
- *  20%  — PixiJS инициализирован
- *  40%  — проверка токена
- *  60%  — запрос bootstrap
- *  80%  — данные получены
- * 100%  — переход на экран
+ *   0–5%   — старт
+ *   5–80%  — предзагрузка всех ассетов
+ *  80–85%  — проверка токена
+ *  85–95%  — запрос bootstrap
+ *  95–100% — переход на экран
  */
 async function boot(app: App): Promise<void> {
   isLoading.value = true
@@ -63,16 +89,14 @@ async function boot(app: App): Promise<void> {
   }
 
   try {
-    setProgress(0.2)
-    await delay(600)
+    setProgress(0.05)
 
-    setProgress(0.4)
+    // Предзагрузка всех игровых ассетов
+    await preloadAssets(setProgress)
+
+    setProgress(0.82)
     const hasToken = restoreToken()
-    await delay(600)
-
-    setProgress(0.5)
-    // Искусственная задержка 3 секунды на загрузочном экране
-    await delay(600)
+    await delay(300)
 
     if (!hasToken) {
       setProgress(1.0)
@@ -83,14 +107,14 @@ async function boot(app: App): Promise<void> {
     }
 
     // Загружаем bootstrap
-    setProgress(0.6)
+    setProgress(0.85)
     try {
       const data = await metaClient.bootstrap()
-      setProgress(0.8)
+      setProgress(0.95)
       profileData.value = data
-      await delay(600)
+      await delay(300)
       setProgress(1.0)
-      await delay(600)
+      await delay(300)
       navigateTo('main')
       console.log('[Surprise Arena] Boot завершён')
     } catch (err) {
