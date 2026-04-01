@@ -30,15 +30,7 @@ export class ShopScene extends BaseScene {
     this.addChild(title)
 
     // Кнопка «Назад»
-    const backBtn = new Button('Назад', {
-      width: 256,
-      height: Spacing.buttonHeight,
-      color: Colors.btnDisabled,
-    })
-    backBtn.x = Spacing.md
-    backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => { if (!popScreen()) navigateTo('main') })
-    this.addChild(backBtn)
+    this.createBackBtn(() => { if (!popScreen()) navigateTo('main') }).then(b => this.addChild(b))
 
     // Список товаров
     const listY = Spacing.safeTop + Spacing.xl + Spacing.lg

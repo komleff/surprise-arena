@@ -33,7 +33,7 @@ import { LoadingScene } from './scenes/LoadingScene'
 // Экраны, на которых навбар скрыт
 const HIDE_NAV_SCREENS = new Set<ScreenType>([
   'loading', 'auth', 'battle-attacker', 'battle-wait',
-  'battle-defender', 'battle-result', 'hunt-search', 'main',
+  'battle-defender', 'battle-result', 'hunt-search',
 ])
 
 export class App {

@@ -69,7 +69,7 @@ export const Spacing = {
   xl: 82,
   safeTop: 113,
   safeBottom: 87,
-  navHeight: 154,
+  navHeight: 226,
   buttonHeight: 123,
   buttonMinWidth: 308,
   touchTarget: 113,

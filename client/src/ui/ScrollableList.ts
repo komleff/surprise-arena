@@ -15,6 +15,7 @@ export class ScrollableList extends Container {
   private _scrollOffset = 0
   private _nextItemY = 0
   private _gap: number
+  private _onScrollCb: (() => void) | null = null
 
   constructor(width: number, height: number, gap?: number) {
     super()
@@ -50,6 +51,21 @@ export class ScrollableList extends Container {
     this.content.addChild(item)
   }
 
+  /** Текущий scroll offset */
+  get scrollOffset(): number {
+    return this._scrollOffset
+  }
+
+  /** Высота видимой области */
+  get listHeight(): number {
+    return this._listHeight
+  }
+
+  /** Коллбэк при скролле */
+  onScroll(cb: () => void): void {
+    this._onScrollCb = cb
+  }
+
   /** Очистить все элементы */
   clear(): void {
     this.content.removeChildren()
@@ -78,6 +94,7 @@ export class ScrollableList extends Container {
     this._scrollOffset = Math.max(minOffset, Math.min(0, this._scrollOffset))
 
     this.content.y = this._scrollOffset
+    this._onScrollCb?.()
   }
 
   /** Конец перетаскивания */

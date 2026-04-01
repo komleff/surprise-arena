@@ -23,7 +23,9 @@ const AVATAR_COLORS = [0xf59e0b, 0x8b5cf6, 0x22c55e, 0xef4444, 0x3b82f6, 0xec489
 
 export class LeaderboardOverlay extends Container {
   private scrollList: ScrollableList | null = null
-  private selfRow: Container | null = null
+  private selfRowPinned: Container | null = null
+  private selfRowInList: Container | null = null
+  private selfRowListY = 0
   private textures: Record<string, Texture> | null = null
 
   constructor() {
@@ -42,7 +44,8 @@ export class LeaderboardOverlay extends Container {
   hide(): void {
     this.visible = false
     this.scrollList = null
-    this.selfRow = null
+    this.selfRowPinned = null
+    this.selfRowInList = null
     this.removeChildren()
   }
 
@@ -55,7 +58,7 @@ export class LeaderboardOverlay extends Container {
       this.textures = await Assets.load([
         L + 'leaderboard_bg.png',
         L + 'leaderboard_header.png',
-        L + 'back_button_gray.png',
+        '/wait/back_button 1.png',
         L + 'line_first_place.png',
         L + 'line_second_place.png',
         L + 'line_third_place.png',
@@ -137,17 +140,37 @@ export class LeaderboardOverlay extends Container {
     // === Хедер: Figma (-3, 92, w=1082) ===
     this.addChild(this.spr(this.t('leaderboard_header.png'), -3, 92, 1082))
 
-    // === Кнопка "Назад": Figma (35, 101, w=151, h=77) ===
+    // === Кнопка "Назад" ===
     const backBtn = new Container()
     backBtn.eventMode = 'static'
     backBtn.cursor = 'pointer'
     backBtn.on('pointerdown', () => hideOverlay())
-    backBtn.addChild(this.spr(this.t('back_button_gray.png'), 35, 101, 151))
 
-    // "Назад": Figma center (126, 133), size≈30
-    const backText = this.createText('Назад', { fontSize: 30, fill: 0xe5f3eb })
+    const backTex = Assets.get('/wait/back_button 1.png') as Texture
+    const backScale = 200 / backTex.width
+    const backBg = new Sprite(backTex)
+    backBg.scale.set(backScale)
+    backBg.position.set(44, 63)
+    backBtn.addChild(backBg)
+
+    const bgH = backTex.height * backScale
+    const backStyle: Record<string, unknown> = {
+      fontFamily: FONT,
+      fontSize: 37,
+      fill: 0xf9fade,
+      fontWeight: 'bold',
+      dropShadow: true,
+      dropShadowColor: 0x841023,
+      dropShadowAngle: Math.PI / 2,
+      dropShadowDistance: 3,
+      dropShadowBlur: 1,
+    }
+    const backText = new Text({
+      text: 'Назад',
+      style: new TextStyle(backStyle as Partial<TextStyle>),
+    })
     backText.anchor.set(0.5, 0.5)
-    backText.position.set(126, 133)
+    backText.position.set(144, 63 + bgH / 2)
     backBtn.addChild(backText)
     this.addChild(backBtn)
 
@@ -195,20 +218,21 @@ export class LeaderboardOverlay extends Container {
 
     // === Прокручиваемый список строк ===
     const listY = 347
-    const selfRowY = 1520
-    const listH = selfRowY - listY - 10
+    const listBottom = 1640 // leaderboard_bg: y=243 + h=1407 - 10px отступ
+    const listH = listBottom - listY
 
     this.scrollList = new ScrollableList(ROW_W, listH, ROW_GAP)
     this.scrollList.x = ROW_X
     this.scrollList.y = listY
+    this.scrollList.onScroll(() => this.updateSelfRowVisibility())
     this.addChild(this.scrollList)
 
-    // === Строка игрока (фиксирована внизу панели) ===
-    this.selfRow = new Container()
-    this.selfRow.x = ROW_X
-    this.selfRow.y = selfRowY
-    this.selfRow.visible = false
-    this.addChild(this.selfRow)
+    // === Закреплённая строка игрока (поверх списка, внизу панели) ===
+    this.selfRowPinned = new Container()
+    this.selfRowPinned.x = ROW_X
+    this.selfRowPinned.y = listBottom - ROW_H
+    this.selfRowPinned.visible = false
+    this.addChild(this.selfRowPinned)
   }
 
   // =========================================================================
@@ -230,23 +254,30 @@ export class LeaderboardOverlay extends Container {
   private renderEntries(entries: LeaderboardEntry[]): void {
     if (!this.scrollList) return
     this.scrollList.clear()
+    this.selfRowInList = null
 
-    const myId = profileData.value?.profile.id
-
+    // Все записи идут в общий список (включая свою)
+    let selfEntry: LeaderboardEntry | null = null
     for (const entry of entries) {
-      if (entry.isSelf) {
-        this.renderSelfRow(entry)
-        continue
-      }
-      const row = this.buildRow(entry, false)
+      const isSelf = entry.isSelf || entry.profileId === profileData.value?.profile.id
+      const row = this.buildRow(entry, isSelf)
       this.scrollList.addItem(row)
+
+      if (isSelf) {
+        selfEntry = entry
+        this.selfRowInList = row
+        this.selfRowListY = row.y
+      }
     }
 
-    // Если свою строку не нашли в цикле — ищем явно
-    if (this.selfRow && !this.selfRow.visible && myId) {
-      const self = entries.find(e => e.profileId === myId)
-      if (self) this.renderSelfRow(self)
+    // Закреплённая копия для пиннинга
+    if (selfEntry && this.selfRowPinned) {
+      this.selfRowPinned.removeChildren()
+      const pinnedRow = this.buildRow({ ...selfEntry, isSelf: true }, true)
+      this.selfRowPinned.addChild(pinnedRow)
     }
+
+    this.updateSelfRowVisibility()
   }
 
   // =========================================================================
@@ -368,13 +399,15 @@ export class LeaderboardOverlay extends Container {
     row.addChild(btn)
   }
 
-  /** Отрисовать фиксированную строку игрока внизу */
-  private renderSelfRow(entry: LeaderboardEntry): void {
-    if (!this.selfRow) return
-    this.selfRow.removeChildren()
-    const row = this.buildRow({ ...entry, isSelf: true }, true)
-    this.selfRow.addChild(row)
-    this.selfRow.visible = true
+  /** Проверить видимость своей строки и показать/скрыть pinned-копию */
+  private updateSelfRowVisibility(): void {
+    if (!this.scrollList || !this.selfRowPinned || !this.selfRowInList) return
+
+    // Позиция своей строки в видимой области списка
+    const visibleY = this.selfRowListY + this.scrollList.scrollOffset
+    const visible = visibleY >= 0 && visibleY + ROW_H <= this.scrollList.listHeight
+
+    this.selfRowPinned.visible = !visible
   }
 
   // =========================================================================

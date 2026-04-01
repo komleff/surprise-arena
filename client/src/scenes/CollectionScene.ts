@@ -1,7 +1,6 @@
 // Сцена коллекции — сетка фигурок с редкостями
 import { Container } from 'pixi.js'
 import { BaseScene } from './BaseScene'
-import { Button } from '../ui/Button'
 import { Panel } from '../ui/Panel'
 import { Label } from '../ui/Label'
 import { ScrollableList } from '../ui/ScrollableList'
@@ -36,15 +35,7 @@ export class CollectionScene extends BaseScene {
     this.addChild(title)
 
     // Кнопка «Назад»
-    const backBtn = new Button('Назад', {
-      width: 256,
-      height: Spacing.buttonHeight,
-      color: Colors.btnDisabled,
-    })
-    backBtn.x = Spacing.md
-    backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => { if (!popScreen()) navigateTo('main') })
-    this.addChild(backBtn)
+    this.createBackBtn(() => { if (!popScreen()) navigateTo('main') }).then(b => this.addChild(b))
 
     // Статистика
     this.statsLabel = new Label('Загрузка...', {

@@ -35,15 +35,7 @@ export class HideScene extends BaseScene {
     this.addChild(title)
 
     // Кнопка «Назад»
-    const backBtn = new Button('Назад', {
-      width: 256,
-      height: Spacing.buttonHeight,
-      color: Colors.btnDisabled,
-    })
-    backBtn.x = Spacing.md
-    backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => popScreen())
-    this.addChild(backBtn)
+    this.createBackBtn(() => popScreen()).then(b => this.addChild(b))
 
     // Контейнер для содержимого
     this.contentContainer = new Container()

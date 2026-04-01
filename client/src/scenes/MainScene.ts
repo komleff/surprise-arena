@@ -4,7 +4,7 @@
 import { Container, Graphics, Text, TextStyle, Sprite, Texture, Assets } from 'pixi.js'
 import { BaseScene } from './BaseScene'
 import { DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
-import { profileData, isLoading, pushScreen, navigateTo, showOverlay } from '../state/GameState'
+import { profileData, isLoading, pushScreen, showOverlay } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 import * as DuelClient from '../services/DuelClient'
 
@@ -78,12 +78,6 @@ export class MainScene extends BaseScene {
         A + 'shelter_icon.png',
         A + 'raid_button.png',
         A + 'Raid_icon.png',
-        A + 'menu_button2 1.png',
-        A + 'store_icon 1.png',
-        A + 'skin_icon 1.png',
-        A + 'icon_sword_menu 1.png',
-        A + 'journal_icon 1.png',
-        A + 'collection_icon 1.png',
         A + 'Прямоугольник 7.png',
         A + 'egg_sh.png',
         A + 'wt_bg.png',
@@ -303,43 +297,6 @@ export class MainScene extends BaseScene {
 
     this.addChild(this.raidBtn)
 
-    // === НИЖНЕЕ МЕНЮ ===
-    this.buildBottomMenu(t)
-  }
-
-  private buildBottomMenu(t: (n: string) => Texture): void {
-    // Точные координаты и стили из Figma
-    const buttons = [
-      { x: 0, y: 1701, w: 211, icon: 'store_icon 1.png', iconX: 55, iconY: 1723, iconW: 102, label: 'МАГАЗИН', labelX: 106, labelY: 1854, fontSize: 34, action: () => navigateTo('shop') },
-      { x: 210, y: 1701, w: 211, icon: 'skin_icon 1.png', iconX: 268, iconY: 1718, iconW: 94, label: 'СКИНЫ', labelX: 316, labelY: 1854, fontSize: 34, action: () => navigateTo('profile') },
-      { x: 420, y: 1694, w: 239, icon: 'icon_sword_menu 1.png', iconX: 485, iconY: 1715, iconW: 109, label: 'ИГРАТЬ', labelX: 540, labelY: 1854, fontSize: 46, action: () => this.startHunt() },
-      { x: 659, y: 1701, w: 211, icon: 'journal_icon 1.png', iconX: 724, iconY: 1725, iconW: 86, label: 'ЖУРНАЛ', labelX: 766, labelY: 1854, fontSize: 34, action: () => navigateTo('journal') },
-      { x: 869, y: 1701, w: 211, icon: 'collection_icon 1.png', iconX: 930, iconY: 1720, iconW: 99, label: 'КОЛЛЕКЦИЯ', labelX: 977, labelY: 1849, fontSize: 34, action: () => navigateTo('collection') },
-    ]
-
-    for (const b of buttons) {
-      const container = new Container()
-      container.eventMode = 'static'
-      container.cursor = 'pointer'
-      container.on('pointerdown', b.action)
-
-      // Кнопка-подложка
-      container.addChild(this.spr(t('menu_button2 1.png'), b.x, b.y, b.w))
-
-      // Иконка
-      container.addChild(this.spr(t(b.icon), b.iconX, b.iconY, b.iconW))
-
-      // Текст: Figma size=34/46, color=#e5f3eb, shadow=0 3 0 rgba(9,35,67,0.51), uppercase
-      const label = this.createText(b.label, {
-        fontSize: b.fontSize, fill: 0xe5f3eb,
-        dropShadow: { color: 0x092343, alpha: 0.51, angle: Math.PI / 2, distance: 3, blur: 0 },
-      })
-      label.anchor.set(0.5, 0.5)
-      label.position.set(b.labelX, b.labelY)
-      container.addChild(label)
-
-      this.addChild(container)
-    }
   }
 
   // === Утилиты ===

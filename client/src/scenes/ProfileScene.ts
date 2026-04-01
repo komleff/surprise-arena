@@ -4,7 +4,7 @@ import { Button } from '../ui/Button'
 import { Panel } from '../ui/Panel'
 import { Label } from '../ui/Label'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
-import { popScreen, pushScreen, profileData, selectedProfileId, isLoading } from '../state/GameState'
+import { popScreen, pushScreen, navigateTo, profileData, selectedProfileId, isLoading } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 import * as DuelClient from '../services/DuelClient'
 import { League } from '@surprise-arena/shared'
@@ -87,18 +87,10 @@ export class ProfileScene extends BaseScene {
     this.removeChildren()
 
     // Кнопка «Назад»
-    const backBtn = new Button('Назад', {
-      width: 256,
-      height: Spacing.buttonHeight,
-      color: Colors.btnDisabled,
-    })
-    backBtn.x = Spacing.md
-    backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => {
+    this.createBackBtn(() => {
       selectedProfileId.value = null
-      popScreen()
-    })
-    this.addChild(backBtn)
+      if (!popScreen()) navigateTo('main')
+    }).then(b => this.addChild(b))
 
     // Карточка профиля
     const cardWidth = this.screenWidth - Spacing.md * 2
@@ -198,18 +190,10 @@ export class ProfileScene extends BaseScene {
     errLabel.y = this.screenHeight / 2
     this.addChild(errLabel)
 
-    const backBtn = new Button('Назад', {
-      width: 256,
-      height: Spacing.buttonHeight,
-      color: Colors.btnDisabled,
-    })
-    backBtn.x = Spacing.md
-    backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => {
+    this.createBackBtn(() => {
       selectedProfileId.value = null
-      popScreen()
-    })
-    this.addChild(backBtn)
+      if (!popScreen()) navigateTo('main')
+    }).then(b => this.addChild(b))
   }
 
   /** Запуск рейда */
