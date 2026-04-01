@@ -330,6 +330,7 @@ let refreshing = false
 export function MainScreen() {
   const timerRef = useRef<number>(0)
   const [comebackTimeLeft, setComebackTimeLeft] = useState('')
+  const [hideTimeLeft, setHideTimeLeft] = useState('')
 
   // Инжектируем стили
   useEffect(() => {
@@ -376,6 +377,21 @@ export function MainScreen() {
         }
       } else {
         setComebackTimeLeft(prev => prev ? '' : prev)
+      }
+
+      // Обратный отсчёт укрытия
+      const hideUntil = profileData.value?.profile?.hideUntil
+      if (hideUntil) {
+        const hideDiff = new Date(hideUntil).getTime() - Date.now()
+        if (hideDiff > 0) {
+          const hideHours = Math.floor(hideDiff / 3600000)
+          const hideMins = Math.floor((hideDiff % 3600000) / 60000)
+          setHideTimeLeft(hideHours > 0 ? `${hideHours}ч ${hideMins}м` : `${hideMins}м`)
+        } else {
+          setHideTimeLeft('')
+        }
+      } else {
+        setHideTimeLeft('')
       }
     }, 1000)
     return () => window.clearInterval(timerRef.current)
@@ -570,19 +586,11 @@ export function MainScreen() {
         )}
 
         {/* Укрытие */}
-        {isHidden && (() => {
-          const hideUntil = profile.hideUntil ? new Date(profile.hideUntil).getTime() : null
-          const now = Date.now()
-          const remaining = hideUntil ? Math.max(0, hideUntil - now) : null
-          const hours = remaining ? Math.floor(remaining / 3600000) : 0
-          const mins = remaining ? Math.floor((remaining % 3600000) / 60000) : 0
-          const timeStr = hours > 0 ? `${hours}ч ${mins}м` : `${mins}м`
-          return (
-            <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
-              💤 Укрытие ({timeStr}) — атака снимет защиту
-            </div>
-          )
-        })()}
+        {isHidden && (
+          <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
+            💤 Укрытие ({hideTimeLeft}) — атака снимет защиту
+          </div>
+        )}
 
         {/* Кнопки действий */}
         <div class="action-buttons">
