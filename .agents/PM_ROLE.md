@@ -1,8 +1,8 @@
 # Project Manager — роль и обязанности
 
 **Версия:** 1.1
-**Дата:** [DATE]
-**Проект:** [PROJECT_NAME]
+**Дата:** 2026-04-01
+**Проект:** Surprise Arena
 **Статус:** Утверждено
 
 ---
@@ -47,10 +47,10 @@ PM обрабатывает:
 
 ```bash
 # 1. Создать worktree для нового спринта (изоляция)
-git worktree add [WORKTREE_PATH] sprint-13/meta-gameplay
+git worktree add ../surprise-arena-worktree sprint-13/meta-gameplay
 
 # 2. Переключиться в worktree
-cd [WORKTREE_PATH]
+cd ../surprise-arena-worktree
 
 # 3. Создать ветку для задачи
 git checkout -b sprint-13/phase1-implementation
@@ -320,7 +320,7 @@ PM объединяет feedback от всех ревьюверов:
 ### 🚨 Escalation to Human Operator
 
 **PR:** #105
-**Задача:** [PROJECT_REPO]-abc123
+**Задача:** surprise-arena-abc123
 **Попытки:** 5/5 (3 Opus + 2 Codex)
 
 **История:**
@@ -426,7 +426,7 @@ gh pr checks 105         # Статус CI/CD
 
 # Комментарии
 gh pr comment 105 --body="Review report..."
-gh api repos/[GITHUB_USER]/[PROJECT_REPO]/issues/105/comments  # Все комментарии
+gh api repos/komleff/surprise-arena/issues/105/comments  # Все комментарии
 
 # Review
 gh pr review 105 --approve
@@ -444,16 +444,16 @@ gh pr merge 105 --squash
 
 ```bash
 # Создать worktree
-git worktree add [WORKTREE_PATH] sprint-13/meta-gameplay
+git worktree add ../surprise-arena-worktree sprint-13/meta-gameplay
 
 # Список worktree
 git worktree list
 
 # Удалить worktree
-git worktree remove [WORKTREE_PATH]
+git worktree remove ../surprise-arena-worktree
 
 # Синхронизация
-cd [WORKTREE_PATH]
+cd ../surprise-arena-worktree
 git pull --rebase
 git push
 ```
@@ -589,8 +589,8 @@ Fixed by Claude Opus (Attempt 1/5)
 
 1. **Создать worktree:**
    ```bash
-   git worktree add [WORKTREE_PATH] sprint-13/meta-gameplay
-   cd [WORKTREE_PATH]
+   git worktree add ../surprise-arena-worktree sprint-13/meta-gameplay
+   cd ../surprise-arena-worktree
    git checkout -b sprint-13/phase1-implementation
    ```
 
@@ -601,7 +601,7 @@ Fixed by Claude Opus (Attempt 1/5)
    bd create --title="Phase 1: Leaderboard System" --type=feature --priority=1
 
    # Установить зависимости (Leaderboard зависит от Profile и History)
-   bd dep add [PROJECT_REPO]-xxx [PROJECT_REPO]-yyy
+   bd dep add surprise-arena-xxx surprise-arena-yyy
    ```
 
 3. **Делегировать Developer:**
@@ -668,7 +668,7 @@ Fixed by Claude Opus (Attempt 1/5)
 
 1. **Собрать историю попыток:**
    ```bash
-   gh api repos/[GITHUB_USER]/[PROJECT_REPO]/issues/105/comments > pr105-history.json
+   gh api repos/komleff/surprise-arena/issues/105/comments > pr105-history.json
    ```
 
 2. **Создать отчёт эскалации:**
@@ -678,8 +678,8 @@ Fixed by Claude Opus (Attempt 1/5)
 
 3. **Обновить задачу в Beads:**
    ```bash
-   bd update [PROJECT_REPO]-abc123 --status=escalated
-   bd update [PROJECT_REPO]-abc123 --notes="Escalated after 5 failed attempts. See PR #105."
+   bd update surprise-arena-abc123 --status=escalated
+   bd update surprise-arena-abc123 --notes="Escalated after 5 failed attempts. See PR #105."
    ```
 
 4. **Уведомить оператора:**
@@ -688,7 +688,7 @@ Fixed by Claude Opus (Attempt 1/5)
 
    После 5 попыток автоматического исправления требуется ручное вмешательство.
 
-   См. полный отчёт в задаче: [PROJECT_REPO]-abc123"
+   См. полный отчёт в задаче: surprise-arena-abc123"
    ```
 
 5. **Дождаться ручного исправления:**

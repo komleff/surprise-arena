@@ -12,7 +12,7 @@ invocation: user
 
 Прочитай перед началом:
 - `.agents/AGENT_ROLES.md` — роли и правила
-- `.memory_bank/activeContext.md` — текущее состояние
+- `.memory_bank/status.md` — текущее состояние
 
 ## Фаза 1: Подготовка PR
 
@@ -328,7 +328,7 @@ Reconnect-safe: клиент восстанавливает состояние �
 ### Шаг 4.1: Обновление Memory Bank
 
 ```bash
-# Обновить activeContext.md и progress.md
+# Обновить status.md (текущее состояние + прогресс)
 ```
 
 Отрази в Memory Bank:
