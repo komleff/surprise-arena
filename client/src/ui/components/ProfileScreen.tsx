@@ -368,12 +368,6 @@ export function ProfileScreen() {
 
   // Обработчик рейда — проверяем щит перед началом
   const handleRaid = useCallback((targetId: string) => {
-    // Проверка укрытия
-    if (profileData.value?.profile?.isHidden) {
-      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
-        return
-      }
-    }
     // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
@@ -421,9 +415,9 @@ export function ProfileScreen() {
     targetId = other.id
   }
 
-  // Проверка возможности рейда (свой профиль — нельзя)
+  // Проверка возможности рейда (свой профиль — нельзя, в укрытии — нельзя)
   const myWeight = myProfile?.weight ?? 0
-  const canDoRaid = !isOwnProfile && canRaid && myWeight >= 300
+  const canDoRaid = !isOwnProfile && canRaid && myWeight >= 300 && !myProfile?.isHidden
 
   // Загрузка чужого профиля
   if (!isOwnProfile && !otherProfile.value && loading) {
