@@ -1,10 +1,10 @@
 // Тема оформления — цвета, размеры, шрифты
-// Мобильный формат: портрет 19.5:9, разрешение 2K (923×2000)
+// Мобильный формат: портрет 16:9, разрешение 1080×1920 (совпадает с Figma)
 
-// Фиксированное соотношение 19.5:9, дизайнерское разрешение 2K
-export const DESIGN_WIDTH = 923
-export const DESIGN_HEIGHT = 2000
-export const ASPECT_RATIO = 19.5 / 9
+// Фиксированное соотношение 16:9, дизайнерское разрешение = Figma
+export const DESIGN_WIDTH = 1080
+export const DESIGN_HEIGHT = 1920
+export const ASPECT_RATIO = 16 / 9
 
 export const Colors = {
   // Фоны

@@ -6,7 +6,8 @@ import { Colors } from './Theme'
 
 export class Modal extends Container {
   private backdrop: Graphics
-  private panel: Graphics
+  private panelBg: Graphics
+  private panelContainer: Container
   private contentContainer: Container
   private _contentWidth: number
   private _contentHeight: number
@@ -26,18 +27,20 @@ export class Modal extends Container {
     this.backdrop.eventMode = 'static'
     this.backdrop.on('pointertap', this._onBackdropTap, this)
 
-    // Панель контента
-    this.panel = new Graphics()
-    this.panel.roundRect(0, 0, contentWidth, contentHeight, 41)
-    this.panel.fill({ color: Colors.bgPanel })
-    this.addChild(this.panel)
+    // Контейнер панели
+    this.panelContainer = new Container()
+    this.panelContainer.eventMode = 'static'
+    this.addChild(this.panelContainer)
 
-    // Панель не пропускает нажатия к бэкдропу
-    this.panel.eventMode = 'static'
+    // Фон панели
+    this.panelBg = new Graphics()
+    this.panelBg.roundRect(0, 0, contentWidth, contentHeight, 41)
+    this.panelBg.fill({ color: Colors.bgPanel })
+    this.panelContainer.addChild(this.panelBg)
 
     // Контейнер для пользовательского содержимого
     this.contentContainer = new Container()
-    this.panel.addChild(this.contentContainer)
+    this.panelContainer.addChild(this.contentContainer)
 
     // По умолчанию скрыта
     this.visible = false
@@ -57,8 +60,8 @@ export class Modal extends Container {
     this.backdrop.fill({ color: Colors.bgOverlay, alpha: 0.7 })
 
     // Центрируем панель
-    this.panel.x = (screenWidth - this._contentWidth) / 2
-    this.panel.y = (screenHeight - this._contentHeight) / 2
+    this.panelContainer.x = (screenWidth - this._contentWidth) / 2
+    this.panelContainer.y = (screenHeight - this._contentHeight) / 2
   }
 
   /** Установить внутреннее содержимое */

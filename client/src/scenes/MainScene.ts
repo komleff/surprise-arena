@@ -1,68 +1,53 @@
-// Главный экран — по макету main.png
-// Сверху вниз: хедер → лига+прогресс → камбэк → яйцо → масса → кнопки → билеты
-// Дизайнерское разрешение: 923×2000 (19.5:9)
+// Главный экран — по макету из Figma (1080×1920)
+// Разрешение дизайна совпадает с Figma, координаты 1:1
 
 import { Container, Graphics, Text, TextStyle, Sprite, Texture, Assets } from 'pixi.js'
 import { BaseScene } from './BaseScene'
-import { Button } from '../ui/Button'
-import { Label } from '../ui/Label'
-import { ProgressBar } from '../ui/ProgressBar'
-import { Colors, Fonts, Spacing, DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
-import { profileData, isLoading, pushScreen, showOverlay } from '../state/GameState'
+import { DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
+import { profileData, isLoading, pushScreen, navigateTo, showOverlay } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 import * as DuelClient from '../services/DuelClient'
 
-// Ширина контента с отступами
-const PADDING = Spacing.md
-const CONTENT_W = DESIGN_WIDTH - PADDING * 2
+// Шрифт из Figma (пользователь подключит файл отдельно, фоллбэк на Arial)
+const FONT = "'Lilita One Rus', 'Lilita One', Arial, sans-serif"
+
+// Путь к ассетам
+const A = '/main-menu/'
 
 export class MainScene extends BaseScene {
-  // --- Хедер ---
-  private avatarCircle!: Graphics
-  private nameLabel!: Label
-  private ticketsIcon!: Text
-  private shardsIcon!: Text
-
-  // --- Лига + прогресс ---
-  private leagueLabel!: Label
-  private progressBar!: ProgressBar
+  // Динамические текстовые элементы
+  private nameText!: Text
+  private ticketsText!: Text
+  private shardsText!: Text
+  private leagueLabel!: Text
   private progressText!: Text
-
-  // --- Камбэк бафф ---
-  private comebackContainer!: Container
-  private comebackBadge!: Graphics
-  private comebackBadgeText!: Text
-  private comebackInfoLabel!: Label
-  private comebackTimerLabel!: Label
-
-  // --- Яйцо ---
-  private eggContainer!: Container
-  private eggSprite: Sprite | null = null
-  private pedestalSprite: Sprite | null = null
-
-  // --- Масса ---
-  private weightLabel!: Label
+  private weightText!: Text
   private hintText!: Text
+  private ticketInfoText!: Text
+  private costText!: Text
 
-  // --- Кнопки ---
-  private shelterButton!: Button
-  private huntButton!: Button
-  private raidButton!: Button
+  // Спрайты для динамического обновления
+  private leagueBarFill: Sprite | null = null
+  private leagueBarFillMaxW = 0
+  private eggSprite: Sprite | null = null
 
-  // --- Инфо билетов ---
-  private ticketInfoLabel!: Label
+  // Кнопки
+  private huntBtn!: Container
+  private shelterBtn!: Container
+  private raidBtn!: Container
 
-  // Подписка
   private unsub: (() => void) | null = null
   private ticketRegenTarget: number | null = null
 
   override onEnter(): void {
-    this.buildLayout()
-    this.refreshFromProfile()
+    this.removeChildren()
 
-    this.unsub = profileData.subscribe(() => {
-      this.refreshFromProfile()
-    })
+    const bg = new Graphics()
+    bg.rect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT)
+    bg.fill({ color: 0x0a0e17 })
+    this.addChild(bg)
+
+    this.loadAssets()
   }
 
   override onExit(): void {
@@ -70,437 +55,404 @@ export class MainScene extends BaseScene {
     this.unsub = null
   }
 
-  override resize(w: number, h: number): void {
-    super.resize(w, h)
-  }
-
   override update(_dt: number): void {
     this.updateTicketTimer()
   }
 
-  // =========================================================================
-  // Построение UI
-  // =========================================================================
+  private async loadAssets(): Promise<void> {
+    try {
+      const textures = await Assets.load([
+        A + 'main_bg_dark.png',
+        A + 'Column.png',
+        A + 'egg.png',
+        A + 'ava_bg.png',
+        A + 'ava.png',
+        A + 'ticket_bg.png',
+        A + 'ticket.png',
+        A + 'crystal_bg.png',
+        A + 'crystal.png',
+        A + 'Growth_League_bar_bg.png',
+        A + 'Growth_League_bar.png',
+        A + 'green_button 1.png',
+        A + 'shelter_button.png',
+        A + 'shelter_icon.png',
+        A + 'raid_button.png',
+        A + 'Raid_icon.png',
+        A + 'menu_button2 1.png',
+        A + 'store_icon 1.png',
+        A + 'skin_icon 1.png',
+        A + 'icon_sword_menu 1.png',
+        A + 'journal_icon 1.png',
+        A + 'collection_icon 1.png',
+        A + 'Прямоугольник 7.png',
+        A + 'egg_sh.png',
+        A + 'wt_bg.png',
+      ]) as Record<string, Texture>
 
-  private buildLayout(): void {
-    this.removeChildren()
-    const cx = DESIGN_WIDTH / 2
+      const t = (name: string) => textures[A + name] as Texture
 
-    // --- Фон (тёмная заливка + фоновая картинка) ---
-    const bg = new Graphics()
-    bg.rect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT)
-    bg.fill({ color: Colors.bgDark })
-    this.addChild(bg)
+      this.buildScene(t)
+      this.refreshFromProfile()
+      this.unsub = profileData.subscribe(() => this.refreshFromProfile())
+    } catch (err) {
+      console.warn('[MainScene] Не удалось загрузить ассеты:', err)
+    }
+  }
 
-    // Загружаем фоновое изображение
-    this.loadBackground()
+  private buildScene(t: (n: string) => Texture): void {
+    // === ФОН (cover) ===
+    const bgTex = t('main_bg_dark.png')
+    const bgSprite = new Sprite(bgTex)
+    const coverScale = Math.max(DESIGN_WIDTH / bgTex.width, DESIGN_HEIGHT / bgTex.height)
+    bgSprite.scale.set(coverScale)
+    bgSprite.x = (DESIGN_WIDTH - bgTex.width * coverScale) / 2
+    bgSprite.y = (DESIGN_HEIGHT - bgTex.height * coverScale) / 2
+    this.addChild(bgSprite)
 
-    // ===================== ХЕДЕР =====================
-    // Аватар (кружок-заглушка)
-    this.avatarCircle = new Graphics()
-    this.avatarCircle.circle(0, 0, 41)
-    this.avatarCircle.fill({ color: Colors.bgCard })
-    this.avatarCircle.x = PADDING + 41
-    this.avatarCircle.y = Spacing.safeTop - 20
-    this.addChild(this.avatarCircle)
+    // === КОЛОННА ===
+    this.addChild(this.spr(t('Column.png'), 227, 1002, 635))
 
-    // Имя игрока
-    this.nameLabel = new Label('', {
-      fontSize: Fonts.size.sm,
-      color: Colors.textWhite,
+    // === ТЕНЬ ЯЙЦА ===
+    // Figma: x=365 y=1020 w=332 h=66, opacity=0.7
+    const eggShadow = this.spr(t('egg_sh.png'), 365, 1020, 332)
+    eggShadow.alpha = 0.7
+    this.addChild(eggShadow)
+
+    // === ЯЙЦО ===
+    // Figma: x=336 y=555 w=408 h=511 → центр-низ (540, 1066)
+    this.eggSprite = new Sprite(t('egg.png'))
+    this.eggSprite.anchor.set(0.5, 1)
+    this.eggSprite.position.set(540, 1066)
+    this.eggSprite.scale.set(408 / t('egg.png').width)
+    this.addChild(this.eggSprite)
+
+    // === ВЕРХНЕЕ МЕНЮ ===
+    this.addChild(this.spr(t('ava_bg.png'), 39, 74, 408))
+    this.addChild(this.spr(t('ava.png'), 36, 66, 79))
+
+    // Имя: Figma cx=272, y=88.61, size=34.793, color=#e5f3eb, stroke=#084a5b
+    this.nameText = this.createText('', {
+      fontSize: 35, fill: 0xe5f3eb,
+      stroke: { color: 0x084a5b, width: 3 },
+      dropShadow: { color: 0x084a5b, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
-    this.nameLabel.x = PADDING + 98
-    this.nameLabel.y = Spacing.safeTop - 38
-    this.addChild(this.nameLabel)
+    this.nameText.anchor.set(0.5, 0.5)
+    this.nameText.position.set(272, 108)
+    this.addChild(this.nameText)
 
-    // Подложка билетов
-    const ticketBg = new Graphics()
-    ticketBg.roundRect(0, 0, 130, 46, 12)
-    ticketBg.fill({ color: 0x1e4366 })
-    ticketBg.stroke({ color: 0x16334e, width: 2 })
-    ticketBg.x = DESIGN_WIDTH - 290
-    ticketBg.y = Spacing.safeTop - 44
-    this.addChild(ticketBg)
+    // Билеты
+    this.addChild(this.spr(t('ticket_bg.png'), 602, 74, 176))
+    this.addChild(this.spr(t('ticket.png'), 576, 41, 105))
 
-    // Билеты — белый текст с серой обводкой
-    this.ticketsIcon = new Text({
-      text: '🎟 0',
-      style: new TextStyle({
-        fontFamily: Fonts.main,
-        fontSize: Fonts.size.sm,
-        fill: Colors.textWhite,
-        stroke: { color: 0x6b7280, width: 4 },
-      }),
+    // Число билетов: Figma cx=686.57, y=79.18, size=47.938, stroke=#084a5b
+    this.ticketsText = this.createText('0', {
+      fontSize: 48, fill: 0xe5f3eb,
+      stroke: { color: 0x084a5b, width: 3 },
+      dropShadow: { color: 0x084a5b, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
-    this.ticketsIcon.x = ticketBg.x + 12
-    this.ticketsIcon.y = Spacing.safeTop - 38
-    this.addChild(this.ticketsIcon)
+    this.ticketsText.anchor.set(0.5, 0.5)
+    this.ticketsText.position.set(687, 108)
+    this.addChild(this.ticketsText)
 
-    // Подложка осколков
-    const shardBg = new Graphics()
-    shardBg.roundRect(0, 0, 130, 46, 12)
-    shardBg.fill({ color: 0x1e4366 })
-    shardBg.stroke({ color: 0x16334e, width: 2 })
-    shardBg.x = DESIGN_WIDTH - 149
-    shardBg.y = Spacing.safeTop - 44
-    this.addChild(shardBg)
+    // Кристаллы
+    this.addChild(this.spr(t('crystal_bg.png'), 822, 73, 176))
+    this.addChild(this.spr(t('crystal.png'), 796, 68, 84))
 
-    // Осколки — белый текст с серой обводкой
-    this.shardsIcon = new Text({
-      text: '💎 0',
-      style: new TextStyle({
-        fontFamily: Fonts.main,
-        fontSize: Fonts.size.sm,
-        fill: Colors.textWhite,
-        stroke: { color: 0x6b7280, width: 4 },
-      }),
+    // Число кристаллов: Figma cx=923.25, y=79.18, size=47.938, stroke=black
+    this.shardsText = this.createText('0', {
+      fontSize: 48, fill: 0xe5f3eb,
+      stroke: { color: 0x000000, width: 3 },
+      dropShadow: { color: 0x000000, angle: Math.PI / 2, distance: 4, blur: 1 },
     })
-    this.shardsIcon.x = shardBg.x + 12
-    this.shardsIcon.y = Spacing.safeTop - 38
-    this.addChild(this.shardsIcon)
+    this.shardsText.anchor.set(0.5, 0.5)
+    this.shardsText.position.set(923, 108)
+    this.addChild(this.shardsText)
 
-    let y = Spacing.safeTop + 41
-
-    // ===================== ЛИГА =====================
-    this.leagueLabel = new Label('Лига роста', {
-      fontSize: Fonts.size.lg,
-      color: Colors.textWhite,
-      align: 'center',
+    // === ЛИГА ===
+    // "Лига роста": Figma cx=536.57, y=222.2, size=54.558, зелёная обводка
+    this.leagueLabel = this.createText('Лига роста', {
+      fontSize: 55, fill: 0xe5f3eb,
+      stroke: { color: 0x2d5a1e, width: 5 },
     })
+    this.leagueLabel.anchor.set(0.5, 0.5)
+    this.leagueLabel.position.set(537, 252)
     this.addChild(this.leagueLabel)
-    this.leagueLabel.x = cx - 128
-    this.leagueLabel.y = y
-    y += 77
 
-    // Прогресс-бар лиги
-    this.progressBar = new ProgressBar(CONTENT_W, 62, {
-      bgColor: Colors.bgCard,
-      fillColor: Colors.green,
-      radius: 31,
-    })
-    this.progressBar.x = PADDING
-    this.progressBar.y = y
-    this.addChild(this.progressBar)
+    // Фон бара
+    this.addChild(this.spr(t('Growth_League_bar_bg.png'), 203, 306, 668))
 
-    // Текст на прогресс-баре
-    this.progressText = new Text({
-      text: '0гр/500гр',
-      style: new TextStyle({
-        fontFamily: Fonts.main,
-        fontSize: Fonts.size.sm,
-        fill: Colors.textWhite,
-        fontWeight: 'bold',
-      }),
+    // Заполнение бара
+    this.leagueBarFill = this.spr(t('Growth_League_bar.png'), 204, 309, 457)
+    this.leagueBarFillMaxW = this.leagueBarFill.width
+    this.addChild(this.leagueBarFill)
+
+    // Текст прогресса: Figma cx=539.93, y=308.68, size=54.558, зелёная обводка
+    this.progressText = this.createText('0/500', {
+      fontSize: 55, fill: 0xe5f3eb,
+      stroke: { color: 0x2d5a1e, width: 5 },
     })
-    this.progressText.anchor.set(0.5)
-    this.progressText.x = cx
-    this.progressText.y = y + 31
+    this.progressText.anchor.set(0.5, 0.5)
+    this.progressText.position.set(540, 338)
     this.addChild(this.progressText)
-    y += 87
 
-    // ===================== КАМБЭК БАФФ =====================
-    this.comebackContainer = new Container()
-    this.comebackContainer.y = y
-    this.comebackContainer.visible = false
-    this.addChild(this.comebackContainer)
+    // === ФОН МАССЫ ===
+    // Figma: x=250 y=1081 w=578 h=96, opacity=0.8
+    const wtBg = this.spr(t('wt_bg.png'), 250, 1081, 578)
+    wtBg.alpha = 0.8
+    this.addChild(wtBg)
 
-    // Жёлтый бейдж "x2"
-    this.comebackBadge = new Graphics()
-    this.comebackBadge.roundRect(0, 0, 103, 56, 15)
-    this.comebackBadge.fill({ color: Colors.yellow })
-    this.comebackBadge.x = PADDING
-    this.comebackContainer.addChild(this.comebackBadge)
-
-    this.comebackBadgeText = new Text({
-      text: 'x2',
-      style: new TextStyle({
-        fontFamily: Fonts.main,
-        fontSize: Fonts.size.md,
-        fill: Colors.bgDark,
-        fontWeight: 'bold',
-      }),
+    // === МАССА ===
+    // Figma: cx≈540, y=1070, size=95.029, color=#fcdf50, stroke=#333130
+    this.weightText = this.createText('0гр', {
+      fontSize: 95, fill: 0xfcdf50,
+      stroke: { color: 0x333130, width: 6 },
+      dropShadow: { color: 0x333130, angle: Math.PI / 2, distance: 4, blur: 2 },
     })
-    this.comebackBadgeText.anchor.set(0.5)
-    this.comebackBadgeText.x = PADDING + 51
-    this.comebackBadgeText.y = 28
-    this.comebackContainer.addChild(this.comebackBadgeText)
+    this.weightText.anchor.set(0.5, 0.5)
+    this.weightText.position.set(540, 1120)
+    this.addChild(this.weightText)
 
-    // "на 5 побед!"
-    this.comebackInfoLabel = new Label('на 5 побед!', {
-      fontSize: Fonts.size.xs,
-      color: Colors.yellow,
+    // Подсказка: Figma cx≈540, y=1193, size=37.913, stroke=#333130
+    this.hintText = this.createText('', {
+      fontSize: 38, fill: 0xe5f3eb,
+      stroke: { color: 0x333130, width: 4 },
+      dropShadow: { color: 0x333130, angle: Math.PI / 2, distance: 4, blur: 0 },
     })
-    this.comebackInfoLabel.x = PADDING + 123
-    this.comebackInfoLabel.y = 5
-    this.comebackContainer.addChild(this.comebackInfoLabel)
-
-    // Таймер
-    this.comebackTimerLabel = new Label('', {
-      fontSize: Fonts.size.xs,
-      color: Colors.yellow,
-    })
-    this.comebackTimerLabel.x = PADDING + 123
-    this.comebackTimerLabel.y = 31
-    this.comebackContainer.addChild(this.comebackTimerLabel)
-
-    y += 77
-
-    // ===================== ЯЙЦО НА ПЬЕДЕСТАЛЕ =====================
-    // Позиция задаётся в layoutPositions()
-    this.eggContainer = new Container()
-    this.eggContainer.x = cx
-    this.addChild(this.eggContainer)
-
-    // Загружаем спрайты монумента и яйца
-    this.loadEggAndPedestal()
-
-    // ===================== МАССА =====================
-    this.weightLabel = new Label('0гр', {
-      fontSize: Fonts.size.title,
-      color: Colors.cyan,
-      align: 'center',
-    })
-    this.addChild(this.weightLabel)
-    y += 128
-
-    // Подсказка "Ещё X гр. до лиги сюрпризов!" — белый текст с серой обводкой
-    this.hintText = new Text({
-      text: '',
-      style: new TextStyle({
-        fontFamily: Fonts.main,
-        fontSize: Fonts.size.sm,
-        fill: Colors.textWhite,
-        stroke: { color: 0x6b7280, width: 4 },
-        align: 'center',
-      }),
-    })
+    this.hintText.anchor.set(0.5, 0.5)
+    this.hintText.position.set(540, 1213)
     this.addChild(this.hintText)
-    y += 77
 
-    // ===================== КНОПКИ (ряд из 3) =====================
-    // Укрытие (маленькая, слева)
-    this.shelterButton = new Button('🏠', {
-      width: 144,
-      height: 144,
-      color: Colors.bgCard,
-      fontSize: Fonts.size.xl,
+    // === ПОДЛОЖКА ПОД КНОПКОЙ (низ) ===
+    this.addChild(this.spr(t('Прямоугольник 7.png'), 236, 1479, 605))
+
+    // === ЗЕЛЁНАЯ КНОПКА ОХОТА ===
+    this.huntBtn = new Container()
+    this.huntBtn.eventMode = 'static'
+    this.huntBtn.cursor = 'pointer'
+    this.huntBtn.on('pointerdown', () => this.startHunt())
+
+    this.huntBtn.addChild(this.spr(t('green_button 1.png'), 210, 1383, 659))
+
+    // "Охота": Figma x=327.76, y=1404, size=66.363, зелёная обводка
+    const huntLabel = this.createText('Охота ', {
+      fontSize: 66, fill: 0xe5f3eb,
+      stroke: { color: 0x2d5a1e, width: 5 },
     })
-    this.shelterButton.onPress(() => pushScreen('hide'))
-    this.addChild(this.shelterButton)
+    huntLabel.position.set(328, 1404)
+    this.huntBtn.addChild(huntLabel)
 
-    // Охота (большая, центр)
-    this.huntButton = new Button('Охота 🎟1', {
-      width: 513,
-      height: 144,
-      color: Colors.btnSuccess,
-      fontSize: Fonts.size.xl,
+    // Иконка билета у кнопки: Figma x=593, y=1389, w=97
+    const huntTicket = this.spr(t('ticket.png'), 580, 1385, 90)
+    this.huntBtn.addChild(huntTicket)
+
+    // "1": Figma x=639, y=1410, size=66.363, зелёная обводка
+    this.costText = this.createText('1', {
+      fontSize: 66, fill: 0xe5f3eb,
+      stroke: { color: 0x2d5a1e, width: 5 },
     })
-    this.huntButton.onPress(() => this.startHunt())
-    this.addChild(this.huntButton)
+    this.costText.position.set(660, 1404)
+    this.huntBtn.addChild(this.costText)
 
-    // Рейд (маленькая, справа)
-    this.raidButton = new Button('🏆', {
-      width: 144,
-      height: 144,
-      color: Colors.bgCard,
-      fontSize: Fonts.size.xl,
+    this.addChild(this.huntBtn)
+
+    // Инфо билетов: Figma cx=538, y=1544, size=42.634
+    this.ticketInfoText = this.createText('', {
+      fontSize: 43, fill: 0xe5f3eb,
     })
-    this.raidButton.onPress(() => showOverlay('leaderboard'))
-    this.addChild(this.raidButton)
+    this.ticketInfoText.anchor.set(0.5, 0.5)
+    this.ticketInfoText.position.set(538, 1574)
+    this.addChild(this.ticketInfoText)
 
-    y += 180
+    // === УКРЫТИЕ ===
+    this.shelterBtn = new Container()
+    this.shelterBtn.eventMode = 'static'
+    this.shelterBtn.cursor = 'pointer'
+    this.shelterBtn.on('pointerdown', () => pushScreen('hide'))
 
-    // ===================== ИНФО БИЛЕТОВ =====================
-    this.ticketInfoLabel = new Label('', {
-      fontSize: Fonts.size.sm,
-      color: Colors.textGray,
+    this.shelterBtn.addChild(this.spr(t('shelter_button.png'), 14, 1377, 174))
+    this.shelterBtn.addChild(this.spr(t('shelter_icon.png'), 35, 1358, 133))
+
+    // "УКРЫТИЕ": Figma cx=100.82, y=1487.67, size=30, uppercase, white, тёмно-зелёная обводка
+    const shelterLabel = this.createText('УКРЫТИЕ', {
+      fontSize: 30, fill: 0xffffff,
+      stroke: { color: 0x1a3a1a, width: 4 },
+    })
+    shelterLabel.anchor.set(0.5, 0.5)
+    shelterLabel.position.set(101, 1504)
+    this.shelterBtn.addChild(shelterLabel)
+
+    this.addChild(this.shelterBtn)
+
+    // === РЕЙД ===
+    this.raidBtn = new Container()
+    this.raidBtn.eventMode = 'static'
+    this.raidBtn.cursor = 'pointer'
+    this.raidBtn.on('pointerdown', () => showOverlay('leaderboard'))
+
+    this.raidBtn.addChild(this.spr(t('raid_button.png'), 892, 1377, 174))
+    this.raidBtn.addChild(this.spr(t('Raid_icon.png'), 918, 1361, 123))
+
+    // "РЕЙД": Figma cx=979.6, y=1482.19, size=30, uppercase, white, тёмно-синяя обводка
+    const raidLabel = this.createText('РЕЙД', {
+      fontSize: 30, fill: 0xffffff,
+      stroke: { color: 0x1a1a3a, width: 4 },
+    })
+    raidLabel.anchor.set(0.5, 0.5)
+    raidLabel.position.set(980, 1503)
+    this.raidBtn.addChild(raidLabel)
+
+    this.addChild(this.raidBtn)
+
+    // === НИЖНЕЕ МЕНЮ ===
+    this.buildBottomMenu(t)
+  }
+
+  private buildBottomMenu(t: (n: string) => Texture): void {
+    // Точные координаты и стили из Figma
+    const buttons = [
+      { x: 0, y: 1701, w: 211, icon: 'store_icon 1.png', iconX: 55, iconY: 1723, iconW: 102, label: 'МАГАЗИН', labelX: 106, labelY: 1854, fontSize: 34, action: () => navigateTo('shop') },
+      { x: 210, y: 1701, w: 211, icon: 'skin_icon 1.png', iconX: 268, iconY: 1718, iconW: 94, label: 'СКИНЫ', labelX: 316, labelY: 1854, fontSize: 34, action: () => navigateTo('profile') },
+      { x: 420, y: 1694, w: 239, icon: 'icon_sword_menu 1.png', iconX: 485, iconY: 1715, iconW: 109, label: 'ИГРАТЬ', labelX: 540, labelY: 1854, fontSize: 46, action: () => this.startHunt() },
+      { x: 659, y: 1701, w: 211, icon: 'journal_icon 1.png', iconX: 724, iconY: 1725, iconW: 86, label: 'ЖУРНАЛ', labelX: 766, labelY: 1854, fontSize: 34, action: () => navigateTo('journal') },
+      { x: 869, y: 1701, w: 211, icon: 'collection_icon 1.png', iconX: 930, iconY: 1720, iconW: 99, label: 'КОЛЛЕКЦИЯ', labelX: 975, labelY: 1854, fontSize: 34, action: () => navigateTo('collection') },
+    ]
+
+    for (const b of buttons) {
+      const container = new Container()
+      container.eventMode = 'static'
+      container.cursor = 'pointer'
+      container.on('pointerdown', b.action)
+
+      // Кнопка-подложка
+      container.addChild(this.spr(t('menu_button2 1.png'), b.x, b.y, b.w))
+
+      // Иконка
+      container.addChild(this.spr(t(b.icon), b.iconX, b.iconY, b.iconW))
+
+      // Текст: Figma size=34/46, color=#e5f3eb, shadow=0 3 0 rgba(9,35,67,0.51), uppercase
+      const label = this.createText(b.label, {
+        fontSize: b.fontSize, fill: 0xe5f3eb,
+        dropShadow: { color: 0x092343, alpha: 0.51, angle: Math.PI / 2, distance: 3, blur: 0 },
+      })
+      label.anchor.set(0.5, 0.5)
+      label.position.set(b.labelX, b.labelY)
+      container.addChild(label)
+
+      this.addChild(container)
+    }
+  }
+
+  // === Утилиты ===
+
+  /** Создать спрайт по Figma-координатам (1:1 с дизайном) */
+  private spr(tex: Texture, x: number, y: number, w: number): Sprite {
+    const s = new Sprite(tex)
+    s.scale.set(w / tex.width)
+    s.position.set(x, y)
+    return s
+  }
+
+  /** Создать текст с точными стилями из Figma */
+  private createText(str: string, opts: {
+    fontSize: number
+    fill: number
+    stroke?: { color: number; width: number }
+    dropShadow?: { color: number; alpha?: number; angle: number; distance: number; blur: number }
+  }): Text {
+    const style: Partial<TextStyle> = {
+      fontFamily: FONT,
+      fontSize: opts.fontSize,
+      fill: opts.fill,
+      fontWeight: 'bold',
       align: 'center',
-    })
-    this.addChild(this.ticketInfoLabel)
-
-    // Начальная расстановка
-    this.layoutPositions()
-  }
-
-  /** Загрузить спрайты монумента и яйца */
-  private async loadEggAndPedestal(): Promise<void> {
-    try {
-      const [pedestalTex, eggTex] = await Promise.all([
-        Assets.load<Texture>('/manument.png'),
-        Assets.load<Texture>('/egg.png'),
-      ])
-
-      // Монумент
-      const pedestalW = 630
-      this.pedestalSprite = new Sprite(pedestalTex)
-      this.pedestalSprite.anchor.set(0.5, 1) // низ по центру
-      const pScale = pedestalW / pedestalTex.width
-      this.pedestalSprite.scale.set(pScale)
-      this.pedestalSprite.y = 0 // низ монумента = y контейнера (задаётся в layoutPositions)
-      this.eggContainer.addChild(this.pedestalSprite)
-
-      // Яйцо — стоит на монументе, немного заходит на верхушку
-      const baseEggH = 600
-      this.eggSprite = new Sprite(eggTex)
-      this.eggSprite.anchor.set(0.5, 1) // низ по центру
-      const eScale = baseEggH / eggTex.height
-      this.eggSprite.scale.set(eScale)
-      // Верх монумента + смещение вниз чтобы яйцо «сидело» на плите
-      const pedestalTop = -pedestalTex.height * pScale
-      this.eggSprite.y = pedestalTop + 60
-      this.eggContainer.addChild(this.eggSprite)
-
-      // Обновляем масштаб яйца по текущей массе
-      this.updateEggScale()
-    } catch (err) {
-      console.warn('[MainScene] Не удалось загрузить egg.png / manument.png:', err)
     }
-  }
-
-  /** Обновить масштаб яйца по текущей массе */
-  private updateEggScale(): void {
-    if (!this.eggSprite) return
-    const weight = profileData.value?.profile.weight ?? 100
-    const scaleFactor = Math.min(1.3, Math.max(0.7, weight / 500))
-    const baseEggH = 600
-    const eggTexH = this.eggSprite.texture.height
-    const baseScale = baseEggH / eggTexH
-    this.eggSprite.scale.set(baseScale * scaleFactor)
-  }
-
-  /** Загрузить фоновое изображение (cover) */
-  private async loadBackground(): Promise<void> {
-    try {
-      const texture = await Assets.load<Texture>('/back.png')
-      const sprite = new Sprite(texture)
-
-      // Cover-масштабирование — заполняем весь экран, обрезая по краям
-      const scaleX = DESIGN_WIDTH / texture.width
-      const scaleY = DESIGN_HEIGHT / texture.height
-      const coverScale = Math.max(scaleX, scaleY)
-      sprite.scale.set(coverScale)
-      sprite.x = (DESIGN_WIDTH - texture.width * coverScale) / 2
-      sprite.y = (DESIGN_HEIGHT - texture.height * coverScale) / 2
-
-      // Вставляем сразу после заливки (индекс 1)
-      this.addChildAt(sprite, 1)
-    } catch (err) {
-      console.warn('[MainScene] Не удалось загрузить back.png:', err)
+    if (opts.stroke) {
+      style.stroke = { color: opts.stroke.color, width: opts.stroke.width }
     }
+    if (opts.dropShadow) {
+      (style as Record<string, unknown>).dropShadow = true;
+      (style as Record<string, unknown>).dropShadowColor = opts.dropShadow.color;
+      (style as Record<string, unknown>).dropShadowAlpha = opts.dropShadow.alpha ?? 1;
+      (style as Record<string, unknown>).dropShadowAngle = opts.dropShadow.angle;
+      (style as Record<string, unknown>).dropShadowDistance = opts.dropShadow.distance;
+      (style as Record<string, unknown>).dropShadowBlur = opts.dropShadow.blur
+    }
+    return new Text({ text: str, style: new TextStyle(style) })
   }
 
-  // =========================================================================
-  // Обновление данных
-  // =========================================================================
+  // === Обновление данных ===
 
   private refreshFromProfile(): void {
     const data = profileData.value
     if (!data) return
 
-    const { profile, tickets, shards, comeback } = data
-    const cx = DESIGN_WIDTH / 2
+    const { profile, tickets, shards } = data
 
-    // Хедер
-    this.nameLabel.setText(profile.displayName)
-    this.ticketsIcon.text = `🎟 ${tickets.count}`
-    this.shardsIcon.text = `💎 ${shards.balance}`
+    this.nameText.text = profile.displayName
+    this.ticketsText.text = `${tickets.count}`
+    this.shardsText.text = `${shards.balance}`
 
-    // Лига
     const isGrowth = profile.league === 'growth'
-    const leagueText = isGrowth ? 'Лига роста' : 'Лига сюрпризов'
-    this.leagueLabel.setText(leagueText)
-    this.leagueLabel.x = cx - this.leagueLabel.width / 2
+    this.leagueLabel.text = isGrowth ? 'Лига роста' : 'Лига сюрпризов'
 
-    // Прогресс-бар (до 500г — порог лиги сюрпризов)
     const threshold = data.balanceHints?.surpriseExitThreshold ?? 500
     const target = isGrowth ? threshold : 1000
     const progress = Math.min(1, profile.weight / target)
-    this.progressBar.setProgress(progress)
+    if (this.leagueBarFill) {
+      this.leagueBarFill.width = this.leagueBarFillMaxW * progress
+    }
     this.progressText.text = `${Math.round(profile.weight)}гр/${target}гр`
 
-    // Камбэк бафф
-    if (comeback?.active) {
-      this.comebackContainer.visible = true
-      this.comebackBadgeText.text = `x${comeback.multiplier ?? 2}`
-      this.comebackInfoLabel.setText(`на ${comeback.winsLeft ?? 0} побед!`)
-      if (comeback.expiresAt) {
-        const remain = new Date(comeback.expiresAt).getTime() - Date.now()
-        if (remain > 0) {
-          const m = Math.floor(remain / 60_000)
-          const s = Math.floor((remain % 60_000) / 1_000)
-          this.comebackTimerLabel.setText(`${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`)
-        }
-      }
-    } else {
-      this.comebackContainer.visible = false
+    this.weightText.text = `${Math.round(profile.weight)}гр`
+
+    // Масштаб яйца по массе (anchor=center-bottom, растёт вверх)
+    if (this.eggSprite) {
+      const baseScale = 408 / this.eggSprite.texture.width
+      const weightFactor = Math.min(1.3, Math.max(0.8, profile.weight / 500))
+      this.eggSprite.scale.set(baseScale * weightFactor)
     }
 
-    // Яйцо масштабируется по массе
-    this.updateEggScale()
-
-    // Масса (крупно)
-    this.weightLabel.setText(`${Math.round(profile.weight)}гр`)
-    this.weightLabel.x = cx - this.weightLabel.width / 2
-
-    // Подсказка
     if (isGrowth) {
       const remaining = Math.max(0, threshold - profile.weight)
       this.hintText.text = `Ещё ${Math.round(remaining)} гр. до лиги сюрпризов!`
     } else {
       this.hintText.text = 'Лига сюрпризов — будьте осторожны!'
     }
-    this.hintText.x = cx - this.hintText.width / 2
 
-    // Билеты (под кнопками)
-    let ticketText = `${tickets.count}/${tickets.maxTickets}`
+    let ticketStr = `${tickets.count}/${tickets.maxTickets}`
     if (tickets.nextRegenAt) {
       this.ticketRegenTarget = new Date(tickets.nextRegenAt).getTime()
     } else {
       this.ticketRegenTarget = null
-      ticketText += ' (полный запас)'
+      ticketStr += ' (полный запас)'
     }
-    this.ticketInfoLabel.setText(ticketText)
-    this.ticketInfoLabel.x = cx - this.ticketInfoLabel.width / 2
-
-    // Кнопка охоты
-    this.huntButton.setLabel('Охота 🎟1')
-    this.huntButton.setDisabled(tickets.count < 1)
+    this.ticketInfoText.text = ticketStr
   }
 
-  /** Обновить таймер билетов */
   private updateTicketTimer(): void {
     if (!this.ticketRegenTarget) return
-
-    const remainMs = this.ticketRegenTarget - Date.now()
-    if (remainMs <= 0) {
+    const remain = this.ticketRegenTarget - Date.now()
+    if (remain <= 0) {
       this.ticketRegenTarget = null
       this.refreshBootstrap()
       return
     }
-
     const data = profileData.value
     if (!data) return
-
-    const m = Math.floor(remainMs / 60_000)
-    const s = Math.floor((remainMs % 60_000) / 1_000)
-    const timerStr = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-    this.ticketInfoLabel.setText(
-      `${data.tickets.count}/${data.tickets.maxTickets} (+1 через ${timerStr})`
-    )
-    this.ticketInfoLabel.x = DESIGN_WIDTH / 2 - this.ticketInfoLabel.width / 2
+    const m = Math.floor(remain / 60_000)
+    const s = Math.floor((remain % 60_000) / 1_000)
+    this.ticketInfoText.text = `${data.tickets.count}/${data.tickets.maxTickets} (+1 через ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')})`
   }
 
   private async refreshBootstrap(): Promise<void> {
     try {
-      const data = await metaClient.bootstrap()
-      profileData.value = data
+      profileData.value = await metaClient.bootstrap()
     } catch (err) {
       console.error('[MainScene] Ошибка обновления:', err)
     }
   }
 
   private async startHunt(): Promise<void> {
-    this.huntButton.setDisabled(true)
     isLoading.value = true
     try {
       const result = await metaClient.startHunt()
@@ -509,37 +461,8 @@ export class MainScene extends BaseScene {
     } catch (err) {
       console.error('[MainScene] Ошибка охоты:', err)
     } finally {
-      this.huntButton.setDisabled(false)
       isLoading.value = false
     }
-  }
-
-  // =========================================================================
-  // Позиционирование
-  // =========================================================================
-
-  private layoutPositions(): void {
-    const cx = DESIGN_WIDTH / 2
-    const bottomArea = this.screenHeight
-
-    // Кнопки — привязаны к нижней части (над навбаром)
-    const btnRowY = bottomArea - 231
-    this.shelterButton.x = PADDING
-    this.shelterButton.y = btnRowY
-    this.huntButton.x = cx - 256
-    this.huntButton.y = btnRowY
-    this.raidButton.x = DESIGN_WIDTH - PADDING - 144
-    this.raidButton.y = btnRowY
-
-    // Монумент — низ чуть ниже верха кнопок (кнопки перекрывают основание)
-    this.eggContainer.y = btnRowY + 60
-
-    // Инфо билетов — под кнопками
-    this.ticketInfoLabel.y = btnRowY + 159
-
-    // Масса — над кнопками (с запасом, чтобы текст не наползал)
-    this.weightLabel.y = btnRowY - 220
-    this.hintText.y = btnRowY - 100
   }
 
   override dispose(): void {
