@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { Action, DuelMode, DuelPhase, League } from '@surprise-arena/shared'
+import { Action, DuelMode, DuelPhase, League, DUEL_MSG } from '@surprise-arena/shared'
 import { DuelRoom } from './DuelRoom'
 import { cache } from '../db/cache'
 
@@ -86,5 +86,41 @@ describe('DuelRoom таймауты', () => {
 
         // Восстанавливаем оригинальный setTimeout
         vi.stubGlobal('setTimeout', originalSetTimeout)
+    })
+
+    it('GH#26: broadcast сообщения содержат правильные действия обеих сторон', () => {
+        // Баг GH#26: когда защитник выбирал действие, DEFENDER_CHOSEN broadcast
+        // содержал неправильное значение или отправлялся в неправильный момент.
+        // Тест проверяет, что обе стороны получают корректные сообщения.
+
+        const room = new DuelRoom() as any
+
+        // Инициализируем состояние комнаты
+        room.duelState = {
+            phase: DuelPhase.DefenderChoice,
+            attackerAction: Action.Attack,  // Атакующий уже выбрал
+            defenderAction: null,
+        }
+
+        // Лог всех broadcast сообщений
+        const broadcastMessages: Array<{ type: string, data: any }> = []
+        room.broadcast = vi.fn((type: string, data: any) => {
+            broadcastMessages.push({ type, data })
+        })
+        room.setPhase = vi.fn()
+
+        // Защитник выбирает Defend
+        room.handleDefenderChoice(Action.Defend)
+
+        // Проверяем: в логе есть DEFENDER_CHOSEN
+        const defenderMsg = broadcastMessages.find(m => m.type === DUEL_MSG.DEFENDER_CHOSEN)
+        expect(defenderMsg).toBeDefined()
+        expect(defenderMsg?.data.action).toBe(Action.Defend)
+
+        // Проверяем: состояние обновлено
+        expect(room.duelState.defenderAction).toBe(Action.Defend)
+
+        // Проверяем: комната перешла в Resolving
+        expect(room.setPhase).toHaveBeenCalledWith(DuelPhase.Resolving)
     })
 })
