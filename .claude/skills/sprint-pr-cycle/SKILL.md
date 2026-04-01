@@ -1,7 +1,7 @@
 ---
 name: sprint-pr-cycle
 description: Оркестрация полного PR-цикла спринта — от создания PR до готовности к merge. Контролирует порядок шагов, запуск субагентов, публикацию отчётов. Используй когда PM завершил кодирование спринта и готов к ревью-циклу.
-invocation: user
+user-invocable: true
 ---
 
 # Sprint PR Cycle
@@ -126,8 +126,7 @@ gh pr comment <NUMBER> --body "$(cat <<'EOF'
 **Результат:** [✅ все пройдены / ❌ N падений]
 [список запущенных тестов]
 
----
-🤖 Отчёт PM — внутреннее ревью
+— PM (Claude Opus 4.6)
 EOF
 )"
 ```
@@ -152,8 +151,7 @@ EOF
    - build: ✅
    - test: ✅ (N тестов)
 
-   ---
-   🤖 Отчёт PM — исправления, раунд N
+   — PM (Claude Opus 4.6)
    EOF
    )"
    ```
@@ -307,8 +305,7 @@ Reconnect-safe: клиент восстанавливает состояние �
    - build: ✅
    - test: ✅ (N тестов)
 
-   ---
-   🤖 Отчёт PM, раунд N
+   — PM (Claude Opus 4.6)
    EOF
    )"
    ```
@@ -365,8 +362,7 @@ gh pr comment <NUMBER> --body "$(cat <<'EOF'
 ### Готово к merge
 PR готов. Оператор может выполнить merge.
 
----
-🤖 Landing the Plane — PM
+— PM (Claude Opus 4.6)
 EOF
 )"
 ```

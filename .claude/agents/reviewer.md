@@ -103,7 +103,7 @@ gh pr comment <NUMBER> --body "$(cat <<'EOF'
 ## Вердикт: [APPROVED / CHANGES_REQUESTED]
 ...полный отчёт в формате выше...
 
-— [название модели]
+— Reviewer ([Модель])
 EOF
 )"
 ```

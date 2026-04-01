@@ -21,7 +21,7 @@
 
 | Компонент | Тип | Расположение | Назначение |
 |-----------|-----|-------------|-----------|
-| PM | Роль | `.agents/AGENT_ROLES.md` | Оркестрация спринтов |
+| PM | Роль | `.agents/PM_ROLE.md` (детали), `AGENT_ROLES.md` (сводка) | Оркестрация спринтов |
 | Architect | Роль | `.agents/AGENT_ROLES.md` | Архитектурные решения |
 | Developer | Роль + агент | `.claude/agents/developer.md` | Реализация, TDD |
 | Reviewer | Роль + агент | `.claude/agents/reviewer.md` | Проверка PR по 3 аспектам |
