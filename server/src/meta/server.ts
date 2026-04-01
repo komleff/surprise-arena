@@ -146,6 +146,23 @@ if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_API) {
     res.json({ weight })
   })
 
+  // Выдать VIP/Premium статус игроку (для ручного тестирования)
+  app.post('/api/v1/dev/grant-vip', authMiddleware, async (req: any, res: any) => {
+    const profileId = req.profileId
+    const hours = Math.max(1, Math.min(Number(req.body.hours) || 24, 168))
+    const { premiumService } = require('./services/PremiumService')
+    await premiumService.grantVip(profileId, hours)
+    res.json({ vip: true, hours })
+  })
+
+  app.post('/api/v1/dev/grant-premium', authMiddleware, async (req: any, res: any) => {
+    const profileId = req.profileId
+    const hours = Math.max(1, Math.min(Number(req.body.hours) || 24, 168))
+    const { premiumService } = require('./services/PremiumService')
+    await premiumService.grantPremium(profileId, hours * 60)
+    res.json({ premium: true, hours })
+  })
+
   // Засеять рейтинг ботами с равномерным распределением массы
   app.post('/api/v1/dev/seed-leaderboard', authMiddleware, async (req: any, res: any) => {
     const { getPostgresPool } = require('../db/pool')

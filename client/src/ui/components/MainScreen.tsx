@@ -672,6 +672,14 @@ export function MainScreen() {
               profileData.value = await metaClient.bootstrap()
             }}>Масса → 500г</button>
             <button style={devBtnStyle} onClick={async () => {
+              await fetch('/api/v1/dev/grant-vip', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken.value}` },
+                body: JSON.stringify({ hours: 24 }),
+              })
+              profileData.value = await metaClient.bootstrap()
+            }}>VIP 24h</button>
+            <button style={devBtnStyle} onClick={async () => {
               await fetch('/api/v1/dev/clear-lock', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken.value}` },
