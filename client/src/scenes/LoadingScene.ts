@@ -1,93 +1,193 @@
-// Загрузочный экран — фон load.png + прогресс-бар
-// Показывается при старте, пока идёт загрузка ассетов и bootstrap
+// Загрузочный экран — фон + логотип + прогресс-бар с яйцом + текст «загрузка...»
+// Дизайн из Figma: 1080×1920, масштабируется под DESIGN_WIDTH×DESIGN_HEIGHT
 
-import { Graphics, Sprite, Texture, Assets } from 'pixi.js'
+import { Graphics, Sprite, Texture, Assets, Text, TextStyle } from 'pixi.js'
 import { BaseScene } from './BaseScene'
-import { Label } from '../ui/Label'
-import { ProgressBar } from '../ui/ProgressBar'
-import { Colors, Fonts, DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
+import { DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
+
+// Пропорции из Figma (1080×1920)
+const FIG_W = 1080
+const FIG_H = 1920
+
+// Масштаб Figma → дизайнерское разрешение
+const SX = DESIGN_WIDTH / FIG_W
+const SY = DESIGN_HEIGHT / FIG_H
+
+// Позиции элементов в координатах Figma (относительно фона)
+const LOGO = { x: 287, y: 43, w: 506, h: 413 }
+const BAR_BG = { x: 249, y: 1620, w: 584, h: 119 }
+const BAR_FILL = { x: 269, y: 1631, w: 546, h: 80 }
+const BAR_EGG = { w: 101, h: 106 }
+const TEXT_Y = 1740
 
 export class LoadingScene extends BaseScene {
   private bgSprite: Sprite | null = null
-  private progressBar!: ProgressBar
-  private percentLabel!: Label
+  private logoSprite: Sprite | null = null
+  private barBgSprite: Sprite | null = null
+  private barFillSprite: Sprite | null = null
+  private barSparkleSprite: Sprite | null = null
+  private barEggSprite: Sprite | null = null
+  private barFillMask: Graphics | null = null
+  private loadingText: Text | null = null
   private _progress = 0
+
+  // Координаты бара в дизайнерских единицах (для позиционирования яйца и маски)
+  private fillX = 0
+  private fillY = 0
+  private fillW = 0
+  private fillH = 0
 
   override onEnter(): void {
     this.removeChildren()
 
-    // Пока фон не загружен — заливка
+    // Заливка пока грузятся ассеты
     const bgFill = new Graphics()
     bgFill.rect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT)
-    bgFill.fill({ color: Colors.bgDark })
+    bgFill.fill({ color: 0x0a0e17 })
     this.addChild(bgFill)
 
-    // Прогресс-бар (внизу по центру)
-    const barW = DESIGN_WIDTH * 0.7
-    const barH = 77
-    this.progressBar = new ProgressBar(barW, barH, {
-      bgColor: Colors.bgCard,
-      fillColor: Colors.cyan,
-      radius: barH / 2,
-    })
-    this.progressBar.x = (DESIGN_WIDTH - barW) / 2
-    this.progressBar.y = DESIGN_HEIGHT * 0.82
-    this.addChild(this.progressBar)
-
-    // Процент
-    this.percentLabel = new Label('0%', {
-      fontSize: Fonts.size.sm,
-      color: Colors.textGray,
-      align: 'center',
-    })
-    this.percentLabel.x = DESIGN_WIDTH / 2 - 77
-    this.percentLabel.y = DESIGN_HEIGHT * 0.82 + 100
-    this.addChild(this.percentLabel)
-
-    // Загружаем фон асинхронно
-    this.loadBackground()
+    // Загружаем все ассеты параллельно
+    this.loadAssets()
   }
 
-  /** Загрузить фоновое изображение */
-  private async loadBackground(): Promise<void> {
+  private async loadAssets(): Promise<void> {
     try {
-      const texture = await Assets.load<Texture>('/load.png')
-      if (!texture || !texture.width) {
-        console.warn('[LoadingScene] load.png загружен, но текстура пустая')
-        return
-      }
-      this.bgSprite = new Sprite(texture)
+      const [bgTex, logoTex, barBgTex, barFillTex, sparkleTex, eggTex] = await Promise.all([
+        Assets.load<Texture>('/loading/loading-bg.png'),
+        Assets.load<Texture>('/loading/loading-logo.png'),
+        Assets.load<Texture>('/loading/loading-bar-bg.png'),
+        Assets.load<Texture>('/loading/loading-bar-fill.png'),
+        Assets.load<Texture>('/loading/loading-bar-sparkle.png'),
+        Assets.load<Texture>('/loading/loading-bar-egg.png'),
+      ])
 
-      // Масштабируем cover (заполнить весь экран, обрезая по краям)
-      const scaleX = DESIGN_WIDTH / texture.width
-      const scaleY = DESIGN_HEIGHT / texture.height
-      const coverScale = Math.max(scaleX, scaleY)
-      this.bgSprite.scale.set(coverScale)
-      this.bgSprite.x = (DESIGN_WIDTH - texture.width * coverScale) / 2
-      this.bgSprite.y = (DESIGN_HEIGHT - texture.height * coverScale) / 2
-
-      // Вставляем фон после заливки, но под прогресс-баром и текстом
-      const idx = Math.min(1, this.children.length)
-      this.addChildAt(this.bgSprite, idx)
+      this.buildLayout(bgTex, logoTex, barBgTex, barFillTex, sparkleTex, eggTex)
     } catch (err) {
-      console.warn('[LoadingScene] Не удалось загрузить load.png:', err)
+      console.warn('[LoadingScene] Не удалось загрузить ассеты:', err)
     }
+  }
+
+  private buildLayout(
+    bgTex: Texture, logoTex: Texture, barBgTex: Texture,
+    barFillTex: Texture, sparkleTex: Texture, eggTex: Texture,
+  ): void {
+    // --- Фон (cover) ---
+    this.bgSprite = new Sprite(bgTex)
+    const scaleX = DESIGN_WIDTH / bgTex.width
+    const scaleY = DESIGN_HEIGHT / bgTex.height
+    const coverScale = Math.max(scaleX, scaleY)
+    this.bgSprite.scale.set(coverScale)
+    this.bgSprite.x = (DESIGN_WIDTH - bgTex.width * coverScale) / 2
+    this.bgSprite.y = (DESIGN_HEIGHT - bgTex.height * coverScale) / 2
+    // Вставляем поверх заливки
+    this.addChildAt(this.bgSprite, Math.min(1, this.children.length))
+
+    // --- Логотип (по центру сверху) ---
+    this.logoSprite = new Sprite(logoTex)
+    const logoW = LOGO.w * SX
+    const logoH = LOGO.h * SY
+    this.logoSprite.width = logoW
+    this.logoSprite.height = logoH
+    this.logoSprite.x = (DESIGN_WIDTH - logoW) / 2
+    this.logoSprite.y = LOGO.y * SY
+    this.addChild(this.logoSprite)
+
+    // --- Прогресс-бар: фон ---
+    this.barBgSprite = new Sprite(barBgTex)
+    this.barBgSprite.width = BAR_BG.w * SX
+    this.barBgSprite.height = BAR_BG.h * SY
+    this.barBgSprite.x = BAR_BG.x * SX
+    this.barBgSprite.y = BAR_BG.y * SY
+    this.addChild(this.barBgSprite)
+
+    // --- Прогресс-бар: заполнение (с маской для прогресса) ---
+    this.fillX = BAR_FILL.x * SX
+    this.fillY = BAR_FILL.y * SY
+    this.fillW = BAR_FILL.w * SX
+    this.fillH = BAR_FILL.h * SY
+
+    this.barFillSprite = new Sprite(barFillTex)
+    this.barFillSprite.width = this.fillW
+    this.barFillSprite.height = this.fillH
+    this.barFillSprite.x = this.fillX
+    this.barFillSprite.y = this.fillY
+    this.addChild(this.barFillSprite)
+
+    // Маска для прогресса
+    this.barFillMask = new Graphics()
+    this.addChild(this.barFillMask)
+    this.barFillSprite.mask = this.barFillMask
+
+    // --- Блик (overlay поверх заполнения) ---
+    this.barSparkleSprite = new Sprite(sparkleTex)
+    const sparkleH = this.fillH * 1.15
+    const sparkleW = sparkleH * (sparkleTex.width / sparkleTex.height)
+    this.barSparkleSprite.width = sparkleW
+    this.barSparkleSprite.height = sparkleH
+    this.barSparkleSprite.alpha = 0.82
+    this.barSparkleSprite.blendMode = 'add'
+    this.addChild(this.barSparkleSprite)
+
+    // --- Яйцо (бежит по бару) ---
+    this.barEggSprite = new Sprite(eggTex)
+    const eggH = BAR_EGG.h * SY
+    const eggW = BAR_EGG.w * SX
+    this.barEggSprite.width = eggW
+    this.barEggSprite.height = eggH
+    this.barEggSprite.anchor.set(0.5, 0.5)
+    this.addChild(this.barEggSprite)
+
+    // --- Текст «загрузка...» ---
+    const textStyle = new TextStyle({
+      fontFamily: 'Arial, sans-serif',
+      fontSize: Math.round(46 * SX),
+      fill: 0xffffff,
+      align: 'center',
+    })
+    this.loadingText = new Text({ text: 'загрузка...', style: textStyle })
+    this.loadingText.alpha = 0.49
+    this.loadingText.anchor.set(0.5, 0)
+    this.loadingText.x = DESIGN_WIDTH / 2
+    this.loadingText.y = TEXT_Y * SY
+    this.addChild(this.loadingText)
+
+    // Применяем текущий прогресс
+    this.updateProgressVisuals()
   }
 
   /** Установить прогресс загрузки (0..1) */
   setProgress(value: number): void {
     this._progress = Math.max(0, Math.min(1, value))
-    if (this.progressBar) {
-      this.progressBar.setProgress(this._progress)
+    this.updateProgressVisuals()
+  }
+
+  private updateProgressVisuals(): void {
+    if (!this.barFillMask) return
+
+    const progress = this._progress
+    const maskW = this.fillW * progress
+
+    // Обновляем маску заполнения
+    this.barFillMask.clear()
+    this.barFillMask.roundRect(this.fillX, this.fillY, maskW, this.fillH, 16)
+    this.barFillMask.fill({ color: 0xffffff })
+
+    // Позиция правого края заполнения
+    const edgeX = this.fillX + maskW
+
+    // Яйцо — на правом краю заполнения
+    if (this.barEggSprite) {
+      this.barEggSprite.x = edgeX
+      this.barEggSprite.y = this.fillY + this.fillH / 2
     }
-    if (this.percentLabel) {
-      const pct = Math.round(this._progress * 100)
-      this.percentLabel.setText(`${pct}%`)
-      this.percentLabel.x = DESIGN_WIDTH / 2 - this.percentLabel.width / 2
+
+    // Блик — рядом с яйцом
+    if (this.barSparkleSprite) {
+      this.barSparkleSprite.x = edgeX - this.barSparkleSprite.width
+      this.barSparkleSprite.y = this.fillY + (this.fillH - this.barSparkleSprite.height) / 2
     }
   }
 
-  /** Плавное обновление прогресса к целевому значению */
   override update(dt: number): void {
     void dt
   }

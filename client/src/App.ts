@@ -122,6 +122,9 @@ export class App {
       }
     })
 
+    // Начальное скрытие навбара (subscribe не вызывает колбэк сразу)
+    this.navBar.visible = !HIDE_NAV_SCREENS.has(currentScreen.value)
+
     // Подписка на смену экрана — обновляем навбар
     currentScreen.subscribe(() => {
       const screen = currentScreen.value

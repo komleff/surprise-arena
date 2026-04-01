@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@pixi/spine-pixi": "^1.1.0",
     "@surprise-arena/shared": "*",
     "colyseus.js": "^0.15.0",
     "pixi.js": "^8.6.6"

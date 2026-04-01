@@ -1,6 +1,9 @@
 // Точка входа клиента Surprise Arena (PixiJS)
 // Boot flow: загрузочный экран → проверка токена → bootstrap / auth → рендер
 
+// Регистрация Spine-расширений для PixiJS (загрузчики атласа, скелета, рендер-пайп)
+import '@pixi/spine-pixi'
+
 import { App } from './App'
 import { LoadingScene } from './scenes/LoadingScene'
 import {
@@ -61,13 +64,15 @@ async function boot(app: App): Promise<void> {
 
   try {
     setProgress(0.2)
-    // Маленькая пауза чтобы прогресс отрисовался
-    await delay(200)
+    await delay(600)
 
-    // Проверяем токен
     setProgress(0.4)
     const hasToken = restoreToken()
-    await delay(150)
+    await delay(600)
+
+    setProgress(0.5)
+    // Искусственная задержка 3 секунды на загрузочном экране
+    await delay(600)
 
     if (!hasToken) {
       setProgress(1.0)
@@ -83,9 +88,9 @@ async function boot(app: App): Promise<void> {
       const data = await metaClient.bootstrap()
       setProgress(0.8)
       profileData.value = data
-      await delay(300)
+      await delay(600)
       setProgress(1.0)
-      await delay(200)
+      await delay(600)
       navigateTo('main')
       console.log('[Surprise Arena] Boot завершён')
     } catch (err) {
