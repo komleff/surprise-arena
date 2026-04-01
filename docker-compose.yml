@@ -70,9 +70,8 @@ services:
       - server
     environment:
       VITE_PLATFORM: standalone
-      VITE_COLYSEUS_URL: ws://localhost:5173/ws
-      API_PROXY_TARGET: http://server:3000
-      COLYSEUS_PROXY_TARGET: http://server:2567
+      API_PROXY_TARGET: ${API_PROXY_TARGET:-http://server:3000}
+      COLYSEUS_PROXY_TARGET: ${COLYSEUS_PROXY_TARGET:-http://server:2567}
     command: npx vite --host 0.0.0.0 --port 5173
 
 volumes:

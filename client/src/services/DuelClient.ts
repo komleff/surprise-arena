@@ -71,13 +71,10 @@ export async function connect(duelId: string, joinToken: string): Promise<void> 
   resetSignals()
   currentDuelId = duelId
 
-  // Определяем адрес Colyseus — протокол ws/wss в зависимости от страницы
-  // В production WS проксируется через nginx /ws/, в dev — напрямую на порт 2567
+  // Определяем адрес Colyseus — всегда через текущий хост + /ws/ прокси
+  // Vite proxy (dev) и nginx (prod) перенаправляют /ws/ на Colyseus
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-  const wsUrl = import.meta.env.VITE_COLYSEUS_URL
-    || (import.meta.env.DEV
-      ? `${protocol}://${window.location.hostname}:${import.meta.env.VITE_COLYSEUS_PORT || '2567'}`
-      : `${protocol}://${window.location.host}/ws/`)
+  const wsUrl = `${protocol}://${window.location.host}/ws/`
 
   client = new Client(wsUrl)
   // Создаём комнату с joinToken для верификации (FR-ebc)
