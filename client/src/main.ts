@@ -16,7 +16,7 @@ import {
   navigateTo,
 } from './state/GameState'
 import { authToken, ApiRequestError, metaClient } from './api/metaClient'
-import { ALL_GAME_ASSETS } from './assets/manifest'
+import { LOADING_SCENE_ASSETS, ALL_GAME_ASSETS } from './assets/manifest'
 
 // ---------------------------------------------------------------------------
 // Boot flow с прогрессом
@@ -156,10 +156,13 @@ async function start(): Promise<void> {
     return
   }
 
+  // Сначала грузим ассеты loading-сцены (до инициализации приложения)
+  await Assets.load(LOADING_SCENE_ASSETS)
+
   const app = new App()
   await app.init(container)
 
-  // Запускаем boot flow с прогрессом
+  // Запускаем boot flow с прогрессом (остальные ассеты грузятся на loading scene)
   boot(app)
 }
 

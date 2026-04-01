@@ -1,6 +1,14 @@
-// Манифест всех игровых ассетов для предзагрузки на loading scene
-// Ассеты loading-сцены НЕ включены — они грузятся отдельно (до прогресс-бара)
+// Ассеты loading-сцены — грузятся первыми, до показа прогресс-бара
+export const LOADING_SCENE_ASSETS: string[] = [
+  '/loading/loading-bg.png',
+  '/loading/loading-logo.png',
+  '/loading/loading-bar-bg.png',
+  '/loading/loading-bar-fill.png',
+  '/loading/loading-bar-sparkle.png',
+  '/loading/loading-bar-egg.png',
+]
 
+// Остальные игровые ассеты — грузятся на loading scene с прогресс-баром
 export const ALL_GAME_ASSETS: string[] = [
   // --- main-menu ---
   '/main-menu/main_bg_dark.png',

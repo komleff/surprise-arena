@@ -40,31 +40,20 @@ export class LoadingScene extends BaseScene {
   override onEnter(): void {
     this.removeChildren()
 
-    // Заливка пока грузятся ассеты
-    const bgFill = new Graphics()
-    bgFill.rect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT)
-    bgFill.fill({ color: 0x0a0e17 })
-    this.addChild(bgFill)
+    // Ассеты уже предзагружены в main.ts — берём из кеша
+    const bgTex = Assets.get<Texture>('/loading/loading-bg.png')
+    const logoTex = Assets.get<Texture>('/loading/loading-logo.png')
+    const barBgTex = Assets.get<Texture>('/loading/loading-bar-bg.png')
+    const barFillTex = Assets.get<Texture>('/loading/loading-bar-fill.png')
+    const sparkleTex = Assets.get<Texture>('/loading/loading-bar-sparkle.png')
+    const eggTex = Assets.get<Texture>('/loading/loading-bar-egg.png')
 
-    // Загружаем все ассеты параллельно
-    this.loadAssets()
-  }
-
-  private async loadAssets(): Promise<void> {
-    try {
-      const [bgTex, logoTex, barBgTex, barFillTex, sparkleTex, eggTex] = await Promise.all([
-        Assets.load<Texture>('/loading/loading-bg.png'),
-        Assets.load<Texture>('/loading/loading-logo.png'),
-        Assets.load<Texture>('/loading/loading-bar-bg.png'),
-        Assets.load<Texture>('/loading/loading-bar-fill.png'),
-        Assets.load<Texture>('/loading/loading-bar-sparkle.png'),
-        Assets.load<Texture>('/loading/loading-bar-egg.png'),
-      ])
-
-      this.buildLayout(bgTex, logoTex, barBgTex, barFillTex, sparkleTex, eggTex)
-    } catch (err) {
-      console.warn('[LoadingScene] Не удалось загрузить ассеты:', err)
+    if (!bgTex || !logoTex || !barBgTex || !barFillTex || !sparkleTex || !eggTex) {
+      console.warn('[LoadingScene] Ассеты не найдены в кеше')
+      return
     }
+
+    this.buildLayout(bgTex, logoTex, barBgTex, barFillTex, sparkleTex, eggTex)
   }
 
   private buildLayout(
