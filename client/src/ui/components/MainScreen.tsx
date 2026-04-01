@@ -582,7 +582,7 @@ export function MainScreen() {
         {/* Укрытие */}
         {isHidden && (
           <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
-            💤 Укрытие ({hideTimeLeft}) — атака снимет защиту
+            💤 Укрытие ({hideTimeLeft}) — атаки недоступны
           </div>
         )}
 
