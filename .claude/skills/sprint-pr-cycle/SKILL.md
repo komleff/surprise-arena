@@ -1,7 +1,7 @@
 ---
 name: sprint-pr-cycle
 description: Оркестрация полного PR-цикла спринта — от создания PR до готовности к merge. Контролирует порядок шагов, запуск субагентов, публикацию отчётов. Используй когда PM завершил кодирование спринта и готов к ревью-циклу.
-invocation: user
+user-invocable: true
 ---
 
 # Sprint PR Cycle
@@ -12,7 +12,7 @@ invocation: user
 
 Прочитай перед началом:
 - `.agents/AGENT_ROLES.md` — роли и правила
-- `.memory_bank/activeContext.md` — текущее состояние
+- `.memory_bank/status.md` — текущее состояние
 
 ## Фаза 1: Подготовка PR
 
@@ -126,8 +126,7 @@ gh pr comment <NUMBER> --body "$(cat <<'EOF'
 **Результат:** [✅ все пройдены / ❌ N падений]
 [список запущенных тестов]
 
----
-🤖 Отчёт PM — внутреннее ревью
+— PM (Claude Opus 4.6)
 EOF
 )"
 ```
@@ -152,8 +151,7 @@ EOF
    - build: ✅
    - test: ✅ (N тестов)
 
-   ---
-   🤖 Отчёт PM — исправления, раунд N
+   — PM (Claude Opus 4.6)
    EOF
    )"
    ```
@@ -307,8 +305,7 @@ Reconnect-safe: клиент восстанавливает состояние �
    - build: ✅
    - test: ✅ (N тестов)
 
-   ---
-   🤖 Отчёт PM, раунд N
+   — PM (Claude Opus 4.6)
    EOF
    )"
    ```
@@ -328,7 +325,7 @@ Reconnect-safe: клиент восстанавливает состояние �
 ### Шаг 4.1: Обновление Memory Bank
 
 ```bash
-# Обновить activeContext.md и progress.md
+# Обновить status.md (текущее состояние + прогресс)
 ```
 
 Отрази в Memory Bank:
@@ -344,7 +341,13 @@ bd close <id1> <id2> ...
 bd dolt push
 ```
 
-### Шаг 4.3: Финальный отчёт в PR
+### Шаг 4.3: Push изменений
+
+```bash
+git pull --rebase && git push
+```
+
+### Шаг 4.4: Финальный отчёт в PR
 
 ```bash
 gh pr comment <NUMBER> --body "$(cat <<'EOF'
@@ -365,13 +368,12 @@ gh pr comment <NUMBER> --body "$(cat <<'EOF'
 ### Готово к merge
 PR готов. Оператор может выполнить merge.
 
----
-🤖 Landing the Plane — PM
+— PM (Claude Opus 4.6)
 EOF
 )"
 ```
 
-### Шаг 4.4: Уведомление оператора
+### Шаг 4.5: Уведомление оператора
 
 ```
 ✅ Sprint N полностью завершён.

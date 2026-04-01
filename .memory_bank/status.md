@@ -1,12 +1,12 @@
 # Статус проекта
 
-**Обновлён:** 2026-04-01
+**Обновлён:** 2026-04-02
 
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.3.0
-- Ветка: master (Sprint 6 completed, PR #24 merged)
-- Фаза: **v0.3.0 released — Sprint 6 complete, ready for Sprint 7**
+- Ветка: master (PR #32 — восстановление и усиление пайплайна)
+- Фаза: **Pipeline v2.0 — восстановление + SuperFlow/SuperPowers практики**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Деплой
@@ -88,13 +88,15 @@
 | 2026-03-31 | Sprint 6: синхронизация боёв + бонусы + reconnect-safety | PR #22 |
 | 2026-03-31 | Pipeline v1.1: скилл, оптимизация контекста | PR #23 |
 | 2026-03-31 | Release v0.3.0: deploy + testing + docs + VIP dev button | PR #24 |
+| 2026-04-01 | GH#25+GH#26: серверная валидация укрытия + UI синхронизация | PR #28-#30 |
+| 2026-04-02 | Pipeline v2.0: восстановление правил, SuperFlow/SuperPowers, хуки | PR #32 |
 
 ## Метрики
 
 | Метрика | Значение |
 |---------|----------|
 | Тесты | 91+ |
-| PRs | 23 |
+| PRs | 32 |
 | Beads closed | 92+ |
 | Beads open | 17 + deferred |
 
