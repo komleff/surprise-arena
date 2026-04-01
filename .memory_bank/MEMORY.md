@@ -1,24 +1,22 @@
 # Memory Index — Surprise Arena
 
-## Текущий статус (2026-04-01)
+## Текущий статус (2026-04-01) ✅ СПРИНТ ЗАВЕРШЁН
 
-**PR #30 (GH#25 Full Fix):** ✅ UNDER EXTERNAL REVIEW
+**Merged to master:**
 
-- 62 passed tests
-- Серверная валидация: fail-fast в 3 маршрутах
-- UI консистентность: 4 экрана, единое правило
-- Документ: [external_review_prompt_pr30.md](external_review_prompt_pr30.md)
+- PR #30 (GH#25 Full Fix): ✅ Серверная валидация укрытия + UI консистентность
+- PR #31 (GH#26 Full Test): ✅ Полный регрессионный тест синхронизации дуэли
 
-**PR #31 (GH#26 Full Regression Test):** ✅ READY FOR INTERNAL REVIEW
+**Metrics:**
 
-- Новый регрессионный тест вместо shallow implementation
-- Проверяет реальное поведение broadcast сообщений
-- Верифицирует фазовые переходы (DefenderChoice → Resolving)
-- 62 passed tests, build success
-- Документ: [internal_review_prompt_pr31.md](internal_review_prompt_pr31.md)
+- Tests: 62/62 passing ✅
+- Build: clean (0 errors) ✅
+- External Review: APPROVED (GPT-5.4, Codex, Copilot) ✅
+- Commits merged: 2 PRs, 5 atomic commits
 
 ## Документация
 
-- [GH#25 & GH#26 корневые проблемы и план исправлений](gh25_gh26_remediation_plan.md) — Архитектурные проблемы в укрытии и синхронизации дуэли
-- [External Review Prompt PR#30](external_review_prompt_pr30.md) — Для ревьюверов PR #30
-- [Internal Review Prompt PR#31](internal_review_prompt_pr31.md) — Для внутреннего ревью PR #31
+- [Sprint Completion Report](sprint_completion_report.md) — Финальный отчёт (метрики, решения, статус)
+- [External Review Report PR#30](external_review_report_pr30.md) — Результаты внешнего ревью (все критерии ✅)
+- [Internal Review Prompt PR#31](internal_review_prompt_pr31.md) — Внутреннее ревью GH#26 тест
+- [GH#25 & GH#26 Remediation Plan](gh25_gh26_remediation_plan.md) — Архитектурные проблемы и решения
