@@ -72,7 +72,7 @@
 |-----|---------|-----------|
 | PreToolUse | `git commit*` | Запускает тесты (`npm run test --if-present`) |
 | PreToolUse | `gh pr comment*` | Проверяет, что PR существует (PR-gate) |
-| PostToolUse | `Write\|Edit` | Напоминание: проверь тесты перед коммитом |
+| PostToolUse | Write\|Edit | Напоминание: проверь тесты перед коммитом |
 
 ---
 

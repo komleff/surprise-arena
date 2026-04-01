@@ -41,7 +41,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npm run test --if-present"
+            "command": "bash -c 'npm run test --if-present || (echo \"{\\\"decision\\\": \\\"block\\\", \\\"reason\\\": \\\"Тесты падают. Исправь перед коммитом.\\\"}\" && exit 2)'",
+            "timeout": 120
           }
         ]
       },
@@ -66,6 +67,9 @@
         ]
       }
     ]
+  },
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "80"
   },
   "language": "russian",
   "enableAllProjectMcpServers": true,

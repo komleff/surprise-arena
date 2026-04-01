@@ -46,6 +46,8 @@ PM обрабатывает:
 **PM обязан создать ветку перед делегированием задач Developer:**
 
 ```bash
+# Пример: WORKTREE=../surprise-arena-worktree (адаптируй под свой layout)
+
 # 1. Создать worktree для нового спринта (изоляция)
 git worktree add ../surprise-arena-worktree sprint-13/meta-gameplay
 
@@ -178,7 +180,7 @@ bd create --title="Fix: Review issues (opus, attempt 1)" \
 
 **ВАЖНО:** Подпиши fix-комментарий в PR как:
 \`\`\`
-Fixed by Claude Opus (Attempt 1/5)
+— Developer (Claude Opus), Attempt 1/5
 \`\`\`"
 ```
 
@@ -319,8 +321,8 @@ PM объединяет feedback от всех ревьюверов:
 ```markdown
 ### 🚨 Escalation to Human Operator
 
-**PR:** #105
-**Задача:** surprise-arena-abc123
+**PR:** #105 (пример)
+**Задача:** surprise-arena-abc123 (пример)
 **Попытки:** 5/5 (3 Opus + 2 Codex)
 
 **История:**
@@ -426,7 +428,7 @@ gh pr checks 105         # Статус CI/CD
 
 # Комментарии
 gh pr comment 105 --body="Review report..."
-gh api repos/komleff/surprise-arena/issues/105/comments  # Все комментарии
+gh api repos/{owner}/{repo}/issues/{number}/comments  # Все комментарии
 
 # Review
 gh pr review 105 --approve
@@ -513,7 +515,7 @@ Fixed by {model_name} (Attempt {attempt}/5)
 **ВАЖНО:** Подпиши fix-комментарий в PR как:
 
 \`\`\`
-Fixed by Claude Opus (Attempt 1/5)
+— Developer (Claude Opus), Attempt 1/5
 \`\`\`
 ```
 
