@@ -112,6 +112,14 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       })
     }
 
+    // Проверяем укрытие атакующего (GDD 9.3: в укрытии нельзя атаковать)
+    if (eggProfileService.isHidden(profile)) {
+      return res.status(400).json({
+        error: 'attacker_hidden',
+        message: 'Нельзя атаковать из укрытия',
+      })
+    }
+
     // Проверяем наличие билетов (стоимость охоты из конфига)
     const huntCost = runtimeConfig.economy.huntCost
     const ticketBalance = await ticketWalletService.getTickets(profileId)
@@ -227,16 +235,15 @@ router.post('/hunt/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
-    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
+    // Укрытие не снимаем — оно проверено fail-fast выше
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
-      // Безусловно снимаем укрытие — не полагаемся на snapshot профиля
-      await hideService.stopHide(profileId)
     } catch (shieldErr) {
-      console.error('[surprise/hunt/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
+      console.error('[surprise/hunt/start] Ошибка снятия щита (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -280,6 +287,14 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       return res.status(404).json({
         error: 'not_found',
         message: 'Профиль нападающего не найден',
+      })
+    }
+
+    // Проверяем укрытие атакующего (GDD 9.3: в укрытии нельзя атаковать)
+    if (eggProfileService.isHidden(profile)) {
+      return res.status(400).json({
+        error: 'attacker_hidden',
+        message: 'Нельзя атаковать из укрытия',
       })
     }
 
@@ -405,16 +420,15 @@ router.post('/raid/start', async (req: Request, res: Response) => {
       )
     }
 
-    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
+    // Укрытие не снимаем — оно проверено fail-fast выше
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
-      // Безусловно снимаем укрытие — не полагаемся на snapshot профиля
-      await hideService.stopHide(profileId)
     } catch (shieldErr) {
-      console.error('[surprise/raid/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
+      console.error('[surprise/raid/start] Ошибка снятия щита (не фатально):', shieldErr)
     }
 
     return res.json({
@@ -457,6 +471,14 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       return res.status(404).json({
         error: 'not_found',
         message: 'Профиль не найден',
+      })
+    }
+
+    // Проверяем укрытие атакующего (GDD 9.3: в укрытии нельзя атаковать)
+    if (eggProfileService.isHidden(profile)) {
+      return res.status(400).json({
+        error: 'attacker_hidden',
+        message: 'Нельзя атаковать из укрытия',
       })
     }
 
@@ -561,16 +583,15 @@ router.post('/revenge/start', async (req: Request, res: Response) => {
       throw duelErr
     }
 
-    // Снимаем щит и укрытие атакующего (GDD 9.4: снимается любой собственной атакой)
+    // Снимаем щит атакующего (GDD 9.4: снимается любой собственной атакой)
     // best-effort — бой уже создан, ошибка снятия не должна ломать ответ
+    // Укрытие не снимаем — оно проверено fail-fast выше
     try {
       if (eggProfileService.isShielded(profile)) {
         await eggProfileService.removeShield(profileId)
       }
-      // Безусловно снимаем укрытие — не полагаемся на snapshot профиля
-      await hideService.stopHide(profileId)
     } catch (shieldErr) {
-      console.error('[surprise/revenge/start] Ошибка снятия щита/укрытия (не фатально):', shieldErr)
+      console.error('[surprise/revenge/start] Ошибка снятия щита (не фатально):', shieldErr)
     }
 
     return res.json({

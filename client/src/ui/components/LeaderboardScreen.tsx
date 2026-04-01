@@ -326,12 +326,6 @@ export function LeaderboardScreen() {
 
   // Обработчик рейда — проверяем укрытие и щит перед началом
   const handleRaid = useCallback((targetId: string) => {
-    // Проверка укрытия
-    if (profileData.value?.profile?.isHidden) {
-      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
-        return
-      }
-    }
     // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
@@ -481,7 +475,7 @@ export function LeaderboardScreen() {
               {!isMe && !entry.isHidden && !entry.isShielded && !entry.hasCooldown && (
                 <button
                   class="leaderboard-raid-btn"
-                  disabled={!canRaid || loading}
+                  disabled={!canRaid || loading || !!myProfile?.isHidden}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleRaid(entry.profileId)

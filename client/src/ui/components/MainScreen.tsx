@@ -415,12 +415,6 @@ export function MainScreen() {
 
   // Обработчик охоты — проверяем укрытие и щит перед началом
   const handleHunt = useCallback(() => {
-    // Проверка укрытия — предупреждаем, что атака снимет укрытие
-    if (profileData.value?.profile?.isHidden) {
-      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
-        return
-      }
-    }
     // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
@@ -498,7 +492,7 @@ export function MainScreen() {
   const { profile, tickets, shards, comeback } = data
   const hasTickets = tickets.count > 0
   const isHidden = profile.isHidden
-  const canAct = hasTickets
+  const canAct = hasTickets && !isHidden
   const regenTime = regenCountdown.value
 
   // Прогресс для Лиги роста
@@ -588,7 +582,7 @@ export function MainScreen() {
         {/* Укрытие */}
         {isHidden && (
           <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
-            💤 Укрытие ({hideTimeLeft}) — атака снимет защиту
+            💤 Укрытие ({hideTimeLeft}) — атаки недоступны
           </div>
         )}
 

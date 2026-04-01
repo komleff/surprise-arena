@@ -317,12 +317,6 @@ export function JournalScreen() {
 
   // Обработчик ответного рейда с проверкой укрытия и щита
   const handleRevenge = useCallback((logEntryId: string) => {
-    // Проверка укрытия
-    if (profileData.value?.profile?.isHidden) {
-      if (!window.confirm('Вы в укрытии. Начало боя снимет укрытие. Продолжить?')) {
-        return
-      }
-    }
     // Проверка щита
     const shield = profileData.value?.profile.shieldUntil
     if (shield && new Date(shield).getTime() > Date.now()) {
@@ -392,7 +386,7 @@ export function JournalScreen() {
             {entry.canRevenge && (
               <button
                 class="journal-revenge-btn"
-                disabled={loading}
+                disabled={loading || !!profileData.value?.profile?.isHidden}
                 onClick={() => handleRevenge(entry.id)}
               >
                 ⚔ Отомстить
