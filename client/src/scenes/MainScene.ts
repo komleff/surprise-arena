@@ -137,7 +137,7 @@ export class MainScene extends BaseScene {
       dropShadow: { color: 0x084a5b, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
     this.nameText.anchor.set(0.5, 0.5)
-    this.nameText.position.set(272, 108)
+    this.nameText.position.set(272, 107)
     this.addChild(this.nameText)
 
     // Билеты
@@ -151,7 +151,7 @@ export class MainScene extends BaseScene {
       dropShadow: { color: 0x084a5b, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
     this.ticketsText.anchor.set(0.5, 0.5)
-    this.ticketsText.position.set(687, 108)
+    this.ticketsText.position.set(687, 105)
     this.addChild(this.ticketsText)
 
     // Кристаллы
@@ -165,7 +165,7 @@ export class MainScene extends BaseScene {
       dropShadow: { color: 0x000000, angle: Math.PI / 2, distance: 4, blur: 1 },
     })
     this.shardsText.anchor.set(0.5, 0.5)
-    this.shardsText.position.set(923, 108)
+    this.shardsText.position.set(923, 105)
     this.addChild(this.shardsText)
 
     // === ЛИГА ===
@@ -209,7 +209,7 @@ export class MainScene extends BaseScene {
       dropShadow: { color: 0x333130, angle: Math.PI / 2, distance: 4, blur: 2 },
     })
     this.weightText.anchor.set(0.5, 0.5)
-    this.weightText.position.set(540, 1120)
+    this.weightText.position.set(540, 1129)
     this.addChild(this.weightText)
 
     // Подсказка: Figma cx≈540, y=1193, size=37.913, stroke=#333130
@@ -250,7 +250,7 @@ export class MainScene extends BaseScene {
       fontSize: 66, fill: 0xe5f3eb,
       stroke: { color: 0x2d5a1e, width: 5 },
     })
-    this.costText.position.set(660, 1404)
+    this.costText.position.set(639, 1410)
     this.huntBtn.addChild(this.costText)
 
     this.addChild(this.huntBtn)
@@ -314,7 +314,7 @@ export class MainScene extends BaseScene {
       { x: 210, y: 1701, w: 211, icon: 'skin_icon 1.png', iconX: 268, iconY: 1718, iconW: 94, label: 'СКИНЫ', labelX: 316, labelY: 1854, fontSize: 34, action: () => navigateTo('profile') },
       { x: 420, y: 1694, w: 239, icon: 'icon_sword_menu 1.png', iconX: 485, iconY: 1715, iconW: 109, label: 'ИГРАТЬ', labelX: 540, labelY: 1854, fontSize: 46, action: () => this.startHunt() },
       { x: 659, y: 1701, w: 211, icon: 'journal_icon 1.png', iconX: 724, iconY: 1725, iconW: 86, label: 'ЖУРНАЛ', labelX: 766, labelY: 1854, fontSize: 34, action: () => navigateTo('journal') },
-      { x: 869, y: 1701, w: 211, icon: 'collection_icon 1.png', iconX: 930, iconY: 1720, iconW: 99, label: 'КОЛЛЕКЦИЯ', labelX: 975, labelY: 1854, fontSize: 34, action: () => navigateTo('collection') },
+      { x: 869, y: 1701, w: 211, icon: 'collection_icon 1.png', iconX: 930, iconY: 1720, iconW: 99, label: 'КОЛЛЕКЦИЯ', labelX: 977, labelY: 1849, fontSize: 34, action: () => navigateTo('collection') },
     ]
 
     for (const b of buttons) {
