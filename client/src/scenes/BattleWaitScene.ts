@@ -101,22 +101,17 @@ export class BattleWaitScene extends BaseScene {
 
     // Смена фазы — переход на экран защитника, если игрок защищается
     this.unsubs.push(
-      DuelClient.duelPhase.subscribe(() => {
-        const phase = DuelClient.duelPhase.value
-        if (phase === DuelPhase.DefenderChoice) {
-          navigateTo('battle-defender')
-        }
-      }),
+      DuelClient.duelPhase.subscribe(() => this._checkPhase()),
     )
 
     // Получение результата — переход на экран результата
     this.unsubs.push(
-      DuelClient.duelResult.subscribe(() => {
-        if (DuelClient.duelResult.value) {
-          navigateTo('battle-result')
-        }
-      }),
+      DuelClient.duelResult.subscribe(() => this._checkResult()),
     )
+
+    // Проверяем текущее состояние сразу (race condition: сигнал мог быть установлен до входа)
+    this._checkPhase()
+    this._checkResult()
 
     // Ошибка боя
     this.unsubs.push(
@@ -137,6 +132,19 @@ export class BattleWaitScene extends BaseScene {
         }
       }),
     )
+  }
+
+  private _checkPhase(): void {
+    const phase = DuelClient.duelPhase.value
+    if (phase === DuelPhase.DefenderChoice) {
+      navigateTo('battle-defender')
+    }
+  }
+
+  private _checkResult(): void {
+    if (DuelClient.duelResult.value) {
+      navigateTo('battle-result')
+    }
   }
 
   override onExit(): void {

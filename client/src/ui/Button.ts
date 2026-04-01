@@ -1,7 +1,7 @@
 // Кнопка — основной интерактивный элемент UI
 // Поддерживает состояния: обычное, нажатое, отключённое
 
-import { Container, Graphics, Text, TextStyle, FederatedPointerEvent } from 'pixi.js'
+import { Container, Graphics, Text, TextStyle, FederatedPointerEvent, Rectangle } from 'pixi.js'
 import { Colors, Fonts, Spacing } from './Theme'
 
 export interface ButtonOptions {
@@ -55,6 +55,7 @@ export class Button extends Container {
     // Интерактивность
     this.eventMode = 'static'
     this.cursor = 'pointer'
+    this.hitArea = new Rectangle(0, 0, this._width, this._height)
 
     this.on('pointerdown', this._onPointerDown, this)
     this.on('pointerup', this._onPointerUp, this)

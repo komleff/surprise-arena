@@ -51,26 +51,35 @@ export class ProfileScene extends BaseScene {
     }
   }
 
-  /** Отображение своего профиля из кэшированных данных */
-  private _renderOwnProfile(): void {
+  /** Отображение своего профиля — загружаем полные данные с сервера */
+  private async _renderOwnProfile(): Promise<void> {
     const data = profileData.value
     if (!data) {
       this._renderError()
       return
     }
 
-    const { profile } = data
-    this._renderProfile({
-      id: profile.id,
-      displayName: profile.displayName,
-      weight: profile.weight,
-      league: profile.league,
-      position: 0,
-      figurineCount: 0,
-      uniqueFigurineCount: 0,
-      raidCost: 0,
-      canRaid: false,
-    })
+    // Загружаем полный профиль (position, figurineCount и т.д.) вместо заглушек
+    isLoading.value = true
+    try {
+      const profile = await metaClient.getProfile(data.profile.id)
+      this._renderProfile(profile)
+    } catch {
+      // Fallback на кэшированные данные при ошибке сети
+      this._renderProfile({
+        id: data.profile.id,
+        displayName: data.profile.displayName,
+        weight: data.profile.weight,
+        league: data.profile.league,
+        position: 0,
+        figurineCount: 0,
+        uniqueFigurineCount: 0,
+        raidCost: 0,
+        canRaid: false,
+      })
+    } finally {
+      isLoading.value = false
+    }
   }
 
   /** Отрисовка профиля */

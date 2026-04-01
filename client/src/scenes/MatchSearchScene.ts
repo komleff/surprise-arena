@@ -157,22 +157,12 @@ export class MatchSearchScene extends BaseScene {
   private subscribeToSignals(): void {
     // Фаза боя — при переходе к выбору нападающего, переключаем экран
     this.unsubPhase = DuelClient.duelPhase.subscribe(() => {
-      const phase = DuelClient.duelPhase.value
-      if (phase === DuelPhase.AttackerChoice) {
-        pushScreen('battle-attacker')
-      }
+      this.checkPhase()
     })
 
     // Информация о цели
     this.unsubTarget = DuelClient.targetInfo.subscribe(() => {
-      const info = DuelClient.targetInfo.value
-      if (info) {
-        this.targetLabel.setText(
-          `Соперник: ${info.displayName} (${info.weight} г)`
-        )
-        this.targetLabel.visible = true
-        this.layoutElements()
-      }
+      this.checkTarget()
     })
 
     // Ошибки
@@ -185,6 +175,30 @@ export class MatchSearchScene extends BaseScene {
         this.layoutElements()
       }
     })
+
+    // Проверяем текущее состояние сразу (race condition: сигнал мог быть установлен до входа)
+    this.checkPhase()
+    this.checkTarget()
+  }
+
+  private checkPhase(): void {
+    const phase = DuelClient.duelPhase.value
+    if (phase === DuelPhase.AttackerChoice) {
+      pushScreen('battle-attacker')
+    } else if (phase === DuelPhase.DefenderChoice) {
+      pushScreen('battle-defender')
+    }
+  }
+
+  private checkTarget(): void {
+    const info = DuelClient.targetInfo.value
+    if (info) {
+      this.targetLabel.setText(
+        `Соперник: ${info.displayName} (${info.weight} г)`
+      )
+      this.targetLabel.visible = true
+      this.layoutElements()
+    }
   }
 
   /** Отписаться от всех сигналов */
