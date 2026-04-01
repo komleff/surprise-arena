@@ -6,7 +6,7 @@ import { Panel } from '../ui/Panel'
 import { Label } from '../ui/Label'
 import { ScrollableList } from '../ui/ScrollableList'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
-import { popScreen, pushScreen, isLoading } from '../state/GameState'
+import { popScreen, pushScreen, isLoading, navigateTo } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 import * as DuelClient from '../services/DuelClient'
 import type { JournalEntry } from '@surprise-arena/shared'
@@ -59,7 +59,7 @@ export class JournalScene extends BaseScene {
     })
     backBtn.x = Spacing.md
     backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => popScreen())
+    backBtn.onPress(() => { if (!popScreen()) navigateTo('main') })
     this.addChild(backBtn)
 
     // Список

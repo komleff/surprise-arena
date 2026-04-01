@@ -6,7 +6,6 @@ import { Label } from '../ui/Label'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
 import { navigateTo } from '../state/GameState'
 import * as DuelClient from '../services/DuelClient'
-import { DuelPhase } from '@surprise-arena/shared'
 
 export class BattleWaitScene extends BaseScene {
   /** Отписки от сигналов */
@@ -135,10 +134,10 @@ export class BattleWaitScene extends BaseScene {
   }
 
   private _checkPhase(): void {
-    const phase = DuelClient.duelPhase.value
-    if (phase === DuelPhase.DefenderChoice) {
-      navigateTo('battle-defender')
-    }
+    // BattleWaitScene — экран нападающего после выбора.
+    // DefenderChoice приходит broadcast-ом обоим клиентам,
+    // но нападающий не должен переходить на экран защитника (NOT_DEFENDER).
+    // Нападающий ждёт только результат.
   }
 
   private _checkResult(): void {

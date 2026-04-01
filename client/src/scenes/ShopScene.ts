@@ -6,7 +6,7 @@ import { Panel } from '../ui/Panel'
 import { Label } from '../ui/Label'
 import { ScrollableList } from '../ui/ScrollableList'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
-import { popScreen, isLoading, profileData } from '../state/GameState'
+import { popScreen, navigateTo, isLoading, profileData } from '../state/GameState'
 import { metaClient, authToken } from '../api/metaClient'
 import { platformManager } from '../platform'
 import type { ShopCatalog, TicketPackage, ShardPackage, VipPackage } from '@surprise-arena/shared'
@@ -37,7 +37,7 @@ export class ShopScene extends BaseScene {
     })
     backBtn.x = Spacing.md
     backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => popScreen())
+    backBtn.onPress(() => { if (!popScreen()) navigateTo('main') })
     this.addChild(backBtn)
 
     // Список товаров

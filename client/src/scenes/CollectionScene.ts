@@ -6,7 +6,7 @@ import { Panel } from '../ui/Panel'
 import { Label } from '../ui/Label'
 import { ScrollableList } from '../ui/ScrollableList'
 import { Colors, Fonts, Spacing } from '../ui/Theme'
-import { popScreen, isLoading } from '../state/GameState'
+import { popScreen, navigateTo, isLoading } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 import { getFigurineName, RARITY_EMOJI, RARITY_COLORS } from '../utils/figurines'
 import type { CollectionItem } from '@surprise-arena/shared'
@@ -43,7 +43,7 @@ export class CollectionScene extends BaseScene {
     })
     backBtn.x = Spacing.md
     backBtn.y = Spacing.safeTop
-    backBtn.onPress(() => popScreen())
+    backBtn.onPress(() => { if (!popScreen()) navigateTo('main') })
     this.addChild(backBtn)
 
     // Статистика

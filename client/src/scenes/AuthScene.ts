@@ -188,7 +188,7 @@ export class AuthScene extends BaseScene {
         credentials.nickname,
       )
 
-      this.completeLogin(result.token, result.profile)
+      await this.completeLogin(result.token, result.profile)
     } catch (err) {
       console.error('[AuthScene] Ошибка платформенного входа:', err)
       this.showError(err instanceof Error ? err.message : 'Ошибка авторизации')
@@ -203,7 +203,7 @@ export class AuthScene extends BaseScene {
 
     try {
       const result = await metaClient.guestLogin()
-      this.completeLogin(result.token, result.profile)
+      await this.completeLogin(result.token, result.profile)
     } catch (err) {
       console.error('[AuthScene] Ошибка гостевого входа:', err)
       this.showError(err instanceof Error ? err.message : 'Ошибка авторизации')
