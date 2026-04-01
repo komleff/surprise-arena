@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { Action, DuelMode, DuelPhase, League } from '@surprise-arena/shared'
+import { Action, DuelMode, DuelPhase, League, DUEL_MSG } from '@surprise-arena/shared'
 import { DuelRoom } from './DuelRoom'
 import { cache } from '../db/cache'
 
@@ -88,34 +88,39 @@ describe('DuelRoom таймауты', () => {
         vi.stubGlobal('setTimeout', originalSetTimeout)
     })
 
-    it('GH#26: атакующий не видит действие защитника в broadcast сообщениях', () => {
-        // Баг GH#26: когда атакующий нажимал «Атака», сервер отправлял
-        // DEFENDER_CHOSEN broadcast обоим клиентам, и атакующий видел действие защитника
-        // вместо ожидания результата.
+    it('GH#26: broadcast сообщения содержат правильные действия обеих сторон', () => {
+        // Баг GH#26: когда защитник выбирал действие, DEFENDER_CHOSEN broadcast
+        // содержал неправильное значение или отправлялся в неправильный момент.
+        // Тест проверяет, что обе стороны получают корректные сообщения.
 
         const room = new DuelRoom() as any
 
+        // Инициализируем состояние комнаты
+        room.duelState = {
+            phase: DuelPhase.DefenderChoice,
+            attackerAction: Action.Attack,  // Атакующий уже выбрал
+            defenderAction: null,
+        }
+
+        // Лог всех broadcast сообщений
         const broadcastMessages: Array<{ type: string, data: any }> = []
         room.broadcast = vi.fn((type: string, data: any) => {
             broadcastMessages.push({ type, data })
         })
-
-        // Атакующий выбирает Attack
-        room.broadcast('ATTACKER_CHOSEN', { action: Action.Attack })
+        room.setPhase = vi.fn()
 
         // Защитник выбирает Defend
-        room.broadcast('DEFENDER_CHOSEN', { action: Action.Defend })
+        room.handleDefenderChoice(Action.Defend)
 
-        // Проверяем: ATTACKER_CHOSEN содержит правильное действие
-        const attackerMsg = broadcastMessages.find(m => m.type === 'ATTACKER_CHOSEN')
-        expect(attackerMsg?.data.action).toBe(Action.Attack)
-
-        // Проверяем: DEFENDER_CHOSEN содержит действие защитника
-        const defenderMsg = broadcastMessages.find(m => m.type === 'DEFENDER_CHOSEN')
+        // Проверяем: в логе есть DEFENDER_CHOSEN
+        const defenderMsg = broadcastMessages.find(m => m.type === DUEL_MSG.DEFENDER_CHOSEN)
+        expect(defenderMsg).toBeDefined()
         expect(defenderMsg?.data.action).toBe(Action.Defend)
 
-        // Ключевое: сообщения содержат разные действия
-        // Клиент (BattleWaitScreen) должен игнорировать DEFENDER_CHOSEN
-        expect(attackerMsg?.data.action).not.toBe(defenderMsg?.data.action)
+        // Проверяем: состояние обновлено
+        expect(room.duelState.defenderAction).toBe(Action.Defend)
+
+        // Проверяем: комната перешла в Resolving
+        expect(room.setPhase).toHaveBeenCalledWith(DuelPhase.Resolving)
     })
 })
