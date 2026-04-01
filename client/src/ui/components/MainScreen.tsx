@@ -570,11 +570,19 @@ export function MainScreen() {
         )}
 
         {/* Укрытие */}
-        {isHidden && (
-          <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
-            💤 Вы в укрытии — атака снимет укрытие
-          </div>
-        )}
+        {isHidden && (() => {
+          const hideUntil = profile.hideUntil ? new Date(profile.hideUntil).getTime() : null
+          const now = Date.now()
+          const remaining = hideUntil ? Math.max(0, hideUntil - now) : null
+          const hours = remaining ? Math.floor(remaining / 3600000) : 0
+          const mins = remaining ? Math.floor((remaining % 3600000) / 60000) : 0
+          const timeStr = hours > 0 ? `${hours}ч ${mins}м` : `${mins}м`
+          return (
+            <div class="comeback-banner" style={{ borderColor: 'rgba(96,165,250,0.3)', color: '#60a5fa' }}>
+              💤 Укрытие ({timeStr}) — атака снимет защиту
+            </div>
+          )
+        })()}
 
         {/* Кнопки действий */}
         <div class="action-buttons">

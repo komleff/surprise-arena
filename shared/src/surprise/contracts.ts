@@ -23,6 +23,8 @@ export interface BootstrapProfile {
   league: League;
   /** Игрок в укрытии */
   isHidden: boolean;
+  /** Время окончания укрытия (ISO 8601), undefined если укрытия нет */
+  hideUntil?: string;
   /** Щит лидера активен */
   isShielded: boolean;
   /** Время окончания щита лидера (ISO 8601), undefined если щита нет */

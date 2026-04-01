@@ -64,6 +64,9 @@ export class HomeAggregateService {
         weight: profile.weight,
         league: profile.league,
         isHidden: eggProfileService.isHidden(profile),
+        hideUntil: profile.hideUntil && new Date() < profile.hideUntil
+          ? profile.hideUntil.toISOString()
+          : undefined,
         isShielded: eggProfileService.isShielded(profile),
         shieldUntil: profile.shieldUntil && new Date() < profile.shieldUntil
           ? profile.shieldUntil.toISOString()
