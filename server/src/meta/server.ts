@@ -149,25 +149,17 @@ if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEV_API) {
   // Выдать VIP/Premium статус игроку (для ручного тестирования)
   app.post('/api/v1/dev/grant-vip', authMiddleware, async (req: any, res: any) => {
     const profileId = req.profileId
-    const hours = req.body.hours || 24
-    const { getPostgresPool } = require('../db/pool')
-    const pool = getPostgresPool()
-    await pool.query(
-      `UPDATE surprise_egg_profiles SET vip_until = NOW() + INTERVAL '1 hour' * $2, updated_at = NOW() WHERE id = $1`,
-      [profileId, hours],
-    )
+    const hours = Math.max(1, Math.min(Number(req.body.hours) || 24, 168))
+    const { premiumService } = require('./services/PremiumService')
+    await premiumService.grantVip(profileId, hours)
     res.json({ vip: true, hours })
   })
 
   app.post('/api/v1/dev/grant-premium', authMiddleware, async (req: any, res: any) => {
     const profileId = req.profileId
-    const hours = req.body.hours || 24
-    const { getPostgresPool } = require('../db/pool')
-    const pool = getPostgresPool()
-    await pool.query(
-      `UPDATE surprise_egg_profiles SET premium_until = NOW() + INTERVAL '1 hour' * $2, updated_at = NOW() WHERE id = $1`,
-      [profileId, hours],
-    )
+    const hours = Math.max(1, Math.min(Number(req.body.hours) || 24, 168))
+    const { premiumService } = require('./services/PremiumService')
+    await premiumService.grantPremium(profileId, hours * 60)
     res.json({ premium: true, hours })
   })
 
