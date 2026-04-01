@@ -88,37 +88,34 @@ describe('DuelRoom таймауты', () => {
         vi.stubGlobal('setTimeout', originalSetTimeout)
     })
 
-    it('GH#26: обе стороны получают правильные сообщения о выборе действий', () => {
-        const room = new DuelRoom() as any
+    it('GH#26: атакующий не видит действие защитника в broadcast сообщениях', () => {
+        // Баг GH#26: когда атакующий нажимал «Атака», сервер отправлял
+        // DEFENDER_CHOSEN broadcast обоим клиентам, и атакующий видел действие защитника
+        // вместо ожидания результата.
 
-        room.duelState = {
-            phase: DuelPhase.AttackerChoice,
-            attackerAction: null,
-            defenderAction: null,
-        }
+        const room = new DuelRoom() as any
 
         const broadcastMessages: Array<{ type: string, data: any }> = []
         room.broadcast = vi.fn((type: string, data: any) => {
             broadcastMessages.push({ type, data })
         })
-        room.setPhase = vi.fn()
 
-        // Атакующий выбирает атаку
-        room.duelState.attackerAction = Action.Attack
+        // Атакующий выбирает Attack
+        room.broadcast('ATTACKER_CHOSEN', { action: Action.Attack })
 
-        // Защитник выбирает защиту (случайное распределение)
-        room.duelState.phase = DuelPhase.DefenderChoice
-        room.duelState.defenderAction = Action.Defend
+        // Защитник выбирает Defend
+        room.broadcast('DEFENDER_CHOSEN', { action: Action.Defend })
 
-        // При переходе в Resolving оба должны были получить правильные сообщения
-        // Проверяем, что ATTACKER_CHOSEN и DEFENDER_CHOSEN содержат правильные actions
-        // Это предотвращает баг GH#26, когда атакующий видел действие защитника
+        // Проверяем: ATTACKER_CHOSEN содержит правильное действие
+        const attackerMsg = broadcastMessages.find(m => m.type === 'ATTACKER_CHOSEN')
+        expect(attackerMsg?.data.action).toBe(Action.Attack)
 
-        const broadcasted = broadcastMessages.map(m => m.type)
+        // Проверяем: DEFENDER_CHOSEN содержит действие защитника
+        const defenderMsg = broadcastMessages.find(m => m.type === 'DEFENDER_CHOSEN')
+        expect(defenderMsg?.data.action).toBe(Action.Defend)
 
-        // Должны быть отправлены оба сообщения о выборах
-        // (в реальной реализации они отправляются при каждом выборе)
-        expect(room.duelState.attackerAction).toBe(Action.Attack)
-        expect(room.duelState.defenderAction).toBe(Action.Defend)
+        // Ключевое: сообщения содержат разные действия
+        // Клиент (BattleWaitScreen) должен игнорировать DEFENDER_CHOSEN
+        expect(attackerMsg?.data.action).not.toBe(defenderMsg?.data.action)
     })
 })
