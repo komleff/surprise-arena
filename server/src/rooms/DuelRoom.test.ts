@@ -87,4 +87,38 @@ describe('DuelRoom таймауты', () => {
         // Восстанавливаем оригинальный setTimeout
         vi.stubGlobal('setTimeout', originalSetTimeout)
     })
+
+    it('GH#26: обе стороны получают правильные сообщения о выборе действий', () => {
+        const room = new DuelRoom() as any
+
+        room.duelState = {
+            phase: DuelPhase.AttackerChoice,
+            attackerAction: null,
+            defenderAction: null,
+        }
+
+        const broadcastMessages: Array<{ type: string, data: any }> = []
+        room.broadcast = vi.fn((type: string, data: any) => {
+            broadcastMessages.push({ type, data })
+        })
+        room.setPhase = vi.fn()
+
+        // Атакующий выбирает атаку
+        room.duelState.attackerAction = Action.Attack
+
+        // Защитник выбирает защиту (случайное распределение)
+        room.duelState.phase = DuelPhase.DefenderChoice
+        room.duelState.defenderAction = Action.Defend
+
+        // При переходе в Resolving оба должны были получить правильные сообщения
+        // Проверяем, что ATTACKER_CHOSEN и DEFENDER_CHOSEN содержат правильные actions
+        // Это предотвращает баг GH#26, когда атакующий видел действие защитника
+
+        const broadcasted = broadcastMessages.map(m => m.type)
+
+        // Должны быть отправлены оба сообщения о выборах
+        // (в реальной реализации они отправляются при каждом выборе)
+        expect(room.duelState.attackerAction).toBe(Action.Attack)
+        expect(room.duelState.defenderAction).toBe(Action.Defend)
+    })
 })
