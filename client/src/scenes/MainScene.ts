@@ -394,6 +394,8 @@ export class MainScene extends BaseScene {
 
     const isGrowth = profile.league === 'growth'
     this.leagueLabel.text = isGrowth ? 'Лига роста' : 'Лига сюрпризов'
+    // Цвет лиги: роста — #e5f3eb, сюрпризов — #ecb8ff (Figma)
+    this.leagueLabel.style.fill = isGrowth ? 0xe5f3eb : 0xecb8ff
 
     const threshold = data.balanceHints?.surpriseExitThreshold ?? 500
     const target = isGrowth ? threshold : 1000

@@ -14,11 +14,13 @@ export class ScrollableList extends Container {
   private _lastY = 0
   private _scrollOffset = 0
   private _nextItemY = 0
+  private _gap: number
 
-  constructor(width: number, height: number) {
+  constructor(width: number, height: number, gap?: number) {
     super()
 
     this._listHeight = height
+    this._gap = gap ?? Spacing.sm
 
     // Маска для обрезки содержимого
     this.maskGraphics = new Graphics()
@@ -44,7 +46,7 @@ export class ScrollableList extends Container {
   /** Добавить элемент в конец списка */
   addItem(item: Container): void {
     item.y = this._nextItemY
-    this._nextItemY += item.height + Spacing.sm
+    this._nextItemY += item.height + this._gap
     this.content.addChild(item)
   }
 

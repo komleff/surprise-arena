@@ -1,29 +1,30 @@
-// Таблица лидеров — fullscreen оверлей с размытием фона
-// Хедер с заголовком → подпись → заголовки колонок → список строк → своя позиция внизу
+// Таблица лидеров — fullscreen оверлей по макету Figma (1080×1920)
+// Хедер → подзаголовок → колонки → прокручиваемый список → своя позиция внизу
 
-import { Container, Graphics, Text, TextStyle } from 'pixi.js'
-import { Button } from '../ui/Button'
-import { Panel } from '../ui/Panel'
-import { Label } from '../ui/Label'
+import { Container, Graphics, Text, TextStyle, Sprite, Texture, Assets } from 'pixi.js'
 import { ScrollableList } from '../ui/ScrollableList'
-import { Colors, Fonts, Spacing, DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
+import { DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
 import { profileData, pushScreen, isLoading, hideOverlay } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 import * as DuelClient from '../services/DuelClient'
 import type { LeaderboardEntry } from '@surprise-arena/shared'
 
-// Медальные эмодзи для топ-3
-const MEDALS = ['🥇', '🥈', '🥉']
+const FONT = "'Lilita One Rus', 'Lilita One', Arial, sans-serif"
+const L = '/leaders/'
+
+// Размеры строк из Figma
+const ROW_W = 948
+const ROW_H = 120
+const ROW_GAP = 10
+const ROW_X = 60
+
 // Цвета аватар-заглушек
 const AVATAR_COLORS = [0xf59e0b, 0x8b5cf6, 0x22c55e, 0xef4444, 0x3b82f6, 0xec4899]
-
-const PADDING = Spacing.md
-const ROW_W = DESIGN_WIDTH - PADDING * 2
-const ROW_H = 118
 
 export class LeaderboardOverlay extends Container {
   private scrollList: ScrollableList | null = null
   private selfRow: Container | null = null
+  private textures: Record<string, Texture> | null = null
 
   constructor() {
     super()
@@ -34,8 +35,7 @@ export class LeaderboardOverlay extends Container {
   show(): void {
     this.removeChildren()
     this.visible = true
-    this.build()
-    this.loadData()
+    this.loadAssets()
   }
 
   /** Скрыть оверлей */
@@ -46,109 +46,173 @@ export class LeaderboardOverlay extends Container {
     this.removeChildren()
   }
 
+  // =========================================================================
+  // Загрузка ассетов
+  // =========================================================================
+
+  private async loadAssets(): Promise<void> {
+    try {
+      this.textures = await Assets.load([
+        L + 'leaderboard_bg.png',
+        L + 'leaderboard_header.png',
+        L + 'back_button_gray.png',
+        L + 'line_first_place.png',
+        L + 'line_second_place.png',
+        L + 'line_third_place.png',
+        L + 'line_4.png',
+        L + 'player.png',
+        L + 'attack_button.png',
+        L + 'Прямоугольник 624.png',
+        L + 'Эллипс 782.png',
+        '/main-menu/ticket.png',
+      ]) as Record<string, Texture>
+
+      this.build()
+      this.loadData()
+    } catch (err) {
+      console.warn('[LeaderboardOverlay] Ошибка загрузки ассетов:', err)
+    }
+  }
+
+  // =========================================================================
+  // Утилиты
+  // =========================================================================
+
+  /** Получить текстуру по имени из папки leaders */
+  private t(name: string): Texture {
+    return this.textures![L + name] as Texture
+  }
+
+  /** Создать спрайт по Figma-координатам (1:1 с дизайном) */
+  private spr(tex: Texture, x: number, y: number, w: number): Sprite {
+    const s = new Sprite(tex)
+    s.scale.set(w / tex.width)
+    s.position.set(x, y)
+    return s
+  }
+
+  /** Создать текст с точными стилями из Figma */
+  private createText(str: string, opts: {
+    fontSize: number
+    fill: number
+    stroke?: { color: number; width: number }
+    dropShadow?: { color: number; alpha?: number; angle: number; distance: number; blur: number }
+  }): Text {
+    const style: Partial<TextStyle> = {
+      fontFamily: FONT,
+      fontSize: opts.fontSize,
+      fill: opts.fill,
+      fontWeight: 'bold',
+      align: 'center',
+    }
+    if (opts.stroke) {
+      style.stroke = { color: opts.stroke.color, width: opts.stroke.width }
+    }
+    if (opts.dropShadow) {
+      (style as Record<string, unknown>).dropShadow = true;
+      (style as Record<string, unknown>).dropShadowColor = opts.dropShadow.color;
+      (style as Record<string, unknown>).dropShadowAlpha = opts.dropShadow.alpha ?? 1;
+      (style as Record<string, unknown>).dropShadowAngle = opts.dropShadow.angle;
+      (style as Record<string, unknown>).dropShadowDistance = opts.dropShadow.distance;
+      (style as Record<string, unknown>).dropShadowBlur = opts.dropShadow.blur
+    }
+    return new Text({ text: str, style: new TextStyle(style) })
+  }
+
+  // =========================================================================
+  // Построение UI
+  // =========================================================================
+
   private build(): void {
-    const cx = DESIGN_WIDTH / 2
-    const screenH = DESIGN_HEIGHT
+    // === Полупрозрачный оверлей ===
+    const overlay = new Graphics()
+    overlay.rect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT)
+    overlay.fill({ color: 0x000000, alpha: 0.7 })
+    overlay.eventMode = 'static'
+    this.addChild(overlay)
 
-    // --- Полупрозрачный фон (поверх размытия) ---
-    const bg = new Graphics()
-    bg.rect(0, 0, DESIGN_WIDTH, screenH)
-    bg.fill({ color: Colors.bgDark, alpha: 0.85 })
-    bg.eventMode = 'static' // Перехватываем нажатия, чтобы не проходили к сцене
-    this.addChild(bg)
+    // === Фон панели: Figma (46, 243, w=984, h=1407) ===
+    this.addChild(this.spr(this.t('leaderboard_bg.png'), 46, 243, 984))
 
-    // ===================== ХЕДЕР =====================
-    // Кнопка «Назад» (маленькая, слева)
-    const backBtn = new Button('Назад', {
-      width: 170,
-      height: 72,
-      color: 0x374151,
-      fontSize: Fonts.size.xs,
-    })
-    backBtn.x = PADDING
-    backBtn.y = Spacing.safeTop - 26
-    backBtn.onPress(() => hideOverlay())
+    // === Хедер: Figma (-3, 92, w=1082) ===
+    this.addChild(this.spr(this.t('leaderboard_header.png'), -3, 92, 1082))
+
+    // === Кнопка "Назад": Figma (35, 101, w=151, h=77) ===
+    const backBtn = new Container()
+    backBtn.eventMode = 'static'
+    backBtn.cursor = 'pointer'
+    backBtn.on('pointerdown', () => hideOverlay())
+    backBtn.addChild(this.spr(this.t('back_button_gray.png'), 35, 101, 151))
+
+    // "Назад": Figma center (126, 133), size≈30
+    const backText = this.createText('Назад', { fontSize: 30, fill: 0xe5f3eb })
+    backText.anchor.set(0.5, 0.5)
+    backText.position.set(126, 133)
+    backBtn.addChild(backText)
     this.addChild(backBtn)
 
-    // Заголовок "ТАБЛИЦА ЛИДЕРОВ"
-    const title = new Label('ТАБЛИЦА ЛИДЕРОВ', {
-      fontSize: Fonts.size.lg,
-      color: Colors.yellow,
-      align: 'center',
+    // === Заголовок "ТАБЛИЦА ЛИДЕРОВ" ===
+    // Figma: gradient rgb(93,200,255)→rgb(85,150,216), size=65.5, shadow #061c30
+    const title = this.createText('ТАБЛИЦА ЛИДЕРОВ', {
+      fontSize: 66, fill: 0x5dc8ff,
+      dropShadow: { color: 0x061c30, angle: Math.PI / 2, distance: 5, blur: 3 },
     })
-    title.x = cx - title.width / 2
-    title.y = Spacing.safeTop - 20
+    title.anchor.set(0.5, 0.5)
+    title.position.set(538, 133)
     this.addChild(title)
 
-    // Осколки (справа)
-    const shardsBalance = profileData.value?.shards.balance ?? 0
-    const shardsLabel = new Label(`💎 ${shardsBalance}`, {
-      fontSize: Fonts.size.sm,
-      color: Colors.purple,
+    // === Подзаголовок ===
+    // Figma: center (541, 204), size=30, color=#5a8ab9
+    const subtitle = this.createText('Чем выше цель, тем дороже рейд!', {
+      fontSize: 30, fill: 0x5a8ab9,
     })
-    shardsLabel.x = DESIGN_WIDTH - PADDING - shardsLabel.width
-    shardsLabel.y = Spacing.safeTop - 20
-    this.addChild(shardsLabel)
-
-    let y = Spacing.safeTop + 56
-
-    // Подпись
-    const subtitle = new Label('Чем выше цель, тем дороже рейд!', {
-      fontSize: Fonts.size.xs,
-      color: Colors.textGray,
-      align: 'center',
-    })
-    subtitle.x = cx - subtitle.width / 2
-    subtitle.y = y
+    subtitle.anchor.set(0.5, 0.5)
+    subtitle.position.set(541, 189)
     this.addChild(subtitle)
-    y += 51
 
-    // ===================== ЗАГОЛОВКИ КОЛОНОК =====================
-    const headerRow = new Container()
-    headerRow.y = y
-    this.addChild(headerRow)
+    // === Фон заголовков колонок: Figma (66, 264, w=935, h=58) ===
+    this.addChild(this.spr(this.t('Прямоугольник 624.png'), 66, 264, 935))
 
-    const colHeaders = [
-      { text: 'Ранг', x: PADDING + 10 },
-      { text: 'Ник', x: PADDING + 180 },
-      { text: 'Вес', x: ROW_W - 300 },
-      { text: 'Стоимость рейда', x: ROW_W - 100 },
-    ]
-    for (const col of colHeaders) {
-      const lbl = new Label(col.text, {
-        fontSize: Fonts.size.xs - 4,
-        color: Colors.textMuted,
-      })
-      lbl.x = col.x
-      headerRow.addChild(lbl)
+    // === Разделители колонок: Figma x=214, 623, 725, y=273, w=2, h=43 ===
+    const divTex = this.t('Эллипс 782.png')
+    for (const dx of [214, 623, 725]) {
+      this.addChild(this.spr(divTex, dx, 273, 2))
     }
 
-    // Разделитель
-    const divider = new Graphics()
-    divider.rect(PADDING, 0, ROW_W, 2)
-    divider.fill({ color: Colors.textMuted, alpha: 0.3 })
-    divider.y = y + 36
-    this.addChild(divider)
-    y += 46
+    // === Тексты заголовков колонок: Figma size=25, color=#52779d, text-center ===
+    const colHeaders = [
+      { text: 'Ранг', cx: 140, cy: 296 },
+      { text: 'Ник', cx: 419, cy: 296 },
+      { text: 'Вес', cx: 675, cy: 296 },
+      { text: 'Стоимость рейда', cx: 864, cy: 295 },
+    ]
+    for (const col of colHeaders) {
+      const label = this.createText(col.text, { fontSize: 25, fill: 0x52779d })
+      label.anchor.set(0.5, 0.5)
+      label.position.set(col.cx, col.cy)
+      this.addChild(label)
+    }
 
-    // ===================== СПИСОК =====================
-    const selfRowHeight = ROW_H + 20
-    const listHeight = screenH - y - selfRowHeight - Spacing.sm
-    this.scrollList = new ScrollableList(ROW_W, listHeight)
-    this.scrollList.x = PADDING
-    this.scrollList.y = y
+    // === Прокручиваемый список строк ===
+    const listY = 347
+    const selfRowY = 1520
+    const listH = selfRowY - listY - 10
+
+    this.scrollList = new ScrollableList(ROW_W, listH, ROW_GAP)
+    this.scrollList.x = ROW_X
+    this.scrollList.y = listY
     this.addChild(this.scrollList)
 
-    // ===================== СВОЯ ПОЗИЦИЯ (фиксировано внизу) =====================
+    // === Строка игрока (фиксирована внизу панели) ===
     this.selfRow = new Container()
-    this.selfRow.y = screenH - selfRowHeight
-    this.selfRow.x = PADDING
+    this.selfRow.x = ROW_X
+    this.selfRow.y = selfRowY
     this.selfRow.visible = false
     this.addChild(this.selfRow)
   }
 
   // =========================================================================
-  // Загрузка и рендер
+  // Загрузка данных
   // =========================================================================
 
   private async loadData(): Promise<void> {
@@ -174,126 +238,140 @@ export class LeaderboardOverlay extends Container {
         this.renderSelfRow(entry)
         continue
       }
-
       const row = this.buildRow(entry, false)
       this.scrollList.addItem(row)
     }
 
+    // Если свою строку не нашли в цикле — ищем явно
     if (this.selfRow && !this.selfRow.visible && myId) {
       const self = entries.find(e => e.profileId === myId)
       if (self) this.renderSelfRow(self)
     }
   }
 
-  /** Отрисовать строку рейтинга */
+  // =========================================================================
+  // Строка рейтинга
+  // =========================================================================
+
   private buildRow(entry: LeaderboardEntry, isSelf: boolean): Container {
     const row = new Container()
-
-    // Фон строки
-    const bgColor = isSelf ? Colors.green : Colors.bgPanel
-    const bgAlpha = isSelf ? 0.35 : 1
-    const rowBg = new Panel(ROW_W, ROW_H, {
-      color: bgColor,
-      alpha: bgAlpha,
-      radius: 15,
-    })
-    row.addChild(rowBg)
-
     const cy = ROW_H / 2
 
-    // --- Ранг ---
-    const isTop3 = entry.position <= 3
-    if (isTop3) {
-      const medal = new Text({
-        text: MEDALS[entry.position - 1],
-        style: new TextStyle({
-          fontFamily: Fonts.main,
-          fontSize: Fonts.size.lg,
-        }),
-      })
-      medal.anchor.set(0.5)
-      medal.x = 46
-      medal.y = cy
+    // --- Фон строки ---
+    const bgTex = isSelf ? this.t('player.png') : this.t('line_4.png')
+    row.addChild(this.spr(bgTex, 0, 0, ROW_W))
+
+    // --- Медаль для топ-3 (накладка поверх line_4) ---
+    const medalMap: Record<number, string> = {
+      1: 'line_first_place.png',
+      2: 'line_second_place.png',
+      3: 'line_third_place.png',
+    }
+    if (!isSelf && medalMap[entry.position]) {
+      const medalTex = this.t(medalMap[entry.position])
+      const medal = new Sprite(medalTex)
+      medal.scale.set(ROW_H / medalTex.height)
+      medal.position.set(0, 0)
       row.addChild(medal)
-    } else {
-      const posText = new Label(`# ${entry.position}`, {
-        fontSize: Fonts.size.sm,
-        color: Colors.textGray,
-      })
-      posText.x = 15
-      posText.y = cy - Fonts.size.sm / 2
-      row.addChild(posText)
     }
 
-    // --- Аватар (цветной кружок) ---
+    // --- Ранг (текст для позиций 4+ и для self-row) ---
+    if (entry.position > 3 || isSelf) {
+      const rankText = this.createText(`# ${entry.position}`, {
+        fontSize: 35, fill: isSelf ? 0x044741 : 0xe5f3eb,
+      })
+      rankText.anchor.set(0, 0.5)
+      rankText.position.set(16, cy)
+      row.addChild(rankText)
+    }
+
+    // --- Аватар (цветной кружок-заглушка): Figma x=161, y=26, w=54 ---
     const avatarColor = AVATAR_COLORS[entry.position % AVATAR_COLORS.length]
     const avatar = new Graphics()
-    avatar.circle(0, 0, 31)
+    avatar.circle(0, 0, 27)
     avatar.fill({ color: avatarColor })
-    avatar.x = 113
-    avatar.y = cy
+    avatar.x = 188 // 161 + 27
+    avatar.y = 53  // 26 + 27
     row.addChild(avatar)
 
-    // --- Ник ---
-    const nameLabel = new Label(entry.displayName, {
-      fontSize: Fonts.size.sm,
-      color: isSelf ? Colors.bgDark : Colors.textWhite,
+    // --- Имя: Figma x=226, center y≈57, size=34, color=#e5f3eb ---
+    const nameText = this.createText(entry.displayName, {
+      fontSize: 34, fill: 0xe5f3eb,
     })
-    nameLabel.x = 159
-    nameLabel.y = cy - Fonts.size.sm / 2
-    row.addChild(nameLabel)
+    nameText.anchor.set(0, 0.5)
+    nameText.position.set(226, 57)
+    row.addChild(nameText)
 
-    // --- Вес ---
+    // --- Вес: Figma center x≈620, center y≈51, size=34, color=#fcdf50 ---
     const weightStr = entry.weight >= 1000
       ? `${Math.round(entry.weight / 100) / 10}т`
-      : `${Math.round(entry.weight)}г`
-    const weightLabel = new Label(weightStr, {
-      fontSize: Fonts.size.sm,
-      color: isSelf ? Colors.bgDark : Colors.cyan,
+      : `${Math.round(entry.weight)}гр`
+    const weightText = this.createText(weightStr, {
+      fontSize: 34, fill: 0xfcdf50,
+      dropShadow: { color: 0x234862, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
-    weightLabel.x = ROW_W - 380
-    weightLabel.y = cy - Fonts.size.sm / 2
-    row.addChild(weightLabel)
+    weightText.anchor.set(0.5, 0.5)
+    weightText.position.set(620, 51)
+    row.addChild(weightText)
 
-    // --- Кнопка "Напасть 🎟X" ---
+    // --- Кнопка "Напасть" ---
     const canRaid = !entry.isSelf && !entry.isHidden && !entry.isShielded && !entry.hasCooldown
     if (canRaid) {
-      const raidBtn = new Button(`Напасть 🎟${entry.raidCost}`, {
-        width: 231,
-        height: 72,
-        color: Colors.cyan,
-        fontSize: Fonts.size.xs,
-      })
-      raidBtn.x = ROW_W - 231 - Spacing.sm
-      raidBtn.y = cy - 36
-      raidBtn.onPress(() => this.startRaid(entry.profileId))
-      row.addChild(raidBtn)
+      this.addAttackButton(row, entry)
     } else if (entry.isHidden) {
-      const badge = new Label('🏠 Укрытие', {
-        fontSize: Fonts.size.xs,
-        color: Colors.textMuted,
-      })
-      badge.x = ROW_W - 210
-      badge.y = cy - Fonts.size.xs / 2
+      const badge = this.createText('🏠 Укрытие', { fontSize: 26, fill: 0x8ba4c0 })
+      badge.anchor.set(0.5, 0.5)
+      badge.position.set(808, cy)
       row.addChild(badge)
     } else if (entry.isShielded) {
-      const badge = new Label('🛡 Щит', {
-        fontSize: Fonts.size.xs,
-        color: Colors.textMuted,
-      })
-      badge.x = ROW_W - 160
-      badge.y = cy - Fonts.size.xs / 2
+      const badge = this.createText('🛡 Щит', { fontSize: 26, fill: 0x8ba4c0 })
+      badge.anchor.set(0.5, 0.5)
+      badge.position.set(808, cy)
       row.addChild(badge)
     }
 
     return row
   }
 
+  /** Кнопка "Напасть" внутри строки: Figma x=680, y=16, w=255, h=76 */
+  private addAttackButton(row: Container, entry: LeaderboardEntry): void {
+    const btn = new Container()
+    btn.eventMode = 'static'
+    btn.cursor = 'pointer'
+    btn.on('pointerdown', () => this.startRaid(entry.profileId))
+
+    // Фон кнопки
+    btn.addChild(this.spr(this.t('attack_button.png'), 680, 16, 255))
+
+    // "Напасть": Figma color=#f4d1ff, shadow=#6f2886, size=30
+    const label = this.createText('Напасть', {
+      fontSize: 30, fill: 0xf4d1ff,
+      dropShadow: { color: 0x6f2886, angle: Math.PI / 2, distance: 3, blur: 1 },
+    })
+    label.anchor.set(0.5, 0.5)
+    label.position.set(777, 43) // 680 + 97, 16 + 27 (Figma center)
+    btn.addChild(label)
+
+    // Иконка билета: Figma x=161 (относительно кнопки), y=5, w=41
+    const ticketTex = this.textures!['/main-menu/ticket.png'] as Texture
+    btn.addChild(this.spr(ticketTex, 841, 21, 41))
+
+    // Стоимость: Figma color=#fffa7e, shadow=#442811, size=30
+    const cost = this.createText(`${entry.raidCost}`, {
+      fontSize: 30, fill: 0xfffa7e,
+      dropShadow: { color: 0x442811, angle: Math.PI / 2, distance: 3, blur: 1 },
+    })
+    cost.anchor.set(0.5, 0.5)
+    cost.position.set(883, 44) // 680 + 203, 16 + 28 (Figma center)
+    btn.addChild(cost)
+
+    row.addChild(btn)
+  }
+
   /** Отрисовать фиксированную строку игрока внизу */
   private renderSelfRow(entry: LeaderboardEntry): void {
     if (!this.selfRow) return
     this.selfRow.removeChildren()
-
     const row = this.buildRow({ ...entry, isSelf: true }, true)
     this.selfRow.addChild(row)
     this.selfRow.visible = true
