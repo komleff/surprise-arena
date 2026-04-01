@@ -1007,7 +1007,7 @@ bd stats
 **Документы проекта:**
 
 - [AGENT_ROLES.md](./AGENT_ROLES.md) — роли всех агентов
-- [tools/pm_orchestrator.py](../tools/pm_orchestrator.py) — скрипт оркестрации
+- `tools/pm_orchestrator.py` — скрипт оркестрации (опционально, не включён в проект)
 
 **Внешние ресурсы:**
 - [Beads Documentation](https://github.com/steveyegge/beads)
