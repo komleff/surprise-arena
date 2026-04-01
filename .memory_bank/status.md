@@ -1,12 +1,12 @@
 # Статус проекта
 
-**Обновлён:** 2026-03-31
+**Обновлён:** 2026-04-01
 
 ## Текущее состояние
 
 - Проект: Surprise Arena v0.3.0
-- Ветка: master (PR #24 ожидает merge)
-- Фаза: **v0.3.0 released — deployed to production**
+- Ветка: master (Sprint 6 completed, PR #24 merged)
+- Фаза: **v0.3.0 released — Sprint 6 complete, ready for Sprint 7**
 - Дедлайн: 12.04.2026 | Build lock: 05.04.2026
 
 ## Деплой
@@ -37,9 +37,15 @@
 
 ### Ревью: 3 раунда (Claude + GPT-5.4 + GPT-5 Codex + Copilot), 7 коммитов
 
-## Открытые issues (17 + deferred)
+## Открытые issues (19 + deferred)
 
-### P2 (7):
+### P1 (2 — критичные, в работе)
+
+- GH#25: укрытие не блокирует охоту и не снимается после атаки; UI рассинхрон
+- GH#26: дуэль — нажатие «Атака» сразу показывает «Отступление», поражение
+
+### P2 (7)
+
 - 5u7: кнопка «Войти» в профиле гостя
 - n40: defender incoming reactive flow
 - pzh: server-side consume + reconcile
