@@ -27,6 +27,7 @@ export type ModalType =
 
 export type OverlayType =
   | 'leaderboard'
+  | 'shelter'
 
 type Listener = () => void
 

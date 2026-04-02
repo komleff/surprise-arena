@@ -30,12 +30,12 @@ export const ALL_GAME_ASSETS: string[] = [
   '/main-menu/Прямоугольник 7.png',
   '/main-menu/egg_sh.png',
   '/main-menu/wt_bg.png',
-  '/main-menu/menu_button2 1.png',
-  '/main-menu/store_icon 1.png',
-  '/main-menu/skin_icon 1.png',
-  '/main-menu/icon_sword_menu 1.png',
-  '/main-menu/journal_icon 1.png',
-  '/main-menu/collection_icon 1.png',
+  '/navbar/menu_button2 1.png',
+  '/navbar/store_icon 1.png',
+  '/navbar/skin_icon 1.png',
+  '/navbar/icon_sword_menu 1.png',
+  '/navbar/journal_icon 1.png',
+  '/navbar/collection_icon 1.png',
 
   // --- find (battle attacker) ---
   '/find/blue_bg.png',

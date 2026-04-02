@@ -4,6 +4,7 @@ import { Application, Container, BlurFilter } from 'pixi.js'
 import { SceneManager } from './scenes/SceneManager'
 import { NavBar } from './ui/NavBar'
 import { LeaderboardOverlay } from './overlays/LeaderboardOverlay'
+import { ShelterOverlay } from './overlays/ShelterOverlay'
 import { Spacing, Colors, DESIGN_WIDTH, DESIGN_HEIGHT, ASPECT_RATIO } from './ui/Theme'
 import {
   currentScreen,
@@ -14,6 +15,7 @@ import {
   type ScreenType,
 } from './state/GameState'
 import { ConfirmDialog } from './ui/ConfirmDialog'
+import { initToastManager } from './ui/Toast'
 
 // Импорт фабрик сцен
 import { AuthScene } from './scenes/AuthScene'
@@ -26,7 +28,7 @@ import { JournalScene } from './scenes/JournalScene'
 import { CollectionScene } from './scenes/CollectionScene'
 import { ProfileScene } from './scenes/ProfileScene'
 import { ShopScene } from './scenes/ShopScene'
-import { HideScene } from './scenes/HideScene'
+// HideScene заменён на ShelterOverlay
 import { MatchSearchScene } from './scenes/MatchSearchScene'
 import { LoadingScene } from './scenes/LoadingScene'
 
@@ -43,6 +45,7 @@ export class App {
   private gameContainer!: Container
   private htmlContainer!: HTMLElement
   private leaderboardOverlay!: LeaderboardOverlay
+  private shelterOverlay!: ShelterOverlay
   private confirmDialog!: ConfirmDialog
   private blurFilter!: BlurFilter
 
@@ -92,6 +95,13 @@ export class App {
     this.leaderboardOverlay = new LeaderboardOverlay()
     this.gameContainer.addChild(this.leaderboardOverlay)
 
+    this.shelterOverlay = new ShelterOverlay()
+    this.gameContainer.addChild(this.shelterOverlay)
+
+    // Тосты (поверх оверлеев)
+    const toastManager = initToastManager()
+    this.gameContainer.addChild(toastManager)
+
     // Модальный слой (поверх всего)
     this.confirmDialog = new ConfirmDialog()
     this.gameContainer.addChild(this.confirmDialog)
@@ -110,15 +120,23 @@ export class App {
     // Подписка на оверлей — размытие фона
     activeOverlay.subscribe(() => {
       const overlay = activeOverlay.value
+      const hasOverlay = overlay !== null
+
+      // Размытие сцены и навбара при любом оверлее
+      this.sceneManager.filters = hasOverlay ? [this.blurFilter] : []
+      this.navBar.filters = hasOverlay ? [this.blurFilter] : []
+
+      // Показ/скрытие конкретных оверлеев
       if (overlay === 'leaderboard') {
-        // Размываем сцену и навбар
-        this.sceneManager.filters = [this.blurFilter]
-        this.navBar.filters = [this.blurFilter]
         this.leaderboardOverlay.show()
       } else {
-        this.sceneManager.filters = []
-        this.navBar.filters = []
         this.leaderboardOverlay.hide()
+      }
+
+      if (overlay === 'shelter') {
+        this.shelterOverlay.show()
+      } else {
+        this.shelterOverlay.hide()
       }
     })
 
@@ -171,7 +189,7 @@ export class App {
     this.sceneManager.register('profile', () => new ProfileScene())
     this.sceneManager.register('profile-other', () => new ProfileScene())
     this.sceneManager.register('shop', () => new ShopScene())
-    this.sceneManager.register('hide', () => new HideScene())
+    // hide — теперь оверлей ShelterOverlay, не сцена
     this.sceneManager.register('hunt-search', () => new MatchSearchScene())
   }
 

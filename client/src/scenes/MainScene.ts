@@ -7,6 +7,7 @@ import { DESIGN_WIDTH, DESIGN_HEIGHT } from '../ui/Theme'
 import { profileData, isLoading, pushScreen, showOverlay } from '../state/GameState'
 import { metaClient } from '../api/metaClient'
 import * as DuelClient from '../services/DuelClient'
+import { showToast } from '../ui/Toast'
 
 // Шрифт из Figma (пользователь подключит файл отдельно, фоллбэк на Arial)
 const FONT = "'Lilita One Rus', 'Lilita One', Arial, sans-serif"
@@ -29,6 +30,7 @@ export class MainScene extends BaseScene {
   // Спрайты для динамического обновления
   private leagueBarFill: Sprite | null = null
   private leagueBarFillMaxW = 0
+  private leagueBarMask: Graphics | null = null
   private eggSprite: Sprite | null = null
 
   // Кнопки
@@ -171,21 +173,28 @@ export class MainScene extends BaseScene {
     this.leagueLabel.position.set(537, 252)
     this.addChild(this.leagueLabel)
 
-    // Фон бара
-    this.addChild(this.spr(t('Growth_League_bar_bg.png'), 203, 306, 668))
+    // Фон бара: Figma 668×81 at (203, 306). PNG 669×81 (stroke center w=2)
+    // Рисуем натуральный PNG без сжатия
+    this.addChild(this.spr(t('Growth_League_bar_bg.png'), 203, 306, 669))
 
-    // Заполнение бара
-    this.leagueBarFill = this.spr(t('Growth_League_bar.png'), 204, 309, 457)
-    this.leagueBarFillMaxW = this.leagueBarFill.width
+    // Заполнение бара: Figma 457×75 at (204, 309). PNG 463×81 (stroke outside w=3)
+    // Натуральный размер + маска для прогресса (скругления не деформируются)
+    this.leagueBarFill = this.spr(t('Growth_League_bar.png'), 201, 306, 463)
+    this.leagueBarFillMaxW = 463
+    const barMask = new Graphics()
+    barMask.rect(201, 306, 463, 81).fill(0xffffff)
+    this.addChild(barMask)
+    this.leagueBarFill.mask = barMask
+    this.leagueBarMask = barMask
     this.addChild(this.leagueBarFill)
 
-    // Текст прогресса: Figma cx=539.93, y=308.68, size=54.558, stroke=#375D3A w=3
+    // Текст прогресса: по центру бара (203+669/2=537, 306+81/2=346)
     this.progressText = this.createText('0/500', {
       fontSize: 55, fill: 0xe5f3eb,
       stroke: { color: 0x375D3A, width: 3 },
     })
     this.progressText.anchor.set(0.5, 0.5)
-    this.progressText.position.set(540, 338)
+    this.progressText.position.set(537, 346)
     this.addChild(this.progressText)
 
     // === ФОН МАССЫ ===
@@ -202,7 +211,7 @@ export class MainScene extends BaseScene {
       dropShadow: { color: 0x333130, angle: Math.PI / 2, distance: 4, blur: 2 },
     })
     this.weightText.anchor.set(0.5, 0.5)
-    this.weightText.position.set(540, 1146)
+    this.weightText.position.set(540, 1129)
     this.addChild(this.weightText)
 
     // Подсказка: Figma cx≈540, y=1193, size=37.913, stroke=#333130 w=2, shadow=#333130
@@ -227,7 +236,6 @@ export class MainScene extends BaseScene {
     this.huntBtn = new Container()
     this.huntBtn.eventMode = 'static'
     this.huntBtn.cursor = 'pointer'
-    this.huntBtn.on('pointerdown', () => this.startHunt())
 
     // Figma: green_button 1: x=210, y=1383, 659×143
     this.huntBtn.addChild(this.spr(t('green_button 1.png'), 210, 1383, 659))
@@ -259,6 +267,7 @@ export class MainScene extends BaseScene {
     huntContent.pivot.set(huntContent.width / 2, huntContent.height / 2)
     huntContent.position.set(540, 1455)
     this.huntBtn.addChild(huntContent)
+    this.makePressable(this.huntBtn, () => this.startHunt())
 
     this.addChild(this.huntBtn)
 
@@ -274,7 +283,6 @@ export class MainScene extends BaseScene {
     this.shelterBtn = new Container()
     this.shelterBtn.eventMode = 'static'
     this.shelterBtn.cursor = 'pointer'
-    this.shelterBtn.on('pointerdown', () => pushScreen('hide'))
 
     this.shelterBtn.addChild(this.spr(t('shelter_button.png'), 14, 1377, 174))
     this.shelterBtn.addChild(this.spr(t('shelter_icon.png'), 35, 1358, 133))
@@ -287,6 +295,7 @@ export class MainScene extends BaseScene {
     shelterLabel.anchor.set(0.5, 0.5)
     shelterLabel.position.set(101, 1504)
     this.shelterBtn.addChild(shelterLabel)
+    this.makePressable(this.shelterBtn, () => showOverlay('shelter'))
 
     this.addChild(this.shelterBtn)
 
@@ -294,7 +303,6 @@ export class MainScene extends BaseScene {
     this.raidBtn = new Container()
     this.raidBtn.eventMode = 'static'
     this.raidBtn.cursor = 'pointer'
-    this.raidBtn.on('pointerdown', () => showOverlay('leaderboard'))
 
     this.raidBtn.addChild(this.spr(t('raid_button.png'), 892, 1377, 174))
     this.raidBtn.addChild(this.spr(t('Raid_icon.png'), 918, 1361, 123))
@@ -307,12 +315,38 @@ export class MainScene extends BaseScene {
     raidLabel.anchor.set(0.5, 0.5)
     raidLabel.position.set(980, 1503)
     this.raidBtn.addChild(raidLabel)
+    this.makePressable(this.raidBtn, () => showOverlay('leaderboard'))
 
     this.addChild(this.raidBtn)
 
   }
 
   // === Утилиты ===
+
+  /** Эффект нажатия: уменьшение до 97%, действие при отпускании */
+  private makePressable(btn: Container, action: () => void): void {
+    const bounds = btn.getBounds()
+    const cx = bounds.x + bounds.width / 2
+    const cy = bounds.y + bounds.height / 2
+    btn.pivot.set(cx, cy)
+    btn.position.set(cx, cy)
+
+    let pressed = false
+    btn.on('pointerdown', () => {
+      pressed = true
+      btn.scale.set(0.97)
+    })
+    btn.on('pointerup', () => {
+      if (!pressed) return
+      pressed = false
+      btn.scale.set(1)
+      action()
+    })
+    btn.on('pointerupoutside', () => {
+      pressed = false
+      btn.scale.set(1)
+    })
+  }
 
   /** Создать спрайт по Figma-координатам (1:1 с дизайном) */
   private spr(tex: Texture, x: number, y: number, w: number): Sprite {
@@ -373,8 +407,9 @@ export class MainScene extends BaseScene {
     const threshold = data.balanceHints?.surpriseExitThreshold ?? 500
     const target = isGrowth ? threshold : 1000
     const progress = Math.min(1, profile.weight / target)
-    if (this.leagueBarFill) {
-      this.leagueBarFill.width = this.leagueBarFillMaxW * progress
+    if (this.leagueBarMask) {
+      this.leagueBarMask.clear()
+      this.leagueBarMask.rect(201, 306, this.leagueBarFillMaxW * progress, 81).fill(0xffffff)
     }
     this.progressText.text = `${Math.round(profile.weight)}гр/${target}гр`
 
@@ -434,7 +469,8 @@ export class MainScene extends BaseScene {
       await DuelClient.connect(result.duelId, result.joinToken)
       pushScreen('hunt-search')
     } catch (err) {
-      console.error('[MainScene] Ошибка охоты:', err)
+      const msg = err instanceof Error ? err.message : String(err)
+      showToast(msg)
     } finally {
       isLoading.value = false
     }

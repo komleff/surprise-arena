@@ -1,42 +1,58 @@
 // Нижняя навигационная панель — 5 кнопок (спрайты по макету Figma)
 // Магазин, Скины, Играть, Журнал, Коллекция
 
-import { Container, Text, TextStyle, Sprite, Texture, Assets } from 'pixi.js'
+import { Container, Text, TextStyle, Sprite, Texture, Assets, Ticker } from 'pixi.js'
 
 const FONT = "'Lilita One Rus', 'Lilita One', Arial, sans-serif"
-const A = '/main-menu/'
+const A = '/navbar/'
 
 /** Высота навбара (по Figma: от y=1694 до низа 1920) */
 export const NAV_HEIGHT = 226
 
-/** Описание кнопки навбара из Figma */
+// Анимация: кнопка вырастает вверх при нажатии
+const ACTIVE_SCALE_Y = 1.15
+const ANIM_SPEED = 5 // скорость интерполяции (чем больше — тем быстрее)
+
+/** Описание кнопки навбара */
 interface NavBtnDef {
   id: string
-  x: number
-  y: number
-  w: number
   icon: string
-  iconX: number
-  iconY: number
   iconW: number
+  iconOffY: number // смещение иконки вверх от центра кнопки
   label: string
-  labelX: number
-  labelY: number
-  fontSize: number
 }
 
+const BTN_W = 216 // 1080 / 5
+const BTN_Y = 7
+const LABEL_Y = 160
+const FONT_SIZE = 34
+
 const NAV_BUTTONS: NavBtnDef[] = [
-  { id: 'shop', x: 0, y: 7, w: 211, icon: 'store_icon 1.png', iconX: 55, iconY: 29, iconW: 102, label: 'МАГАЗИН', labelX: 106, labelY: 160, fontSize: 34 },
-  { id: 'profile', x: 210, y: 7, w: 211, icon: 'skin_icon 1.png', iconX: 268, iconY: 24, iconW: 94, label: 'СКИНЫ', labelX: 316, labelY: 160, fontSize: 34 },
-  { id: 'main', x: 420, y: 0, w: 239, icon: 'icon_sword_menu 1.png', iconX: 485, iconY: 21, iconW: 109, label: 'ИГРАТЬ', labelX: 540, labelY: 160, fontSize: 46 },
-  { id: 'journal', x: 659, y: 7, w: 211, icon: 'journal_icon 1.png', iconX: 724, iconY: 31, iconW: 86, label: 'ЖУРНАЛ', labelX: 766, labelY: 160, fontSize: 34 },
-  { id: 'collection', x: 869, y: 7, w: 211, icon: 'collection_icon 1.png', iconX: 930, iconY: 26, iconW: 99, label: 'КОЛЛЕКЦИЯ', labelX: 977, labelY: 155, fontSize: 34 },
+  { id: 'shop',       icon: 'store_icon 1.png',      iconW: 102, iconOffY: 0,  label: 'МАГАЗИН' },
+  { id: 'profile',    icon: 'skin_icon 1.png',       iconW: 94,  iconOffY: 5,  label: 'СКИНЫ' },
+  { id: 'main',       icon: 'icon_sword_menu 1.png', iconW: 109, iconOffY: 0,  label: 'ИГРАТЬ' },
+  { id: 'journal',    icon: 'journal_icon 1.png',    iconW: 86,  iconOffY: -2, label: 'ЖУРНАЛ' },
+  { id: 'collection', icon: 'collection_icon 1.png', iconW: 99,  iconOffY: 3,  label: 'КОЛЛЕКЦИЯ' },
 ]
 
+interface BtnEntry {
+  id: string
+  container: Container
+  bg: Sprite
+  content: Container
+  label: Text
+  bgBaseScaleY: number // исходный scaleY подложки
+  bgBottomY: number    // нижний край подложки (якорь растяжения)
+  currentScaleY: number
+  targetScaleY: number
+}
+
 export class NavBar extends Container {
-  private buttons: { id: string; container: Container; label: Text }[] = []
+  private buttons: BtnEntry[] = []
   private _activeId = 'main'
   private _navigateCallback: ((id: string) => void) | null = null
+  private _tickerFn: ((ticker: Ticker) => void) | null = null
+
   constructor(_width: number) {
     super()
     this.loadAssets()
@@ -61,30 +77,42 @@ export class NavBar extends Container {
   }
 
   private build(t: (n: string) => Texture): void {
-    for (const b of NAV_BUTTONS) {
+    for (let i = 0; i < NAV_BUTTONS.length; i++) {
+      const b = NAV_BUTTONS[i]
+      const bx = BTN_W * i
       const container = new Container()
       container.eventMode = 'static'
       container.cursor = 'pointer'
       container.on('pointertap', () => this._onTap(b.id))
 
-      // Подложка кнопки
+      // Подложка кнопки — якорь внизу, растягивается вверх
       const btnTex = t('menu_button2 1.png')
       const bg = new Sprite(btnTex)
-      bg.scale.set(b.w / btnTex.width)
-      bg.position.set(b.x, b.y)
+      const bgBaseScale = (BTN_W + 2) / btnTex.width
+      bg.anchor.set(0, 1)
+      bg.scale.set(bgBaseScale)
+      const bgH = btnTex.height * bgBaseScale
+      const bgBottomY = BTN_Y + bgH
+      bg.position.set(bx - 1, bgBottomY)
       container.addChild(bg)
 
-      // Иконка
+      // Контейнер для иконки + текст (не деформируется)
+      const content = new Container()
+      const centerX = bx + BTN_W / 2
+
+      // Иконка — по центру кнопки
       const iconTex = t(b.icon)
       const icon = new Sprite(iconTex)
-      icon.scale.set(b.iconW / iconTex.width)
-      icon.position.set(b.iconX, b.iconY)
-      container.addChild(icon)
+      const iconScale = b.iconW / iconTex.width
+      icon.scale.set(iconScale)
+      icon.anchor.set(0.5, 0)
+      icon.position.set(centerX, 29 + b.iconOffY)
+      content.addChild(icon)
 
-      // Текст
+      // Текст — по центру кнопки
       const style: Record<string, unknown> = {
         fontFamily: FONT,
-        fontSize: b.fontSize,
+        fontSize: FONT_SIZE,
         fill: 0xe5f3eb,
         fontWeight: 'bold',
         letterSpacing: 2,
@@ -101,35 +129,79 @@ export class NavBar extends Container {
         style: new TextStyle(style as Partial<TextStyle>),
       })
       label.anchor.set(0.5, 0.5)
-      label.position.set(b.labelX, b.labelY)
-      container.addChild(label)
+      label.position.set(centerX, LABEL_Y)
+      content.addChild(label)
 
+      container.addChild(content)
       this.addChild(container)
-      this.buttons.push({ id: b.id, container, label })
+      this.buttons.push({
+        id: b.id, container, bg, content, label,
+        bgBaseScaleY: bgBaseScale, bgBottomY,
+        currentScaleY: 1, targetScaleY: 1,
+      })
     }
 
-    this._updateActive()
+    this._updateTargets()
+    // Сразу установить начальное состояние без анимации
+    for (const btn of this.buttons) {
+      btn.currentScaleY = btn.targetScaleY
+      this._applyScale(btn)
+    }
+    this._startTicker()
   }
 
   private _onTap(id: string): void {
     this._activeId = id
-    this._updateActive()
+    this._updateTargets()
     this._navigateCallback?.(id)
   }
 
-  private _updateActive(): void {
+  private _updateTargets(): void {
     for (const btn of this.buttons) {
       const isActive = btn.id === this._activeId
       btn.label.alpha = isActive ? 1 : 0.6
+      btn.targetScaleY = isActive ? ACTIVE_SCALE_Y : 1
     }
+  }
+
+  private _applyScale(btn: BtnEntry): void {
+    // Растягиваем только подложку по Y (от нижнего края вверх)
+    btn.bg.scale.y = btn.bgBaseScaleY * btn.currentScaleY
+    // Сдвигаем контент вверх на половину прироста высоты
+    const baseH = btn.bg.texture.height * btn.bgBaseScaleY
+    const growthPx = baseH * (btn.currentScaleY - 1)
+    btn.content.y = -growthPx * 0.5
+  }
+
+  private _startTicker(): void {
+    this._tickerFn = (ticker: Ticker) => {
+      const dt = ticker.deltaTime / 60
+      for (const btn of this.buttons) {
+        if (Math.abs(btn.currentScaleY - btn.targetScaleY) < 0.002) {
+          btn.currentScaleY = btn.targetScaleY
+        } else {
+          btn.currentScaleY += (btn.targetScaleY - btn.currentScaleY) * ANIM_SPEED * dt
+        }
+        this._applyScale(btn)
+      }
+    }
+    Ticker.shared.add(this._tickerFn)
   }
 
   setActive(id: string): void {
     this._activeId = id
-    this._updateActive()
+    this._updateTargets()
   }
 
   onNavigate(callback: (id: string) => void): void {
     this._navigateCallback = callback
+  }
+
+  destroy(): void {
+    if (this._tickerFn) {
+      Ticker.shared.remove(this._tickerFn)
+      this._tickerFn = null
+    }
+    super.destroy()
   }
 }

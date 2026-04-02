@@ -8,6 +8,8 @@ import { profileData, pushScreen, isLoading, hideOverlay } from '../state/GameSt
 import { metaClient } from '../api/metaClient'
 import * as DuelClient from '../services/DuelClient'
 import type { LeaderboardEntry } from '@surprise-arena/shared'
+import { showToast } from '../ui/Toast'
+import { createBackButton } from '../ui/BackButton'
 
 const FONT = "'Lilita One Rus', 'Lilita One', Arial, sans-serif"
 const L = '/leaders/'
@@ -98,6 +100,7 @@ export class LeaderboardOverlay extends Container {
   private createText(str: string, opts: {
     fontSize: number
     fill: number
+    letterSpacing?: number
     stroke?: { color: number; width: number }
     dropShadow?: { color: number; alpha?: number; angle: number; distance: number; blur: number }
   }): Text {
@@ -105,8 +108,7 @@ export class LeaderboardOverlay extends Container {
       fontFamily: FONT,
       fontSize: opts.fontSize,
       fill: opts.fill,
-      fontWeight: 'bold',
-      letterSpacing: 2,
+      letterSpacing: opts.letterSpacing ?? 0,
       align: 'center',
     }
     if (opts.stroke) {
@@ -142,57 +144,27 @@ export class LeaderboardOverlay extends Container {
     this.addChild(this.spr(this.t('leaderboard_header.png'), -3, 92, 1082))
 
     // === Кнопка "Назад" ===
-    const backBtn = new Container()
-    backBtn.eventMode = 'static'
-    backBtn.cursor = 'pointer'
-    backBtn.on('pointerdown', () => hideOverlay())
+    createBackButton(() => hideOverlay()).then(btn => this.addChild(btn))
 
-    const backTex = Assets.get('/wait/back_button 1.png') as Texture
-    const backScale = 200 / backTex.width
-    const backBg = new Sprite(backTex)
-    backBg.scale.set(backScale)
-    backBg.position.set(44, 63)
-    backBtn.addChild(backBg)
-
-    const bgH = backTex.height * backScale
-    const backStyle: Record<string, unknown> = {
-      fontFamily: FONT,
-      fontSize: 37,
-      fill: 0xf9fade,
-      fontWeight: 'bold',
-      letterSpacing: 2,
-      dropShadow: true,
-      dropShadowColor: 0x841023,
-      dropShadowAngle: Math.PI / 2,
-      dropShadowDistance: 3,
-      dropShadowBlur: 1,
-    }
-    const backText = new Text({
-      text: 'Назад',
-      style: new TextStyle(backStyle as Partial<TextStyle>),
-    })
-    backText.anchor.set(0.5, 0.5)
-    backText.position.set(144, 63 + bgH / 2)
-    backBtn.addChild(backText)
-    this.addChild(backBtn)
-
-    // === Заголовок "ТАБЛИЦА ЛИДЕРОВ" ===
-    // Figma: gradient rgb(93,200,255)→rgb(85,150,216), size=65.5, shadow #061c30
-    const title = this.createText('ТАБЛИЦА ЛИДЕРОВ', {
-      fontSize: 66, fill: 0x5dc8ff,
+    // === Заголовок "Таблица лидеров" ===
+    // Figma: cx=541, cy=133.3, size=65.55, fill=#ffffff, stroke=#0a263f w=4, shadow=#061c30
+    const title = this.createText('Таблица лидеров', {
+      fontSize: 66, fill: 0xffffff,
+      stroke: { color: 0x0a263f, width: 4 },
       dropShadow: { color: 0x061c30, angle: Math.PI / 2, distance: 5, blur: 3 },
     })
     title.anchor.set(0.5, 0.5)
-    title.position.set(538, 133)
+    title.position.set(541, 133)
     this.addChild(title)
 
     // === Подзаголовок ===
-    // Figma: center (541, 204), size=30, color=#5a8ab9
+    // Figma: cx=543.6, cy=203.5, size=30.08, fill=#5a8ab9, stroke=#051829 w=2
     const subtitle = this.createText('Чем выше цель, тем дороже рейд!', {
       fontSize: 30, fill: 0x5a8ab9,
+      stroke: { color: 0x051829, width: 2 },
     })
     subtitle.anchor.set(0.5, 0.5)
-    subtitle.position.set(541, 189)
+    subtitle.position.set(544, 204)
     this.addChild(subtitle)
 
     // === Фон заголовков колонок: Figma (66, 264, w=935, h=58) ===
@@ -303,15 +275,21 @@ export class LeaderboardOverlay extends Container {
     if (!isSelf && medalMap[entry.position]) {
       const medalTex = this.t(medalMap[entry.position])
       const medal = new Sprite(medalTex)
-      medal.scale.set(ROW_H / medalTex.height)
-      medal.position.set(0, 0)
+      // Первое место чуть меньше чтобы не выпирало
+      const medalScale = entry.position === 1
+        ? (ROW_H * 0.9) / medalTex.height
+        : ROW_H / medalTex.height
+      medal.scale.set(medalScale)
+      medal.anchor.set(0, 0)
+      medal.position.set(0, entry.position === 1 ? (ROW_H - medalTex.height * medalScale) / 2 - 3 : 0)
       row.addChild(medal)
     }
 
     // --- Ранг (текст для позиций 4+ и для self-row) ---
+    // Figma: fontSize=40, fill=#03213d (обычная) / #044741 (self)
     if (entry.position > 3 || isSelf) {
       const rankText = this.createText(`# ${entry.position}`, {
-        fontSize: 35, fill: isSelf ? 0x044741 : 0xe5f3eb,
+        fontSize: isSelf ? 35 : 40, fill: isSelf ? 0x044741 : 0x03213d,
       })
       rankText.anchor.set(0, 0.5)
       rankText.position.set(16, cy)
@@ -335,12 +313,13 @@ export class LeaderboardOverlay extends Container {
     nameText.position.set(226, 57)
     row.addChild(nameText)
 
-    // --- Вес: Figma center x≈620, center y≈51, size=34, color=#fcdf50 ---
+    // --- Вес: Figma center x≈620, center y≈51, size=33.84, fill=#fcdf50, stroke=#234862 w=2
     const weightStr = entry.weight >= 1000
       ? `${Math.round(entry.weight / 100) / 10}т`
       : `${Math.round(entry.weight)}гр`
     const weightText = this.createText(weightStr, {
       fontSize: 34, fill: 0xfcdf50,
+      stroke: { color: 0x234862, width: 2 },
       dropShadow: { color: 0x234862, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
     weightText.anchor.set(0.5, 0.5)
@@ -371,7 +350,6 @@ export class LeaderboardOverlay extends Container {
     const btn = new Container()
     btn.eventMode = 'static'
     btn.cursor = 'pointer'
-    btn.on('pointerdown', () => this.startRaid(entry.profileId))
 
     // Фон кнопки
     btn.addChild(this.spr(this.t('attack_button.png'), 680, 16, 255))
@@ -382,12 +360,12 @@ export class LeaderboardOverlay extends Container {
       dropShadow: { color: 0x6f2886, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
     label.anchor.set(0.5, 0.5)
-    label.position.set(777, 43) // 680 + 97, 16 + 27 (Figma center)
+    label.position.set(777, 46)
     btn.addChild(label)
 
     // Иконка билета: Figma x=161 (относительно кнопки), y=5, w=41
     const ticketTex = this.textures!['/main-menu/ticket.png'] as Texture
-    btn.addChild(this.spr(ticketTex, 841, 21, 41))
+    btn.addChild(this.spr(ticketTex, 841, 18, 41))
 
     // Стоимость: Figma color=#fffa7e, shadow=#442811, size=30
     const cost = this.createText(`${entry.raidCost}`, {
@@ -398,7 +376,33 @@ export class LeaderboardOverlay extends Container {
     cost.position.set(883, 44) // 680 + 203, 16 + 28 (Figma center)
     btn.addChild(cost)
 
+    this.makePressable(btn, () => this.startRaid(entry.profileId))
     row.addChild(btn)
+  }
+
+  /** Эффект нажатия: уменьшение до 97%, действие при отпускании */
+  private makePressable(btn: Container, action: () => void): void {
+    const bounds = btn.getBounds()
+    const cx = bounds.x + bounds.width / 2
+    const cy = bounds.y + bounds.height / 2
+    btn.pivot.set(cx, cy)
+    btn.position.set(cx, cy)
+
+    let pressed = false
+    btn.on('pointerdown', () => {
+      pressed = true
+      btn.scale.set(0.97)
+    })
+    btn.on('pointerup', () => {
+      if (!pressed) return
+      pressed = false
+      btn.scale.set(1)
+      action()
+    })
+    btn.on('pointerupoutside', () => {
+      pressed = false
+      btn.scale.set(1)
+    })
   }
 
   /** Проверить видимость своей строки и показать/скрыть pinned-копию */
@@ -424,7 +428,8 @@ export class LeaderboardOverlay extends Container {
       hideOverlay()
       pushScreen('hunt-search')
     } catch (err) {
-      console.error('[LeaderboardOverlay] Ошибка рейда:', err)
+      const msg = err instanceof Error ? err.message : String(err)
+      showToast(msg)
     } finally {
       isLoading.value = false
     }

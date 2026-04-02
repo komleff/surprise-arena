@@ -5,7 +5,7 @@
 ## Настройка
 
 ```bash
-export FIGMA_TOKEN=figd_xxx   # Personal Access Token из Figma Settings → Security
+export FIGMA_TOKEN=figd_ygG0h2KmJcTScE7v-_RQD8pDuM6nj-VMMM9kK6u4   # Personal Access Token из Figma 
 chmod +x figma-scripts/export-frame.sh
 ```
 
@@ -56,3 +56,7 @@ client/public/<имя>/
 ```
 
 File-key по умолчанию: `dmu6OHgoHTB4jyjo6efXgu` (Korotkih TEST). Для другого файла передай третьим аргументом.
+
+<!-- export FIGMA_TOKEN="figd_ygG0h2KmJcTScE7v-_RQD8pDuM6nj-VMMM9kK6u4"
+      && ./figma-scripts/export-frame.sh "74:7" "leaderbord"
+      "CYLd6lQDgmuJePLLSs2cfa" -->
