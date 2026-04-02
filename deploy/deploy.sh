@@ -4,10 +4,12 @@
 set -euo pipefail
 
 # --- Конфигурация ---
-SERVER_USER="root"
+SERVER_USER="ai"
 SERVER_HOST="72.56.235.153"
 SERVER_DIR="/opt/surprise-arena"
+SSH_KEY="${HOME}/.ssh/deploy_key"
 SSH_TARGET="${SERVER_USER}@${SERVER_HOST}"
+SSH_OPTS="-i ${SSH_KEY} -o BatchMode=yes"
 
 # --- Цвета ---
 GREEN='\033[0;32m'
@@ -30,7 +32,7 @@ cp -r server/src/db/migrations server/dist/db/
 
 # --- Бэкап на сервере ---
 step "Бэкап текущей версии на сервере..."
-ssh "${SSH_TARGET}" "
+ssh ${SSH_OPTS} "${SSH_TARGET}" "
   if [ -d ${SERVER_DIR}/server/dist ]; then
     cp -r ${SERVER_DIR}/server/dist ${SERVER_DIR}/server/dist.bak
   fi
@@ -41,35 +43,35 @@ ssh "${SSH_TARGET}" "
 
 # --- Деплой файлов ---
 step "Деплой серверного кода..."
-rsync -avz --delete \
+rsync -avz --delete -e "ssh ${SSH_OPTS}" \
   server/dist/ "${SSH_TARGET}:${SERVER_DIR}/server/dist/"
-rsync -avz server/package.json "${SSH_TARGET}:${SERVER_DIR}/server/"
+rsync -avz -e "ssh ${SSH_OPTS}" server/package.json "${SSH_TARGET}:${SERVER_DIR}/server/"
 
 step "Деплой клиента..."
-rsync -avz --delete \
+rsync -avz --delete -e "ssh ${SSH_OPTS}" \
   client/dist/ "${SSH_TARGET}:${SERVER_DIR}/client/dist/"
 
 step "Деплой shared..."
-rsync -avz --delete \
+rsync -avz --delete -e "ssh ${SSH_OPTS}" \
   shared/dist/ "${SSH_TARGET}:${SERVER_DIR}/shared/dist/"
-rsync -avz shared/package.json "${SSH_TARGET}:${SERVER_DIR}/shared/"
+rsync -avz -e "ssh ${SSH_OPTS}" shared/package.json "${SSH_TARGET}:${SERVER_DIR}/shared/"
 
 step "Деплой конфигурации..."
-rsync -avz config/balance.json "${SSH_TARGET}:${SERVER_DIR}/config/"
-rsync -avz deploy/ecosystem.config.js "${SSH_TARGET}:${SERVER_DIR}/"
+rsync -avz -e "ssh ${SSH_OPTS}" config/balance.json "${SSH_TARGET}:${SERVER_DIR}/config/"
+rsync -avz -e "ssh ${SSH_OPTS}" deploy/ecosystem.config.js "${SSH_TARGET}:${SERVER_DIR}/"
 
 # --- Миграции и перезапуск ---
 step "Миграции БД и перезапуск PM2..."
-ssh "${SSH_TARGET}" "
+ssh ${SSH_OPTS} "${SSH_TARGET}" "
   cd ${SERVER_DIR}
   node server/dist/db/migrate.js
-  pm2 reload ecosystem.config.js --update-env
+  sudo pm2 reload surprise-arena --update-env
 "
 
 # --- Проверка ---
 step "Проверка здоровья..."
 sleep 3
-ssh "${SSH_TARGET}" "curl -sf http://localhost:3000/health" && echo "" || warn "Health check не прошёл"
+ssh ${SSH_OPTS} "${SSH_TARGET}" "curl -sf http://localhost:3000/health" && echo "" || warn "Health check не прошёл"
 
 step "Деплой завершён!"
 echo "  Логи: ssh ${SSH_TARGET} 'pm2 logs --lines 50'"
