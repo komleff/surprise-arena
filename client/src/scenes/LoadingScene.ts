@@ -29,7 +29,10 @@ export class LoadingScene extends BaseScene {
   private barEggSprite: Sprite | null = null
   private barFillMask: Graphics | null = null
   private loadingText: Text | null = null
+  private dotsText: Text | null = null
   private _progress = 0
+  private _dotTimer = 0
+  private _dotCount = 0
 
   // Координаты бара в дизайнерских единицах (для позиционирования яйца и маски)
   private fillX = 0
@@ -128,17 +131,31 @@ export class LoadingScene extends BaseScene {
 
     // --- Текст «загрузка...» ---
     const textStyle = new TextStyle({
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: "'Lilita One Rus', 'Lilita One', Arial, sans-serif",
       fontSize: Math.round(46 * SX),
       fill: 0xffffff,
+      letterSpacing: 2,
       align: 'center',
     })
-    this.loadingText = new Text({ text: 'загрузка...', style: textStyle })
+    this.loadingText = new Text({ text: 'загрузка', style: textStyle })
     this.loadingText.alpha = 0.49
-    this.loadingText.anchor.set(0.5, 0)
-    this.loadingText.x = DESIGN_WIDTH / 2
-    this.loadingText.y = TEXT_Y * SY
     this.addChild(this.loadingText)
+
+    this.dotsText = new Text({ text: '', style: textStyle })
+    this.dotsText.alpha = 0.49
+    this.addChild(this.dotsText)
+
+    // Центрируем «загрузка...» как единое целое относительно прогресс-бара
+    // Замеряем по максимальной ширине (с «...»), чтобы текст не прыгал
+    this.dotsText.text = '...'
+    const barCenterX = BAR_BG.x * SX + (BAR_BG.w * SX) / 2
+    const totalW = this.loadingText.width + this.dotsText.width
+    const startX = barCenterX - totalW / 2
+    this.dotsText.text = ''
+    this.loadingText.x = startX
+    this.loadingText.y = TEXT_Y * SY
+    this.dotsText.x = startX + this.loadingText.width
+    this.dotsText.y = TEXT_Y * SY
 
     // Применяем текущий прогресс
     this.updateProgressVisuals()
@@ -178,6 +195,14 @@ export class LoadingScene extends BaseScene {
   }
 
   override update(dt: number): void {
-    void dt
+    // Анимация точек: . → .. → ... → .
+    this._dotTimer += dt
+    if (this._dotTimer >= 0.2) {
+      this._dotTimer = 0
+      this._dotCount = (this._dotCount + 1) % 4
+      if (this.dotsText) {
+        this.dotsText.text = this._dotCount > 0 ? '.'.repeat(this._dotCount) : ''
+      }
+    }
   }
 }

@@ -1,0 +1,1810 @@
+{
+    "name": "Korotkih TEST",
+    "lastModified": "2026-04-02T07:42:14Z",
+    "thumbnailUrl": "https://s3-alpha.figma.com/thumbnails/2cd13df8-ae55-47ab-9f67-41f58c22f6a2?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQ4GOSFWC7U5UDNUM%2F20260402%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20260402T000000Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=9ed57e988b70a7450b682afbe56cc65946b0f5e50156f767fe66911f8aceb6c3",
+    "version": "2337763095563880298",
+    "role": "owner",
+    "editorType": "figma",
+    "linkAccess": "org_view",
+    "nodes": {
+        "31:722": {
+            "document": {
+                "id": "31:722",
+                "name": "\u041e\u0445\u043e\u0442\u0430 ",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": -1.0221436596106029e-08,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.21568627655506134,
+                            "g": 0.364705890417099,
+                            "b": 0.22745098173618317,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 3.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6248.7568359375,
+                    "y": -7635.827151519489,
+                    "width": 301.52213290886357,
+                    "height": 71.73765872163767
+                },
+                "absoluteRenderBounds": {
+                    "x": 6306.8115234375,
+                    "y": -7622.87841796875,
+                    "width": 185.8232421875,
+                    "height": 53.71484375
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u041e\u0445\u043e\u0442\u0430 ",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 66.36312103271484,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 79.6357421875,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 119.99999237060547,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "exportSettings": [
+                    {
+                        "suffix": "",
+                        "format": "PNG",
+                        "constraint": {
+                            "type": "SCALE",
+                            "value": 1.0
+                        }
+                    }
+                ],
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:668": {
+            "document": {
+                "id": "31:668",
+                "name": "420\u0433\u0440",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.9882352948188782,
+                            "g": 0.8745098114013672,
+                            "b": 0.3137255012989044,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.20000000298023224,
+                            "g": 0.1921568661928177,
+                            "b": 0.1882352977991104,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 2.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6292.5283203125,
+                    "y": -7969.56982421875,
+                    "width": 336.60333251953125,
+                    "height": 151.53652954101562
+                },
+                "absoluteRenderBounds": {
+                    "x": 6332.265625,
+                    "y": -7949.1357421875,
+                    "width": 257.37890625,
+                    "height": 95.5263671875
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "420\u0433\u0440",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 95.02909088134766,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 114.03490447998047,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 119.99999237060547,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "exportSettings": [
+                    {
+                        "suffix": "",
+                        "format": "PNG",
+                        "constraint": {
+                            "type": "SCALE",
+                            "value": 1.0
+                        }
+                    }
+                ],
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.20000000298023224,
+                            "g": 0.1921568661928177,
+                            "b": 0.1882352977991104,
+                            "a": 1.0
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 4.0
+                        },
+                        "radius": 2.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:711": {
+            "document": {
+                "id": "31:711",
+                "name": "\u0415\u0449\u0435 80 \u0433\u0440. \u0434\u043e \u043b\u0438\u0433\u0438 \u0441\u044e\u0440\u043f\u0440\u0438\u0437\u043e\u0432!",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": 1.5463971931086008e-09,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.20000000298023224,
+                            "g": 0.1921568661928177,
+                            "b": 0.1882352977991104,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 2.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6178.869140625,
+                    "y": -7847.22509765625,
+                    "width": 564.465222393017,
+                    "height": 40.983429827965665
+                },
+                "absoluteRenderBounds": {
+                    "x": 6168.62451171875,
+                    "y": -7874.1435546875,
+                    "width": 583.208984375,
+                    "height": 114.083984375
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u0415\u0449\u0435 80 \u0433\u0440. \u0434\u043e \u043b\u0438\u0433\u0438 \u0441\u044e\u0440\u043f\u0440\u0438\u0437\u043e\u0432!",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 37.91297912597656,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 45.495574951171875,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "exportSettings": [
+                    {
+                        "suffix": "",
+                        "format": "PNG",
+                        "constraint": {
+                            "type": "SCALE",
+                            "value": 1.0
+                        }
+                    }
+                ],
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.0,
+                            "g": 0.0,
+                            "b": 0.0,
+                            "a": 0.36000001430511475
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 4.0
+                        },
+                        "radius": 38.0,
+                        "showShadowBehindNode": true
+                    },
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.20000000298023224,
+                            "g": 0.1921568661928177,
+                            "b": 0.1882352977991104,
+                            "a": 1.0
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 4.0
+                        },
+                        "radius": 0.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:646": {
+            "document": {
+                "id": "31:646",
+                "name": "\u041b\u0438\u0433\u0430 \u0440\u043e\u0441\u0442\u0430",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": 1.5463971931086008e-09,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.21568627655506134,
+                            "g": 0.364705890417099,
+                            "b": 0.22745098173618317,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 3.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6317.85205078125,
+                    "y": -8817.8017578125,
+                    "width": 279.44435928318126,
+                    "height": 58.97675366699514
+                },
+                "absoluteRenderBounds": {
+                    "x": 6316.5205078125,
+                    "y": -8806.447265625,
+                    "width": 282.38671875,
+                    "height": 53.95703125
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u041b\u0438\u0433\u0430 \u0440\u043e\u0441\u0442\u0430",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 54.55825424194336,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 2.0,
+                    "lineHeightPx": 65.46990966796875,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.00001525878906,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:704": {
+            "document": {
+                "id": "31:704",
+                "name": "\u041d\u0438\u043a\u0438\u0442\u0430 \u0410\u043d\u0443\u0444\u0440\u0438\u0435\u0432",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6030.25830078125,
+                    "y": -8951.3896484375,
+                    "width": 325.5122985839844,
+                    "height": 37.611263275146484
+                },
+                "absoluteRenderBounds": {
+                    "x": 6054.5478515625,
+                    "y": -8943.7890625,
+                    "width": 276.86376953125,
+                    "height": 36.4970703125
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u041d\u0438\u043a\u0438\u0442\u0430 \u0410\u043d\u0443\u0444\u0440\u0438\u0435\u0432",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 34.793453216552734,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 41.75214385986328,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.0313725508749485,
+                            "g": 0.29019609093666077,
+                            "b": 0.35686275362968445,
+                            "a": 1.0
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 3.0
+                        },
+                        "radius": 1.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:716": {
+            "document": {
+                "id": "31:716",
+                "name": "10/90 (+1 \u0447\u0435\u0440\u0435\u0437 00:22)",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": -7.941874816267876e-11,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6136.77734375,
+                    "y": -7495.970703176252,
+                    "width": 645.3340495428565,
+                    "height": 60.64124303220888
+                },
+                "absoluteRenderBounds": {
+                    "x": 6241.337890625,
+                    "y": -7488.48095703125,
+                    "width": 433.53857421875,
+                    "height": 41.56787109375
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "10/90 (+1 \u0447\u0435\u0440\u0435\u0437 00:22)",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 42.63374328613281,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 51.160491943359375,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:644": {
+            "document": {
+                "id": "31:644",
+                "name": "420\u0433\u0440/500\u0433\u0440",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": 1.5463971931086008e-09,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.21568627655506134,
+                            "g": 0.364705890417099,
+                            "b": 0.22745098173618317,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 3.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6292.91015625,
+                    "y": -8731.3193359375,
+                    "width": 336.03646842669696,
+                    "height": 58.976753754508536
+                },
+                "absoluteRenderBounds": {
+                    "x": 6297.84912109375,
+                    "y": -8725.2021484375,
+                    "width": 326.30224609375,
+                    "height": 59.1943359375
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "420\u0433\u0440/500\u0433\u0440",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 54.55825424194336,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 65.46990966796875,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.00001525878906,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:696": {
+            "document": {
+                "id": "31:696",
+                "name": "23",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6754.1884765625,
+                    "y": -8960.8193359375,
+                    "width": 180.12086486816406,
+                    "height": 51.82072830200195
+                },
+                "absoluteRenderBounds": {
+                    "x": 6820.0537109375,
+                    "y": -8948.9033203125,
+                    "width": 48.51904296875,
+                    "height": 39.5634765625
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "23",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 47.9383544921875,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 57.52602767944336,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.0,
+                            "g": 0.0,
+                            "b": 0.0,
+                            "a": 1.0
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 4.0
+                        },
+                        "radius": 1.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:700": {
+            "document": {
+                "id": "31:700",
+                "name": "5",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6517.5107421875,
+                    "y": -8960.8193359375,
+                    "width": 180.12086486816406,
+                    "height": 51.82072830200195
+                },
+                "absoluteRenderBounds": {
+                    "x": 6596.11083984375,
+                    "y": -8948.3759765625,
+                    "width": 22.61328125,
+                    "height": 38.0361328125
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "5",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 47.9383544921875,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 57.52602767944336,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.0313725508749485,
+                            "g": 0.29019609093666077,
+                            "b": 0.35686275362968445,
+                            "a": 1.0
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 3.0
+                        },
+                        "radius": 1.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:658": {
+            "document": {
+                "id": "31:658",
+                "name": "\u0440\u0435\u0439\u0434",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 1.0,
+                            "g": 1.0,
+                            "b": 1.0,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.14509804546833038,
+                            "g": 0.12156862765550613,
+                            "b": 0.24705882370471954,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 3.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6813.0,
+                    "y": -7557.8134765625,
+                    "width": 175.1999969482422,
+                    "height": 40.98448944091797
+                },
+                "absoluteRenderBounds": {
+                    "x": 6862.68212890625,
+                    "y": -7558.0634765625,
+                    "width": 75.5322265625,
+                    "height": 35.71484375
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u0440\u0435\u0439\u0434",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "textCase": "UPPER",
+                    "fontSize": 30.000001907348633,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 36.0,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 119.99999237060547,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:663": {
+            "document": {
+                "id": "31:663",
+                "name": "\u0443\u043a\u0440\u044b\u0442\u0438\u0435",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": 6.879823850080089e-10,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 1.0,
+                            "g": 1.0,
+                            "b": 1.0,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.16470588743686676,
+                            "g": 0.3294117748737335,
+                            "b": 0.2078431397676468,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 3.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 5955.0,
+                    "y": -7552.32666015625,
+                    "width": 133.6442080685356,
+                    "height": 32.15972528115344
+                },
+                "absoluteRenderBounds": {
+                    "x": 5956.7099609375,
+                    "y": -7547.44677734375,
+                    "width": 129.6181640625,
+                    "height": 27.31494140625
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u0443\u043a\u0440\u044b\u0442\u0438\u0435",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "textCase": "UPPER",
+                    "fontSize": 29.999998092651367,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 35.999996185302734,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 119.99999237060547,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:724": {
+            "document": {
+                "id": "31:724",
+                "name": "1",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": -1.0221436596106029e-08,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.21568627655506134,
+                            "g": 0.364705890417099,
+                            "b": 0.22745098173618317,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 3.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6560.193359375,
+                    "y": -7629.563965662047,
+                    "width": 80.05697159945885,
+                    "height": 72.8035057621446
+                },
+                "absoluteRenderBounds": {
+                    "x": 6584.802734375,
+                    "y": -7616.01806640625,
+                    "width": 28.5087890625,
+                    "height": 52.4541015625
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "1",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 66.36312103271484,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 79.6357421875,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 119.99999237060547,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "exportSettings": [
+                    {
+                        "suffix": "",
+                        "format": "PNG",
+                        "constraint": {
+                            "type": "SCALE",
+                            "value": 1.0
+                        }
+                    }
+                ],
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:683": {
+            "document": {
+                "id": "31:683",
+                "name": "\u0416\u0443\u0440\u043d\u0430\u043b",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.9764705896377563,
+                            "g": 0.9803921580314636,
+                            "b": 0.8705882430076599,
+                            "a": 1.0
+                        }
+                    },
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6580.3076171875,
+                    "y": -7220.90185546875,
+                    "width": 213.453857421875,
+                    "height": 72.57172393798828
+                },
+                "absoluteRenderBounds": {
+                    "x": 6617.69873046875,
+                    "y": -7213.0419921875,
+                    "width": 138.63427734375,
+                    "height": 27.85400390625
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u0416\u0443\u0440\u043d\u0430\u043b",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "textCase": "UPPER",
+                    "fontSize": 34.0,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 40.79999923706055,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.03529411926865578,
+                            "g": 0.13725490868091583,
+                            "b": 0.26274511218070984,
+                            "a": 0.5099999904632568
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 3.0
+                        },
+                        "radius": 0.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:684": {
+            "document": {
+                "id": "31:684",
+                "name": "\u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.9764705896377563,
+                            "g": 0.9803921580314636,
+                            "b": 0.8705882430076599,
+                            "a": 1.0
+                        }
+                    },
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6781.84814453125,
+                    "y": -7220.8525390625,
+                    "width": 233.01406860351562,
+                    "height": 60.522010803222656
+                },
+                "absoluteRenderBounds": {
+                    "x": 6804.4814453125,
+                    "y": -7213.0263671875,
+                    "width": 187.9111328125,
+                    "height": 31.72998046875
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u043a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u044f",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "textCase": "UPPER",
+                    "fontSize": 34.0,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 40.80000305175781,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.00000762939453,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.03529411926865578,
+                            "g": 0.13725490868091583,
+                            "b": 0.26274511218070984,
+                            "a": 0.5099999904632568
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 3.0
+                        },
+                        "radius": 0.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:685": {
+            "document": {
+                "id": "31:685",
+                "name": "\u043c\u0430\u0433\u0430\u0437\u0438\u043d",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.9764705896377563,
+                            "g": 0.9803921580314636,
+                            "b": 0.8705882430076599,
+                            "a": 1.0
+                        }
+                    },
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 5884.81640625,
+                    "y": -7221.90185546875,
+                    "width": 283.4151916503906,
+                    "height": 72.57172393798828
+                },
+                "absoluteRenderBounds": {
+                    "x": 5954.74609375,
+                    "y": -7214.07568359375,
+                    "width": 143.47314453125,
+                    "height": 27.85400390625
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u043c\u0430\u0433\u0430\u0437\u0438\u043d",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "textCase": "UPPER",
+                    "fontSize": 34.0,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 40.79999923706055,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.03529411926865578,
+                            "g": 0.13725490868091583,
+                            "b": 0.26274511218070984,
+                            "a": 0.5099999904632568
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 3.0
+                        },
+                        "radius": 0.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:686": {
+            "document": {
+                "id": "31:686",
+                "name": "\u0441\u043a\u0438\u043d\u044b",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.9764705896377563,
+                            "g": 0.9803921580314636,
+                            "b": 0.8705882430076599,
+                            "a": 1.0
+                        }
+                    },
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6094.78466796875,
+                    "y": -7221.90185546875,
+                    "width": 283.4151916503906,
+                    "height": 72.57172393798828
+                },
+                "absoluteRenderBounds": {
+                    "x": 6183.9228515625,
+                    "y": -7214.07568359375,
+                    "width": 105.0029296875,
+                    "height": 27.85400390625
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u0441\u043a\u0438\u043d\u044b",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "textCase": "UPPER",
+                    "fontSize": 34.0,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 40.79999923706055,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.03529411926865578,
+                            "g": 0.13725490868091583,
+                            "b": 0.26274511218070984,
+                            "a": 0.5099999904632568
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 3.0
+                        },
+                        "radius": 0.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:688": {
+            "document": {
+                "id": "31:688",
+                "name": "\u0438\u0433\u0440\u0430\u0442\u044c",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "rotation": -1.7569894860423156e-10,
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.9764705896377563,
+                            "g": 0.9803921580314636,
+                            "b": 0.8705882430076599,
+                            "a": 1.0
+                        }
+                    },
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.8980392217636108,
+                            "g": 0.9529411792755127,
+                            "b": 0.9215686321258545,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [],
+                "strokeWeight": 1.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6351.78466796875,
+                    "y": -7219.901855507162,
+                    "width": 218.623619221833,
+                    "height": 67.66808322932957
+                },
+                "absoluteRenderBounds": {
+                    "x": 6387.1826171875,
+                    "y": -7209.3955078125,
+                    "width": 147.70361328125,
+                    "height": 36.40771484375
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u0438\u0433\u0440\u0430\u0442\u044c",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "textCase": "UPPER",
+                    "fontSize": 45.70133972167969,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 54.841609954833984,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.00000762939453,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [
+                    {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "color": {
+                            "r": 0.03529411926865578,
+                            "g": 0.13725490868091583,
+                            "b": 0.26274511218070984,
+                            "a": 0.5099999904632568
+                        },
+                        "blendMode": "NORMAL",
+                        "offset": {
+                            "x": 0.0,
+                            "y": 3.0
+                        },
+                        "radius": 0.0,
+                        "showShadowBehindNode": true
+                    }
+                ],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:639": {
+            "document": {
+                "id": "31:639",
+                "name": "\u043d\u0430 5 \u043f\u043e\u0431\u0435\u0434!",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.7647058963775635,
+                            "g": 1.0,
+                            "b": 0.7333333492279053,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.062745101749897,
+                            "g": 0.3764705955982208,
+                            "b": 0.1725490242242813,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 2.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6376.291503854455,
+                    "y": -8617.607421875,
+                    "width": 237.2750244658573,
+                    "height": 35.11529993911972
+                },
+                "absoluteRenderBounds": {
+                    "x": 6435.19482421875,
+                    "y": -8614.4697265625,
+                    "width": 118.52490234375,
+                    "height": 23.1884765625
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "\u043d\u0430 5 \u043f\u043e\u0431\u0435\u0434!",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 23.52949333190918,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 28.235393524169922,
+                    "lineHeightPercent": 104.98688507080078,
+                    "lineHeightPercentFontSize": 120.00000762939453,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        },
+        "31:637": {
+            "document": {
+                "id": "31:637",
+                "name": "12:46",
+                "type": "TEXT",
+                "scrollBehavior": "SCROLLS",
+                "blendMode": "PASS_THROUGH",
+                "fills": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.7647058963775635,
+                            "g": 1.0,
+                            "b": 0.7333333492279053,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokes": [
+                    {
+                        "blendMode": "NORMAL",
+                        "type": "SOLID",
+                        "color": {
+                            "r": 0.062745101749897,
+                            "g": 0.3764705955982208,
+                            "b": 0.1725490242242813,
+                            "a": 1.0
+                        }
+                    }
+                ],
+                "strokeWeight": 2.0,
+                "strokeAlign": "OUTSIDE",
+                "absoluteBoundingBox": {
+                    "x": 6412.481445259228,
+                    "y": -8593.201171875,
+                    "width": 165.44999700151402,
+                    "height": 36.116804552853864
+                },
+                "absoluteRenderBounds": {
+                    "x": 6453.7724609375,
+                    "y": -8587.06640625,
+                    "width": 82.02294921875,
+                    "height": 28.07421875
+                },
+                "constraints": {
+                    "vertical": "TOP",
+                    "horizontal": "LEFT"
+                },
+                "characters": "12:46",
+                "characterStyleOverrides": [],
+                "styleOverrideTable": {},
+                "lineTypes": [
+                    "NONE"
+                ],
+                "lineIndentations": [
+                    0
+                ],
+                "style": {
+                    "fontFamily": "Lilita One Rus",
+                    "fontPostScriptName": "LilitaOneRus",
+                    "fontStyle": "Regular",
+                    "fontWeight": 400,
+                    "fontSize": 33.53447341918945,
+                    "textAlignHorizontal": "CENTER",
+                    "textAlignVertical": "TOP",
+                    "letterSpacing": 0.0,
+                    "lineHeightPx": 40.24136734008789,
+                    "lineHeightPercent": 104.98686981201172,
+                    "lineHeightPercentFontSize": 120.0,
+                    "lineHeightUnit": "PIXELS"
+                },
+                "layoutVersion": 5,
+                "effects": [],
+                "interactions": [],
+                "complexStrokeProperties": {
+                    "strokeType": "BASIC"
+                }
+            },
+            "components": {},
+            "componentSets": {},
+            "schemaVersion": 0,
+            "styles": {}
+        }
+    }
+}

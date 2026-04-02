@@ -47,6 +47,7 @@ export abstract class BaseScene extends Container {
       fontSize: 37,
       fill: 0xf9fade,
       fontWeight: 'bold',
+      letterSpacing: 2,
       dropShadow: true,
       dropShadowColor: 0x841023,
       dropShadowAngle: Math.PI / 2,

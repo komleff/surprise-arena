@@ -106,6 +106,7 @@ export class LeaderboardOverlay extends Container {
       fontSize: opts.fontSize,
       fill: opts.fill,
       fontWeight: 'bold',
+      letterSpacing: 2,
       align: 'center',
     }
     if (opts.stroke) {
@@ -159,6 +160,7 @@ export class LeaderboardOverlay extends Container {
       fontSize: 37,
       fill: 0xf9fade,
       fontWeight: 'bold',
+      letterSpacing: 2,
       dropShadow: true,
       dropShadowColor: 0x841023,
       dropShadowAngle: Math.PI / 2,

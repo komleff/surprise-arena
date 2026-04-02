@@ -94,6 +94,7 @@ export class BattleResultScene extends BaseScene {
       fontSize: opts.fontSize,
       fill: opts.fill,
       fontWeight: 'bold',
+      letterSpacing: 2,
       align: 'center',
     }
     if (opts.stroke) {

@@ -87,6 +87,7 @@ export class NavBar extends Container {
         fontSize: b.fontSize,
         fill: 0xe5f3eb,
         fontWeight: 'bold',
+        letterSpacing: 2,
         align: 'center',
         dropShadow: true,
         dropShadowColor: 0x092343,

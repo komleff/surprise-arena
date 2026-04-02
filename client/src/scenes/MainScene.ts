@@ -79,6 +79,7 @@ export class MainScene extends BaseScene {
         A + 'raid_button.png',
         A + 'Raid_icon.png',
         A + 'Прямоугольник 7.png',
+        A + 'Прямоугольник 774.png',
         A + 'egg_sh.png',
         A + 'wt_bg.png',
       ]) as Record<string, Texture>
@@ -124,10 +125,9 @@ export class MainScene extends BaseScene {
     this.addChild(this.spr(t('ava_bg.png'), 39, 74, 408))
     this.addChild(this.spr(t('ava.png'), 36, 66, 79))
 
-    // Имя: Figma cx=272, y=88.61, size=34.793, color=#e5f3eb, stroke=#084a5b
+    // Имя: Figma cx=272, y=88.61, size=34.793, color=#e5f3eb, shadow=#084a5b
     this.nameText = this.createText('', {
       fontSize: 35, fill: 0xe5f3eb,
-      stroke: { color: 0x084a5b, width: 3 },
       dropShadow: { color: 0x084a5b, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
     this.nameText.anchor.set(0.5, 0.5)
@@ -138,10 +138,9 @@ export class MainScene extends BaseScene {
     this.addChild(this.spr(t('ticket_bg.png'), 602, 74, 176))
     this.addChild(this.spr(t('ticket.png'), 576, 41, 105))
 
-    // Число билетов: Figma cx=686.57, y=79.18, size=47.938, stroke=#084a5b
+    // Число билетов: Figma cx=686.57, y=79.18, size=47.938, shadow=#084a5b
     this.ticketsText = this.createText('0', {
       fontSize: 48, fill: 0xe5f3eb,
-      stroke: { color: 0x084a5b, width: 3 },
       dropShadow: { color: 0x084a5b, angle: Math.PI / 2, distance: 3, blur: 1 },
     })
     this.ticketsText.anchor.set(0.5, 0.5)
@@ -152,10 +151,9 @@ export class MainScene extends BaseScene {
     this.addChild(this.spr(t('crystal_bg.png'), 822, 73, 176))
     this.addChild(this.spr(t('crystal.png'), 796, 68, 84))
 
-    // Число кристаллов: Figma cx=923.25, y=79.18, size=47.938, stroke=black
+    // Число кристаллов: Figma cx=923.25, y=79.18, size=47.938, shadow=black
     this.shardsText = this.createText('0', {
       fontSize: 48, fill: 0xe5f3eb,
-      stroke: { color: 0x000000, width: 3 },
       dropShadow: { color: 0x000000, angle: Math.PI / 2, distance: 4, blur: 1 },
     })
     this.shardsText.anchor.set(0.5, 0.5)
@@ -163,10 +161,11 @@ export class MainScene extends BaseScene {
     this.addChild(this.shardsText)
 
     // === ЛИГА ===
-    // "Лига роста": Figma cx=536.57, y=222.2, size=54.558, зелёная обводка
+    // "Лига роста": Figma cx=536.57, y=222.2, size=54.558, stroke=#375D3A w=3, letterSpacing=2
     this.leagueLabel = this.createText('Лига роста', {
       fontSize: 55, fill: 0xe5f3eb,
-      stroke: { color: 0x2d5a1e, width: 5 },
+      letterSpacing: 2,
+      stroke: { color: 0x375D3A, width: 3 },
     })
     this.leagueLabel.anchor.set(0.5, 0.5)
     this.leagueLabel.position.set(537, 252)
@@ -180,10 +179,10 @@ export class MainScene extends BaseScene {
     this.leagueBarFillMaxW = this.leagueBarFill.width
     this.addChild(this.leagueBarFill)
 
-    // Текст прогресса: Figma cx=539.93, y=308.68, size=54.558, зелёная обводка
+    // Текст прогресса: Figma cx=539.93, y=308.68, size=54.558, stroke=#375D3A w=3
     this.progressText = this.createText('0/500', {
       fontSize: 55, fill: 0xe5f3eb,
-      stroke: { color: 0x2d5a1e, width: 5 },
+      stroke: { color: 0x375D3A, width: 3 },
     })
     this.progressText.anchor.set(0.5, 0.5)
     this.progressText.position.set(540, 338)
@@ -196,28 +195,33 @@ export class MainScene extends BaseScene {
     this.addChild(wtBg)
 
     // === МАССА ===
-    // Figma: cx≈540, y=1070, size=95.029, color=#fcdf50, stroke=#333130
+    // Figma: cx≈540, y=1070, size=95.029, color=#fcdf50, stroke=#333130 w=2, shadow=#333130
     this.weightText = this.createText('0гр', {
       fontSize: 95, fill: 0xfcdf50,
-      stroke: { color: 0x333130, width: 6 },
+      stroke: { color: 0x333130, width: 2 },
       dropShadow: { color: 0x333130, angle: Math.PI / 2, distance: 4, blur: 2 },
     })
     this.weightText.anchor.set(0.5, 0.5)
-    this.weightText.position.set(540, 1129)
+    this.weightText.position.set(540, 1146)
     this.addChild(this.weightText)
 
-    // Подсказка: Figma cx≈540, y=1193, size=37.913, stroke=#333130
+    // Подсказка: Figma cx≈540, y=1193, size=37.913, stroke=#333130 w=2, shadow=#333130
     this.hintText = this.createText('', {
       fontSize: 38, fill: 0xe5f3eb,
-      stroke: { color: 0x333130, width: 4 },
+      stroke: { color: 0x333130, width: 2 },
       dropShadow: { color: 0x333130, angle: Math.PI / 2, distance: 4, blur: 0 },
     })
     this.hintText.anchor.set(0.5, 0.5)
     this.hintText.position.set(540, 1213)
     this.addChild(this.hintText)
 
-    // === ПОДЛОЖКА ПОД КНОПКОЙ (низ) ===
-    this.addChild(this.spr(t('Прямоугольник 7.png'), 236, 1479, 605))
+    // === ПОДЛОЖКИ ПОД КНОПКОЙ ===
+    // Figma: Прямоугольник 7 (нижняя тень): x=236, y=1479, 605×140
+    // PNG 623×158 (stroke добавляет отступ), компенсируем позицию
+    this.addChild(this.spr(t('Прямоугольник 7.png'), 227, 1470, 623))
+    // Figma: Прямоугольник 774 (бирюзовая подложка): x=218, y=1387, 645×123
+    // PNG 664×141 (stroke weight=9 добавляет ~9px), компенсируем позицию
+    this.addChild(this.spr(t('Прямоугольник 774.png'), 209, 1378, 664))
 
     // === ЗЕЛЁНАЯ КНОПКА ОХОТА ===
     this.huntBtn = new Container()
@@ -225,27 +229,36 @@ export class MainScene extends BaseScene {
     this.huntBtn.cursor = 'pointer'
     this.huntBtn.on('pointerdown', () => this.startHunt())
 
+    // Figma: green_button 1: x=210, y=1383, 659×143
     this.huntBtn.addChild(this.spr(t('green_button 1.png'), 210, 1383, 659))
 
-    // "Охота": Figma x=327.76, y=1404, size=66.363, зелёная обводка
-    const huntLabel = this.createText('Охота ', {
+    // Контейнер «Охота 🎫 1» — центрируется на кнопке
+    const huntContent = new Container()
+
+    const huntLabel = this.createText('Охота', {
       fontSize: 66, fill: 0xe5f3eb,
-      stroke: { color: 0x2d5a1e, width: 5 },
+      stroke: { color: 0x375D3A, width: 3 },
     })
-    huntLabel.position.set(328, 1404)
-    this.huntBtn.addChild(huntLabel)
+    huntContent.addChild(huntLabel)
 
-    // Иконка билета у кнопки: Figma x=593, y=1389, w=97
-    const huntTicket = this.spr(t('ticket.png'), 580, 1385, 90)
-    this.huntBtn.addChild(huntTicket)
-
-    // "1": Figma x=639, y=1410, size=66.363, зелёная обводка
     this.costText = this.createText('1', {
       fontSize: 66, fill: 0xe5f3eb,
-      stroke: { color: 0x2d5a1e, width: 5 },
+      stroke: { color: 0x375D3A, width: 3 },
     })
-    this.costText.position.set(639, 1410)
-    this.huntBtn.addChild(this.costText)
+    this.costText.x = huntLabel.width + 100
+
+    const huntTicket = new Sprite(t('ticket.png'))
+    huntTicket.scale.set(97 / t('ticket.png').width)
+    huntTicket.anchor.set(1, 0.5)
+    huntTicket.x = this.costText.x + 23
+    huntTicket.y = huntLabel.height / 2 - 5
+    huntContent.addChild(huntTicket)
+    huntContent.addChild(this.costText)
+
+    // Центр кнопки: x=210+659/2=540, y=1383+143/2=1455
+    huntContent.pivot.set(huntContent.width / 2, huntContent.height / 2)
+    huntContent.position.set(540, 1455)
+    this.huntBtn.addChild(huntContent)
 
     this.addChild(this.huntBtn)
 
@@ -266,10 +279,10 @@ export class MainScene extends BaseScene {
     this.shelterBtn.addChild(this.spr(t('shelter_button.png'), 14, 1377, 174))
     this.shelterBtn.addChild(this.spr(t('shelter_icon.png'), 35, 1358, 133))
 
-    // "УКРЫТИЕ": Figma cx=100.82, y=1487.67, size=30, uppercase, white, тёмно-зелёная обводка
+    // "УКРЫТИЕ": Figma cx=100.82, y=1487.67, size=30, uppercase, white, stroke=#2A5435 w=3
     const shelterLabel = this.createText('УКРЫТИЕ', {
       fontSize: 30, fill: 0xffffff,
-      stroke: { color: 0x1a3a1a, width: 4 },
+      stroke: { color: 0x2A5435, width: 3 },
     })
     shelterLabel.anchor.set(0.5, 0.5)
     shelterLabel.position.set(101, 1504)
@@ -286,10 +299,10 @@ export class MainScene extends BaseScene {
     this.raidBtn.addChild(this.spr(t('raid_button.png'), 892, 1377, 174))
     this.raidBtn.addChild(this.spr(t('Raid_icon.png'), 918, 1361, 123))
 
-    // "РЕЙД": Figma cx=979.6, y=1482.19, size=30, uppercase, white, тёмно-синяя обводка
+    // "РЕЙД": Figma cx=979.6, y=1482.19, size=30, uppercase, white, stroke=#251F3F w=3
     const raidLabel = this.createText('РЕЙД', {
       fontSize: 30, fill: 0xffffff,
-      stroke: { color: 0x1a1a3a, width: 4 },
+      stroke: { color: 0x251F3F, width: 3 },
     })
     raidLabel.anchor.set(0.5, 0.5)
     raidLabel.position.set(980, 1503)
@@ -313,6 +326,7 @@ export class MainScene extends BaseScene {
   private createText(str: string, opts: {
     fontSize: number
     fill: number
+    letterSpacing?: number
     stroke?: { color: number; width: number }
     dropShadow?: { color: number; alpha?: number; angle: number; distance: number; blur: number }
   }): Text {
@@ -320,7 +334,7 @@ export class MainScene extends BaseScene {
       fontFamily: FONT,
       fontSize: opts.fontSize,
       fill: opts.fill,
-      fontWeight: 'bold',
+      letterSpacing: opts.letterSpacing ?? 0,
       align: 'center',
     }
     if (opts.stroke) {
@@ -351,8 +365,10 @@ export class MainScene extends BaseScene {
 
     const isGrowth = profile.league === 'growth'
     this.leagueLabel.text = isGrowth ? 'Лига роста' : 'Лига сюрпризов'
-    // Цвет лиги: роста — #e5f3eb, сюрпризов — #ecb8ff (Figma)
+    // Figma: роста fill=#e5f3eb stroke=#375d3a, сюрпризов fill=#ecb8ff stroke=#65009a
     this.leagueLabel.style.fill = isGrowth ? 0xe5f3eb : 0xecb8ff
+    this.leagueLabel.style.stroke = { color: isGrowth ? 0x375D3A : 0x65009A, width: 3 }
+    this.progressText.style.stroke = { color: isGrowth ? 0x375D3A : 0x7837B4, width: 3 }
 
     const threshold = data.balanceHints?.surpriseExitThreshold ?? 500
     const target = isGrowth ? threshold : 1000

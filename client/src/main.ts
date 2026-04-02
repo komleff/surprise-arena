@@ -156,8 +156,13 @@ async function start(): Promise<void> {
     return
   }
 
-  // Сначала грузим ассеты loading-сцены (до инициализации приложения)
-  await Assets.load(LOADING_SCENE_ASSETS)
+  // Сначала грузим ассеты loading-сцены и шрифт (до инициализации приложения)
+  const font = new FontFace('Lilita One Rus', "url('/fonts/lilitaonerus.ttf')")
+  document.fonts.add(font)
+  await Promise.all([
+    Assets.load(LOADING_SCENE_ASSETS),
+    font.load(),
+  ])
 
   const app = new App()
   await app.init(container)

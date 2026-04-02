@@ -115,6 +115,7 @@ export class MatchSearchScene extends BaseScene {
       fontSize: opts.fontSize,
       fill: opts.fill,
       fontWeight: 'bold',
+      letterSpacing: 2,
       align: opts.align ?? 'left',
     }
     if (opts.dropShadow) {
